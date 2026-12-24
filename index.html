@@ -811,7 +811,7 @@ function printOrder() {
         last=p.category;
         rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
       }
-      rows+=`<tr><td>${escapeHTML(p.name)}</td><td class="qty-cell">${escapeHTML(state.selected[p.id])}</td></tr>`;
+      rows+=`<tr><td>${escapeHTML(p.name)}${p.category==="Vini" && p.subtitle?`<small class="pdf-subtitle">${escapeHTML(p.subtitle)}</small>`:""}</td><td class="qty-cell">${escapeHTML(state.selected[p.id])}</td></tr>`;
     });
   if(state.notes.length) {
     rows+=`<tr class="category-row"><td colspan="2">Aggiunte manuali</td></tr>`;
@@ -866,36 +866,51 @@ function buildOrderPDF() {
   const orderDate = activePdfOrderDate || new Date();
   const dateLabel = "Data ordine: " + orderDate.toLocaleDateString("it-IT");
 
-  // Mantiene nel PDF le stesse categorie presenti nell'anteprima.
+  // Mantiene le categorie e, per i vini, stampa numero, titolo e sottotitolo.
   const entries = [];
+  let currentCategory = "";
+  const wineNames = Object.keys(WINE_SUBTITLES);
   Array.from(rowsEl.children).forEach(tr => {
     const cells = tr.querySelectorAll("td");
     if (!cells.length) return;
     if (tr.classList.contains("category-row")) {
-      entries.push({type:"category", name:cells[0].textContent.trim()});
+      currentCategory = cells[0].textContent.trim();
+      entries.push({type:"category", name:currentCategory});
       return;
     }
-    entries.push({
-      type: "item",
-      name: cells[0].textContent.trim(),
-      quantity: cells[1] && cells[1].textContent.trim() !== "x1" ? cells[1].textContent.trim() : ""
-    });
+    const nameEl = cells[0].querySelector(".pdf-title") || cells[0];
+    const small = cells[0].querySelector(".pdf-subtitle, small");
+    const name = (nameEl === cells[0] ? Array.from(cells[0].childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim() : nameEl.textContent.trim()) || cells[0].textContent.trim();
+    const isWine = currentCategory.toLocaleLowerCase("it") === "vini";
+    const wineIndex = isWine ? wineNames.indexOf(name) : -1;
+    const subtitle = isWine ? ((small && small.textContent.trim()) || WINE_SUBTITLES[name] || "") : "";
+    const displayName = wineIndex >= 0 ? `${wineIndex+1}. ${name}` : name;
+    const quantity = cells[1] && cells[1].textContent.trim() !== "x1" ? cells[1].textContent.trim() : "";
+    entries.push({type:"item", name:displayName, subtitle, quantity});
   });
   if (!entries.length) throw new Error("Nessun alimento da esportare.");
 
-  // PDF A4 con nome alimento a sinistra e quantità allineata a destra.
+  // PDF A4: titolo e sottotitolo dei vini con la stessa dimensione tipografica.
   const pageW = 595, pageH = 842;
   const margin = 48;
-  const rowH = 23;
   const bottom = 54;
   const pages = [];
   let page = [];
   let y = 735;
-
+  function wrapPdfLine(text, maxChars=78) {
+    const words = String(text || "").split(/\s+/);
+    const lines = []; let line = "";
+    words.forEach(word => {
+      const test = line ? line + " " + word : word;
+      if (test.length > maxChars && line) { lines.push(line); line = word; }
+      else line = test;
+    });
+    if (line) lines.push(line);
+    return lines.length ? lines : [""];
+  }
   function newPage(first) {
     if (page.length) pages.push(page);
-    page = [];
-    y = 735;
+    page = []; y = 735;
     if (first) {
       page.push({ kind: "title", y: 790, text: "ORDINE PRODOTTI" });
       page.push({ kind: "date", y: 766, text: dateLabel });
@@ -908,21 +923,19 @@ function buildOrderPDF() {
     }
   }
   newPage(true);
-
   entries.forEach(entry => {
-    const entryHeight = entry.type === "category" ? 29 : rowH;
-    if (y - entryHeight < bottom) newPage(false);
     if (entry.type === "category") {
-      page.push({kind:"category", y, name:entry.name});
+      if (y - 29 < bottom) newPage(false);
+      page.push({kind:"category", y, name:entry.name}); y -= 29;
     } else {
-      page.push({
-        kind: "item",
-        y,
-        name: entry.name,
-        quantity: entry.quantity
-      });
+      const titleLines = wrapPdfLine(entry.name, 76);
+      const subtitleLines = entry.subtitle ? wrapPdfLine(entry.subtitle, 76) : [];
+      const lines = [...titleLines, ...subtitleLines];
+      const height = Math.max(23, lines.length * 13 + 8);
+      if (y - height < bottom) newPage(false);
+      page.push({kind:"item", y, lines, quantity:entry.quantity});
+      y -= height;
     }
-    y -= entryHeight;
   });
   if (page.length) pages.push(page);
 
@@ -956,13 +969,17 @@ function buildOrderPDF() {
         stream += `0.78 0.84 0.80 RG 0.6 w ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re S\n`;
         stream += `0.08 0.23 0.18 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\n`;
       } else if (row.kind === "item") {
-        stream += `0.16 0.19 0.17 rg\nBT /F1 10 Tf ${margin+7} ${row.y} Td (${pdfSafeText(row.name)}) Tj ET\n`;
+        stream += `0.16 0.19 0.17 rg\n`;
+        row.lines.forEach((line, index) => {
+          stream += `BT /F1 10 Tf ${margin+7} ${row.y-index*13} Td (${pdfSafeText(line)}) Tj ET\n`;
+        });
         if (row.quantity) {
           const qtyText = pdfSafeText(row.quantity);
           const qtyX = pageW - margin - 8 - (qtyText.length * 5.6);
           stream += `BT /F2 10 Tf ${qtyX} ${row.y} Td (${qtyText}) Tj ET\n`;
         }
-        stream += `0.78 0.82 0.79 RG 0.6 w ${margin} ${row.y-9} ${pageW-2*margin} 23 re S\n`;
+        const boxHeight = Math.max(23, row.lines.length * 13 + 8);
+        stream += `0.78 0.82 0.79 RG 0.6 w ${margin} ${row.y-9} ${pageW-2*margin} ${boxHeight} re S\n`;
       }
     });
     const streamId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
@@ -1141,7 +1158,7 @@ function printHistory(id) {
         last=p.category;
         rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
       }
-      rows+=`<tr><td>${escapeHTML(p.name)}${p.quantity?` <strong>${escapeHTML(p.quantity)}</strong>`:""}</td></tr>`;
+      rows+=`<tr><td>${escapeHTML(p.name)}${p.category==="Vini"?`<small class="pdf-subtitle">${escapeHTML(p.subtitle || WINE_SUBTITLES[p.name] || "")}</small>`:""}</td><td class="qty-cell">${escapeHTML(p.quantity || "")}</td></tr>`;
     });
   document.getElementById("printRows").innerHTML=rows;
   document.getElementById("printDate").textContent=

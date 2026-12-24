@@ -910,15 +910,15 @@ function buildOrderPDF() {
         stream += `0.12 0.16 0.14 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (Prodotto e quantita) Tj ET\n`;
       } else if (row.kind === "category") {
         const catH = 22;
-        stream += `0.92 0.95 0.93 rg ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re f\\n`;
-        stream += `0.78 0.84 0.80 RG 0.6 w ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re S\\n`;
-        stream += `0.08 0.23 0.18 rg\\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\\n`;
+        stream += `0.92 0.95 0.93 rg ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re f\n`;
+        stream += `0.78 0.84 0.80 RG 0.6 w ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re S\n`;
+        stream += `0.08 0.23 0.18 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\n`;
       } else if (row.kind === "item") {
         stream += `0.16 0.19 0.17 rg\nBT /F1 10 Tf ${margin+7} ${row.y} Td (${pdfSafeText(row.name)}) Tj ET\n`;
         if (row.quantity) {
           const qtyText = pdfSafeText(row.quantity);
           const qtyX = pageW - margin - 8 - (qtyText.length * 5.6);
-          stream += `BT /F2 10 Tf ${qtyX} ${row.y} Td (${qtyText}) Tj ET\\n`;
+          stream += `BT /F2 10 Tf ${qtyX} ${row.y} Td (${qtyText}) Tj ET\n`;
         }
         stream += `0.78 0.82 0.79 RG 0.6 w ${margin} ${row.y-9} ${pageW-2*margin} 23 re S\n`;
       }

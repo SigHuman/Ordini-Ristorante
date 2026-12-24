@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "ordini-ristorante-v7";
+const CACHE_NAME = "ordini-ristorante-v10";
 
 const FILES = [
   "./",

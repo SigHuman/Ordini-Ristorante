@@ -270,6 +270,7 @@ dialog h2 {margin-bottom:16px}
   </div>
   <small class="muted" id="today"></small>
   <div id="orderList" style="margin-top:12px"></div>
+  <button type="button" onclick="addManualNote()" style="width:100%;margin-top:8px">＋ Aggiungi nota</button>
   <div class="order-buttons">
     <button class="primary" onclick="printOrder()">▤ Riepilogo e stampa</button>
     <button onclick="saveOrder()">Salva ordine</button>
@@ -342,7 +343,7 @@ const DEFAULT = [
 "Latte","Latte senza lattosio","Latte di soia"]],
 ["Marmellate",[
 "Marmellata fragola (vaso)","Marmellata albicocca (vaso)",
-"Marmellata fragola","Marmellata albicocca",
+"Marmellata fragola","Marmellata albicocca","Marmellata pesca",
 "Marmellata prugna","Marmellata arancia",
 "Marmellata ciliegia","Marmellata frutti di bosco",
 "Marmellata light"]],
@@ -363,8 +364,8 @@ const DEFAULT = [
 "Miele monoporzione","Burrini monoporzione",
 "Fette biscottate classiche","Fette biscottate integrali"]],
 ["Pasticceria e prodotti da forno",[
-"Krapfen","Cornetti cioccolato","Cornetto crema",
-"Cornetto marmellata","Cornetto vuoto"]],
+"Krapfen","Cornetti cioccolato","Cornetti crema",
+"Cornetti marmellata","Cornetti vuoti"]],
 ["Pane",[
 "Filone nero","Pane crosta","Pane mix","Baguette","Pan bauletto"]],
 ["Prodotti senza glutine",[
@@ -394,7 +395,20 @@ function loadState() {
 }
 
 let state = loadState();
+state.notes = Array.isArray(state.notes) ? state.notes : [];
+state.products.forEach(p => {
+  const pluralNames = {
+    "Cornetto crema":"Cornetti crema",
+    "Cornetto marmellata":"Cornetti marmellata",
+    "Cornetto vuoto":"Cornetti vuoti"
+  };
+  if(pluralNames[p.name]) p.name = pluralNames[p.name];
+});
+if(!state.products.some(p=>p.name.toLocaleLowerCase("it")==="marmellata pesca".toLocaleLowerCase("it"))) {
+  state.products.push({id:uid(),name:"Marmellata pesca",category:"Marmellate"});
+}
 let activeCategory = "Tutte";
+persist();
 
 function persist() {
   localStorage.setItem(KEY,JSON.stringify(state));
@@ -482,11 +496,11 @@ function toggleProduct(id,checked) {
 
 function renderOrder() {
   const list=chosen();
+  const totalLines=list.length+state.notes.length;
   document.getElementById("orderCount").textContent=
-    list.length+" prodotti";
+    totalLines+" voci";
 
-  document.getElementById("orderList").innerHTML=list.length ?
-    list.map(p=>`
+  const productRows=list.map(p=>`
       <div class="order-item">
         <button class="remove" onclick="removeProduct('${p.id}')">×</button>
         <div class="order-name">${escapeHTML(p.name)}</div>
@@ -499,8 +513,37 @@ function renderOrder() {
           </select>
         </div>
       </div>
-    `).join("") :
-    '<div class="empty">Nessun prodotto selezionato.<br>Spunta un alimento dal catalogo.</div>';
+    `).join("");
+
+  const noteRows=state.notes.map((note,index)=>`
+      <div class="order-item manual-note">
+        <button class="remove" onclick="removeManualNote(${index})">×</button>
+        <div class="order-name">${escapeHTML(note)}</div>
+        <small class="muted">Aggiunta manuale</small>
+      </div>
+    `).join("");
+
+  document.getElementById("orderList").innerHTML=totalLines ?
+    productRows+noteRows :
+    '<div class="empty">Nessun prodotto selezionato.<br>Spunta un alimento dal catalogo oppure aggiungi una nota.</div>';
+}
+
+function addManualNote() {
+  const value=prompt("Scrivi il prodotto o l'aggiunta fuori catalogo:");
+  if(value===null)return;
+  const note=value.trim();
+  if(!note)return;
+  state.notes.push(note);
+  persist();
+  renderOrder();
+  toast("Aggiunta manuale inserita.");
+}
+
+function removeManualNote(index) {
+  if(index<0||index>=state.notes.length)return;
+  state.notes.splice(index,1);
+  persist();
+  renderOrder();
 }
 
 function changeQuantity(id,value) {
@@ -525,9 +568,10 @@ function removeProduct(id) {
 }
 
 function resetOrder() {
-  if(!chosen().length)return;
-  if(confirm("Vuoi azzerare tutte le selezioni?")) {
+  if(!chosen().length&&!state.notes.length)return;
+  if(confirm("Vuoi azzerare tutte le selezioni e le aggiunte manuali?")) {
     state.selected={};
+    state.notes=[];
     persist();
     render();
     toast("Selezione azzerata");
@@ -536,7 +580,7 @@ function resetOrder() {
 
 function printOrder() {
   const list=chosen();
-  if(!list.length){toast("Seleziona almeno un prodotto.");return;}
+  if(!list.length&&!state.notes.length){toast("Seleziona almeno un prodotto o aggiungi una nota.");return;}
 
   let last="";
   let rows="";
@@ -548,6 +592,12 @@ function printOrder() {
       }
       rows+=`<tr><td>${escapeHTML(p.name)} <strong>${escapeHTML(state.selected[p.id])}</strong></td></tr>`;
     });
+  if(state.notes.length) {
+    rows+=`<tr class="category-row"><td colspan="2">Aggiunte manuali</td></tr>`;
+    state.notes.forEach(note=>{
+      rows+=`<tr><td>${escapeHTML(note)}</td></tr>`;
+    });
+  }
 
   document.getElementById("printRows").innerHTML=rows;
   document.getElementById("printDate").textContent=
@@ -557,15 +607,21 @@ function printOrder() {
 
 function saveOrder() {
   const list=chosen();
-  if(!list.length){toast("Nessun prodotto da salvare.");return;}
+  if(!list.length&&!state.notes.length){toast("Nessun prodotto o aggiunta da salvare.");return;}
+  const items=list.map(p=>({
+    name:p.name,
+    category:p.category,
+    quantity:state.selected[p.id]
+  }));
+  state.notes.forEach(note=>items.push({
+    name:note,
+    category:"Aggiunte manuali",
+    quantity:""
+  }));
   state.history.unshift({
     id:uid(),
     date:new Date().toISOString(),
-    items:list.map(p=>({
-      name:p.name,
-      category:p.category,
-      quantity:state.selected[p.id]
-    }))
+    items
   });
   state.history=state.history.slice(0,100);
   persist();
@@ -578,7 +634,7 @@ function openHistory() {
     <div class="manage-row">
       <span>
         <b>${new Date(o.date).toLocaleDateString("it-IT")}</b><br>
-        ${o.items.length} prodotti
+        ${o.items.length} voci
       </span>
       <button onclick="printHistory('${o.id}')">Ristampa</button>
     </div>
@@ -596,7 +652,7 @@ function printHistory(id) {
         last=p.category;
         rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
       }
-      rows+=`<tr><td>${escapeHTML(p.name)} <strong>${escapeHTML(p.quantity)}</strong></td></tr>`;
+      rows+=`<tr><td>${escapeHTML(p.name)}${p.quantity?` <strong>${escapeHTML(p.quantity)}</strong>`:""}</td></tr>`;
     });
   document.getElementById("printRows").innerHTML=rows;
   document.getElementById("printDate").textContent=

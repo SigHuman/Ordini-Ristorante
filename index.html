@@ -884,7 +884,15 @@ function buildOrderPDF() {
     const isWine = currentCategory.toLocaleLowerCase("it") === "vini";
     const wineIndex = isWine ? wineNames.indexOf(name) : -1;
     const subtitle = isWine ? ((small && small.textContent.trim()) || WINE_SUBTITLES[name] || "") : "";
-    const displayName = wineIndex >= 0 ? `${wineIndex+1}. ${name}` : name;
+    // I nomi dei primi vini contengono già il numero: non aggiungerlo una seconda volta.
+    // Se il dato contiene prefissi duplicati, conserva una sola numerazione iniziale.
+    let displayName = name.replace(/^(\s*\d+\.\s*)+/, (prefix) => {
+      const match = prefix.match(/\d+/);
+      return match ? `${match[0]}. ` : "";
+    });
+    if (isWine && !/^\s*\d+\.\s*/.test(displayName) && wineIndex >= 0) {
+      displayName = `${wineIndex+1}. ${displayName}`;
+    }
     const quantity = cells[1] && cells[1].textContent.trim() !== "x1" ? cells[1].textContent.trim() : "";
     entries.push({type:"item", name:displayName, subtitle, quantity, isWine});
   });
@@ -928,16 +936,25 @@ function buildOrderPDF() {
       if (y - 29 < bottom) newPage(false);
       page.push({kind:"category", y, name:entry.name}); y -= 29;
     } else {
-      const titleLines = entry.isWine ? [entry.name] : wrapPdfLine(entry.name, 76);
-      const subtitleLines = entry.subtitle ? (entry.isWine ? [entry.subtitle] : wrapPdfLine(entry.subtitle, 76)) : [];
-      // Per i vini: prima riga numero + titolo + quantità; seconda riga sottotitolo.
-      // Le due righe mantengono lo stesso corpo tipografico.
-      const lineStep = 16;
-      const subtitleGap = subtitleLines.length ? (entry.isWine ? 0 : 9) : 0;
-      const height = entry.isWine ? 34 : Math.max(23, titleLines.length * lineStep + subtitleGap + subtitleLines.length * lineStep + 8);
-      if (y - height < bottom) newPage(false);
-      page.push({kind:"item", y, titleLines, subtitleLines, quantity:entry.quantity, isWine:entry.isWine});
-      y -= height;
+      // I vini vengono composti su una sola riga: numero + titolo + sottotitolo.
+      // La quantità resta allineata a destra; la dicitura viene adattata in larghezza
+      // senza cambiare il corpo tipografico e senza duplicare il numero progressivo.
+      if (entry.isWine) {
+        const wineLine = entry.subtitle ? `${entry.name} - ${entry.subtitle}` : entry.name;
+        const height = 25;
+        if (y - height < bottom) newPage(false);
+        page.push({kind:"item", y, titleLines:[wineLine], subtitleLines:[], quantity:entry.quantity, isWine:true});
+        y -= height;
+      } else {
+        const titleLines = wrapPdfLine(entry.name, 76);
+        const subtitleLines = entry.subtitle ? wrapPdfLine(entry.subtitle, 76) : [];
+        const lineStep = 16;
+        const subtitleGap = subtitleLines.length ? 9 : 0;
+        const height = Math.max(23, titleLines.length * lineStep + subtitleGap + subtitleLines.length * lineStep + 8);
+        if (y - height < bottom) newPage(false);
+        page.push({kind:"item", y, titleLines, subtitleLines, quantity:entry.quantity, isWine:false});
+        y -= height;
+      }
     }
   });
   if (page.length) pages.push(page);
@@ -973,25 +990,37 @@ function buildOrderPDF() {
         stream += `0.08 0.23 0.18 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\n`;
       } else if (row.kind === "item") {
         stream += `0.16 0.19 0.17 rg\n`;
-        let textY = row.y;
-        row.titleLines.forEach(line => {
-          stream += `BT /F1 10 Tf ${margin+7} ${textY} Td (${pdfSafeText(line)}) Tj ET\n`;
-          textY -= 16;
-        });
-        if (row.subtitleLines.length) {
-          if (row.isWine) textY = row.y - 15;
-          else textY -= 9;
-          row.subtitleLines.forEach(line => {
-            stream += `BT /F1 10 Tf ${margin+7} ${textY} Td (${pdfSafeText(line)}) Tj ET\n`;
+        const qtyText = row.quantity ? pdfSafeText(row.quantity) : "";
+        const qtyWidth = qtyText ? (qtyText.length * 5.6) : 0;
+        const textX = margin + 7;
+        const rightLimit = pageW - margin - 8 - qtyWidth - (qtyText ? 12 : 0);
+        const availableWidth = Math.max(40, rightLimit - textX);
+        if (row.isWine) {
+          const line = row.titleLines[0] || "";
+          // Stima conservativa della larghezza Helvetica a 10 pt; Tz comprime
+          // orizzontalmente solo quando serve, mantenendo la riga unica.
+          const estimatedWidth = line.length * 5.15;
+          const horizontalScale = Math.min(100, Math.max(62, (availableWidth / Math.max(1, estimatedWidth)) * 100));
+          stream += `BT /F1 10 Tf ${horizontalScale.toFixed(2)} Tz ${textX} ${row.y} Td (${pdfSafeText(line)}) Tj ET\n`;
+        } else {
+          let textY = row.y;
+          row.titleLines.forEach(line => {
+            stream += `BT /F1 10 Tf ${textX} ${textY} Td (${pdfSafeText(line)}) Tj ET\n`;
             textY -= 16;
           });
+          if (row.subtitleLines.length) {
+            textY -= 9;
+            row.subtitleLines.forEach(line => {
+              stream += `BT /F1 10 Tf ${textX} ${textY} Td (${pdfSafeText(line)}) Tj ET\n`;
+              textY -= 16;
+            });
+          }
         }
-        if (row.quantity) {
-          const qtyText = pdfSafeText(row.quantity);
-          const qtyX = pageW - margin - 8 - (qtyText.length * 5.6);
+        if (qtyText) {
+          const qtyX = pageW - margin - 8 - qtyWidth;
           stream += `BT /F2 10 Tf ${qtyX} ${row.y} Td (${qtyText}) Tj ET\n`;
         }
-        const boxHeight = row.isWine ? 34 : Math.max(23, row.titleLines.length * 16 + (row.subtitleLines.length ? 9 + row.subtitleLines.length * 16 : 0) + 8);
+        const boxHeight = row.isWine ? 17 : Math.max(23, row.titleLines.length * 16 + (row.subtitleLines.length ? 9 + row.subtitleLines.length * 16 : 0) + 8);
         stream += `0.78 0.82 0.79 RG 0.6 w ${margin} ${row.y-9} ${pageW-2*margin} ${boxHeight} re S\n`;
       }
     });

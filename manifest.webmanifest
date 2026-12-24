@@ -1,0 +1,20 @@
+
+{
+  "name": "Ordini Ristorante",
+  "short_name": "Ordini",
+  "description": "Gestione ordini e prodotti del ristorante",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6f4",
+  "theme_color": "#183c32",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

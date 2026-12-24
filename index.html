@@ -676,8 +676,16 @@ function renderProducts() {
   const list=state.products.filter(p=>
     (activeCategory==="Tutte"||p.category===activeCategory) &&
     (p.name.toLowerCase().includes(q)||(p.subtitle||"").toLowerCase().includes(q)||p.category.toLowerCase().includes(q))
-  ).sort((a,b)=>categories().indexOf(a.category)-categories().indexOf(b.category)||
-    a.name.localeCompare(b.name,"it"));
+  ).sort((a,b)=>{
+    const categoryOrder = categories().indexOf(a.category)-categories().indexOf(b.category);
+    if (categoryOrder !== 0) return categoryOrder;
+    if (a.category === "Vini" && b.category === "Vini") {
+      const numberA = parseInt(a.name.match(/^\d+/)?.[0] || "0", 10);
+      const numberB = parseInt(b.name.match(/^\d+/)?.[0] || "0", 10);
+      return numberA-numberB;
+    }
+    return a.name.localeCompare(b.name,"it");
+  });
 
   document.getElementById("products").innerHTML=list.map(p=>`
     <div class="product ${state.selected[p.id]?"selected":""}">

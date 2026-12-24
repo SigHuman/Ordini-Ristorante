@@ -206,6 +206,11 @@ dialog h2 {margin-bottom:16px}
   display:none;z-index:20;
 }
 #printArea {display:none}
+.button {display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  padding:10px 14px;border-radius:8px;border:1px solid var(--line);font-size:13px;color:inherit}
+.button.primary {background:var(--green);color:white;border-color:var(--green)}
+#pdfReadyDialog {max-width:min(92vw,420px)}
+#pdfReadyDialog .dialog-actions {flex-wrap:wrap}
 
 @media(max-width:760px) {
   .layout {grid-template-columns:1fr}
@@ -302,11 +307,20 @@ dialog h2 {margin-bottom:16px}
 </div>
 
 <dialog id="printPreviewDialog">
-  <h2>Anteprima ordine</h2>
+  <h2>Riepilogo ordine</h2>
   <div id="printPreviewContent"></div>
   <div class="dialog-actions">
     <button type="button" onclick="closeDialog('printPreviewDialog')">Chiudi</button>
-    <button type="button" class="primary" onclick="startPrint()">Stampa / Salva PDF</button>
+    <button type="button" class="primary" onclick="exportOrderPDF()">Crea PDF</button>
+  </div>
+</dialog>
+<dialog id="pdfReadyDialog">
+  <h2>PDF pronto</h2>
+  <p id="pdfReadyMessage">Il documento è stato preparato.</p>
+  <div class="dialog-actions">
+    <a id="openPdfLink" class="button primary" href="#" target="_blank" rel="noopener">Apri PDF</a>
+    <button type="button" onclick="shareOrderPDF()">Condividi</button>
+    <button type="button" onclick="closePdfDialog()">Chiudi</button>
   </div>
 </dialog>
 
@@ -633,23 +647,123 @@ function showPrintPreview() {
   if(!dialog.open) dialog.showModal();
 }
 
-function startPrint() {
+let generatedOrderPDF = null;
+let generatedOrderPDFUrl = null;
+
+function buildOrderPDF() {
   const printable = document.getElementById("printArea");
   const rows = printable && printable.querySelector("#printRows");
+  if (!rows || !rows.children.length) throw new Error("Ordine vuoto.");
 
-  if (!rows || !rows.children.length) {
-    toast("Non ci sono prodotti da stampare.");
+  const source = printable.innerText || printable.textContent || "ORDINE PRODOTTI";
+  const normalized = source.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const lines = [];
+  normalized.split(/\r?\n/).forEach(rawLine => {
+    const words = rawLine.replace(/[^\x20-\x7E]/g, " ").trim().split(/\s+/);
+    let line = "";
+    words.forEach(word => {
+      if (!word) return;
+      const candidate = line ? line + " " + word : word;
+      if (candidate.length > 82 && line) {
+        lines.push(line);
+        line = word;
+      } else line = candidate;
+    });
+    if (line) lines.push(line);
+  });
+
+  const pageLines = [];
+  for (let i = 0; i < lines.length; i += 48) pageLines.push(lines.slice(i, i + 48));
+  if (!pageLines.length) pageLines.push(["ORDINE PRODOTTI"]);
+
+  const objects = [];
+  const reserve = () => { objects.push(""); return objects.length; };
+  const add = value => { objects.push(value); return objects.length; };
+  const catalogId = reserve();
+  const pagesId = reserve();
+  const fontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const pageIds = [];
+
+  pageLines.forEach(page => {
+    let stream = "BT\n/F1 10 Tf\n50 790 Td\n14 TL\n";
+    page.forEach(line => {
+      const escaped = line.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      stream += "(" + escaped + ") Tj\nT*\n";
+    });
+    stream += "ET";
+    const streamId = add("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
+    const pageId = add("<< /Type /Page /Parent " + pagesId +
+      " 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 " +
+      fontId + " 0 R >> >> /Contents " + streamId + " 0 R >>");
+    pageIds.push(pageId);
+  });
+
+  objects[catalogId - 1] = "<< /Type /Catalog /Pages " + pagesId + " 0 R >>";
+  objects[pagesId - 1] = "<< /Type /Pages /Kids [" +
+    pageIds.map(id => id + " 0 R").join(" ") + "] /Count " + pageIds.length + " >>";
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  objects.forEach((object, index) => {
+    offsets.push(pdf.length);
+    pdf += (index + 1) + " 0 obj\n" + object + "\nendobj\n";
+  });
+  const xrefOffset = pdf.length;
+  pdf += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+  offsets.slice(1).forEach(offset => {
+    pdf += String(offset).padStart(10, "0") + " 00000 n \n";
+  });
+  pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId +
+    " 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF";
+  return new Blob([pdf], { type: "application/pdf" });
+}
+
+function exportOrderPDF() {
+  try {
+    const blob = buildOrderPDF();
+    generatedOrderPDF = new File([blob], "ordine-ristorante.pdf", { type: "application/pdf" });
+    if (generatedOrderPDFUrl) URL.revokeObjectURL(generatedOrderPDFUrl);
+    generatedOrderPDFUrl = URL.createObjectURL(blob);
+    document.getElementById("openPdfLink").href = generatedOrderPDFUrl;
+
+    const preview = document.getElementById("printPreviewDialog");
+    if (preview && preview.open) preview.close();
+    document.getElementById("pdfReadyMessage").textContent =
+      "PDF creato. Tocca Condividi e scegli Salva su File, oppure Apri PDF.";
+    document.getElementById("pdfReadyDialog").showModal();
+  } catch (error) {
+    console.error("Creazione PDF fallita:", error);
+    toast("Errore nella creazione del PDF. Riprova.");
+  }
+}
+
+async function shareOrderPDF() {
+  if (!generatedOrderPDF) {
+    toast("Prima crea il PDF.");
     return;
   }
-
-  // IMPORTANTE: chiamare print() direttamente nel click dell'utente.
-  // Niente timeout, popup o chiusura del dialog: iOS può perdere
-  // l'autorizzazione alla stampa se l'azione viene differita.
   try {
-    window.print();
+    if (navigator.share && navigator.canShare &&
+        navigator.canShare({ files: [generatedOrderPDF] })) {
+      await navigator.share({
+        files: [generatedOrderPDF],
+        title: "Ordine ristorante"
+      });
+    } else {
+      document.getElementById("pdfReadyMessage").textContent =
+        "Condivisione file non disponibile qui. Tocca Apri PDF, poi Condividi > Salva su File.";
+    }
   } catch (error) {
-    toast("La stampa non è disponibile in questa modalità. Apri l'app in Safari.");
+    if (error.name !== "AbortError") {
+      document.getElementById("pdfReadyMessage").textContent =
+        "Condivisione non riuscita. Tocca Apri PDF e usa il menu Condividi di iPhone.";
+    }
   }
+}
+
+function closePdfDialog() {
+  const dialog = document.getElementById("pdfReadyDialog");
+  if (dialog && dialog.open) dialog.close();
 }
 
 function saveOrder() {

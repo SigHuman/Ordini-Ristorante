@@ -1,0 +1,658 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183c32">
+<meta name="description" content="Gestione ordini del ristorante">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Ordini Ristorante</title>
+
+<style>
+:root {
+  --green:#183c32;
+  --green2:#245849;
+  --bg:#f4f6f4;
+  --white:#fff;
+  --line:#e1e8e3;
+  --muted:#718078;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:#243129;
+  font-family:Arial, sans-serif;
+  font-size:14px;
+}
+button,input,select {font:inherit}
+button {cursor:pointer}
+header {
+  background:var(--green);
+  color:white;
+  padding:20px;
+}
+.header-inner {
+  max-width:1100px;
+  margin:auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+h1 {margin:0;font-size:23px}
+.subtitle {font-size:11px;color:#d4e4dc;margin-top:5px}
+.header-actions {display:flex;gap:7px;flex-wrap:wrap}
+main {max-width:1100px;margin:22px auto;padding:0 15px}
+button {
+  border:0;border-radius:9px;padding:10px 13px;
+  background:#e9f1ec;color:var(--green);font-weight:bold;
+}
+button.primary {background:var(--green);color:white}
+button.danger {background:#fff0ed;color:#a33c32}
+.stats {
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:12px;margin-bottom:16px;
+}
+.stat,.panel {
+  background:white;border:1px solid var(--line);
+  border-radius:13px;padding:15px;
+}
+.stat strong {display:block;font-size:23px;color:var(--green)}
+.stat span {font-size:11px;color:var(--muted)}
+.layout {
+  display:grid;grid-template-columns:1fr 320px;
+  gap:16px;align-items:start;
+}
+h2 {font-size:17px;margin:0 0 12px}
+.search {
+  width:100%;padding:11px;border:1px solid var(--line);
+  border-radius:9px;margin-bottom:12px;
+}
+.tabs {display:flex;gap:6px;overflow-x:auto;padding-bottom:12px}
+.tab {
+  white-space:nowrap;background:#f0f3f0;
+  font-size:11px;padding:8px 11px;
+}
+.tab.active {background:var(--green);color:white}
+.products {
+  display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
+}
+.product {
+  display:flex;align-items:center;gap:9px;
+  padding:11px;border:1px solid var(--line);
+  border-radius:9px;background:white;
+}
+.product.selected {background:#eff6f0;border-color:#91ad9d}
+.product input {accent-color:var(--green);width:18px;height:18px}
+.product span {font-weight:600;font-size:13px}
+.product small {display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.order {position:sticky;top:15px}
+.order-item {
+  border-bottom:1px solid var(--line);
+  padding:10px 0;
+}
+.order-name {font-weight:bold;font-size:13px}
+.order-controls {
+  display:grid;grid-template-columns:1fr 90px;gap:7px;margin-top:8px;
+}
+.order-controls select {
+  width:100%;padding:9px;border:1px solid var(--line);
+  border-radius:8px;background:white;
+}
+.remove {
+  background:none;color:#a33c32;padding:2px 6px;
+  float:right;
+}
+.order-buttons {display:grid;gap:8px;margin-top:15px}
+.order-buttons button {width:100%}
+.empty {
+  color:var(--muted);text-align:center;
+  padding:25px 8px;font-size:12px;
+}
+.count {
+  background:#e8f1ec;color:var(--green);
+  border-radius:20px;padding:5px 9px;font-size:11px;
+}
+.panel-heading {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:8px;
+}
+small.muted {color:var(--muted)}
+dialog {
+  border:0;border-radius:14px;
+  width:min(520px,94%);padding:20px;
+  box-shadow:0 15px 50px #0003;
+}
+dialog::backdrop {background:#0007}
+dialog h2 {margin-bottom:16px}
+.field {margin-bottom:12px}
+.field label {display:block;font-size:12px;margin-bottom:5px}
+.field input,.field select {
+  width:100%;padding:10px;border:1px solid var(--line);
+  border-radius:8px;
+}
+.dialog-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+.manage-row {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:8px;border-bottom:1px solid var(--line);
+  padding:10px 0;font-size:12px;
+}
+.manage-row button {padding:7px;font-size:11px}
+#toast {
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%);
+  background:var(--green);color:white;
+  padding:12px 18px;border-radius:9px;
+  display:none;z-index:20;
+}
+#printArea {display:none}
+
+@media(max-width:760px) {
+  .layout {grid-template-columns:1fr}
+  .order {position:static}
+  .products {grid-template-columns:1fr}
+  .header-inner {align-items:flex-start;flex-direction:column}
+  .stats {gap:7px}
+  .stat {padding:11px}
+  .stat strong {font-size:19px}
+}
+@media print {
+  @page {size:A4;margin:15mm}
+  body {background:white}
+  header,main,dialog,#toast {display:none!important}
+  #printArea {display:block!important}
+  #printArea h1 {color:#183c32;font-size:23px}
+  #printArea table {width:100%;border-collapse:collapse;margin-top:20px}
+  #printArea th,#printArea td {
+    border:1px solid #bbb;padding:9px;text-align:left;
+  }
+  #printArea th {background:#edf1ee}
+  #printArea .category-row td {background:#edf1ee;font-weight:bold}
+  .print-notes {margin-top:30px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="header-inner">
+  <div>
+    <h1>✓ ORDINI RISTORANTE</h1>
+    <div class="subtitle">GESTIONE ORDINI E APPROVVIGIONAMENTO</div>
+  </div>
+  <div class="header-actions">
+    <button onclick="openHistory()">◷ Storico</button>
+    <button onclick="openManage()">＋ Prodotti</button>
+    <button onclick="downloadBackup()">⇩ Backup</button>
+    <button onclick="document.getElementById('backupFile').click()">⇧ Importa</button>
+    <input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)">
+  </div>
+</div>
+</header>
+
+<main>
+<div class="stats">
+  <div class="stat"><strong id="totalProducts">69</strong><span>Prodotti catalogo</span></div>
+  <div class="stat"><strong id="selectedProducts">0</strong><span>Prodotti selezionati</span></div>
+  <div class="stat"><strong id="totalCategories">12</strong><span>Categorie</span></div>
+</div>
+
+<div class="layout">
+
+<section class="panel">
+  <h2>Catalogo prodotti</h2>
+  <input class="search" id="search" placeholder="Cerca un alimento..." oninput="renderProducts()">
+  <div class="tabs" id="tabs"></div>
+  <div class="products" id="products"></div>
+</section>
+
+<aside class="panel order">
+  <div class="panel-heading">
+    <h2>Il tuo ordine</h2>
+    <span class="count" id="orderCount">0 prodotti</span>
+  </div>
+  <small class="muted" id="today"></small>
+  <div id="orderList" style="margin-top:12px"></div>
+  <div class="order-buttons">
+    <button class="primary" onclick="printOrder()">▤ Riepilogo e stampa</button>
+    <button onclick="saveOrder()">Salva ordine</button>
+    <button onclick="resetOrder()">Azzera selezione</button>
+  </div>
+</aside>
+
+</div>
+</main>
+
+<div id="printArea">
+  <h1>ORDINE PRODOTTI</h1>
+  <p id="printDate"></p>
+  <table>
+    <thead><tr><th>Prodotto</th><th>Quantità</th></tr></thead>
+    <tbody id="printRows"></tbody>
+  </table>
+  <div class="print-notes">
+    <p>Note generali: _______________________________________</p>
+    <p>Firma: ______________________________________________</p>
+  </div>
+</div>
+
+<dialog id="productDialog">
+  <h2 id="formTitle">Aggiungi prodotto</h2>
+  <form id="productForm">
+    <input type="hidden" id="editId">
+    <div class="field">
+      <label>Nome prodotto</label>
+      <input id="newName" required maxlength="80">
+    </div>
+    <div class="field">
+      <label>Categoria</label>
+      <input id="newCategory" list="categoryOptions" required>
+      <datalist id="categoryOptions"></datalist>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" onclick="closeDialog('productDialog')">Annulla</button>
+      <button class="primary" type="submit">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="manageDialog">
+  <h2>Gestione prodotti</h2>
+  <button class="primary" onclick="addProduct()">＋ Aggiungi prodotto</button>
+  <div id="manageList" style="margin-top:12px;max-height:55vh;overflow:auto"></div>
+  <div class="dialog-actions">
+    <button onclick="closeDialog('manageDialog')">Chiudi</button>
+  </div>
+</dialog>
+
+<dialog id="historyDialog">
+  <h2>Storico ordini</h2>
+  <div id="historyList"></div>
+  <div class="dialog-actions">
+    <button onclick="closeDialog('historyDialog')">Chiudi</button>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+const DEFAULT = [
+["Acqua e bevande",[
+"Acqua naturale","Acqua frizzante",
+"Bottigliette acqua naturale","Bottigliette acqua frizzante",
+"Succo ACE","Succo arancia rossa","Succo ananas"]],
+["Latte e derivati",[
+"Latte","Latte senza lattosio","Latte di soia"]],
+["Marmellate",[
+"Marmellata fragola (vaso)","Marmellata albicocca (vaso)",
+"Marmellata fragola","Marmellata albicocca",
+"Marmellata prugna","Marmellata arancia",
+"Marmellata ciliegia","Marmellata frutti di bosco",
+"Marmellata light"]],
+["Cereali, semi e biscotti",[
+"Cereali Cornflakes","Cereali riso al cioccolato",
+"Cereali riso bianco","Muesli frutta","Muesli cioccolato",
+"Frutta esotica (confezione)","Semi di lino",
+"Semi di girasole","Biscotti"]],
+["Yogurt e formaggi",[
+"Yogurt naturale (kg)","Yogurt naturale monoporzione",
+"Yogurt frutta (kg)","Yogurt frutta monoporzione",
+"Yogurt senza lattosio monoporzione","Ricottine",
+"Philadelphia monoporzione","Formaggini monoporzione"]],
+["Tè e infusi",[
+"Tè classico","Tè verde","Tè frutti rossi","Camomilla"]],
+["Creme e prodotti da colazione",[
+"Nutella Ferrero monoporzione","Nocciolata monoporzione",
+"Miele monoporzione","Burrini monoporzione",
+"Fette biscottate classiche","Fette biscottate integrali"]],
+["Pasticceria e prodotti da forno",[
+"Krapfen","Cornetti cioccolato","Cornetto crema",
+"Cornetto marmellata","Cornetto vuoto"]],
+["Pane",[
+"Filone nero","Pane crosta","Pane mix","Baguette","Pan bauletto"]],
+["Prodotti senza glutine",[
+"Cornetti celiaci","Pane celiaco","Torta per celiaci",
+"Merendine per celiaci","Biscotti celiaci"]],
+["Frutta fresca",[
+"Kiwi","Arance","Mandarini","Mele","Ananas","Melone"]],
+["Surgelati e dessert",[
+"Gelato vaschetta","Torta gelato"]]
+];
+
+const KEY = "ordiniRistorante_v2";
+const uid = () => Math.random().toString(36).slice(2,10);
+
+function initialProducts() {
+  return DEFAULT.flatMap(([category,names]) =>
+    names.map(name => ({id:uid(),name,category}))
+  );
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && Array.isArray(saved.products)) return saved;
+  } catch(e) {}
+  return {products:initialProducts(),selected:{},history:[]};
+}
+
+let state = loadState();
+let activeCategory = "Tutte";
+
+function persist() {
+  localStorage.setItem(KEY,JSON.stringify(state));
+}
+
+function escapeHTML(s) {
+  return String(s ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function categories() {
+  return [...new Set(state.products.map(p=>p.category))]
+    .sort((a,b)=>a.localeCompare(b,"it"));
+}
+
+function chosen() {
+  return state.products.filter(p=>state.selected[p.id]);
+}
+
+function render() {
+  document.getElementById("totalProducts").textContent=state.products.length;
+  document.getElementById("selectedProducts").textContent=chosen().length;
+  document.getElementById("totalCategories").textContent=categories().length;
+  document.getElementById("today").textContent=
+    "Data: "+new Date().toLocaleDateString("it-IT");
+  renderTabs();
+  renderProducts();
+  renderOrder();
+}
+
+function renderTabs() {
+  const all=["Tutte",...categories()];
+  document.getElementById("tabs").innerHTML=all.map(c=>
+    `<button class="tab ${activeCategory===c?"active":""}"
+      onclick="setCategory('${escapeHTML(c)}')">${escapeHTML(c)}</button>`
+  ).join("");
+}
+
+function setCategory(c) {
+  activeCategory=c;
+  renderTabs();
+  renderProducts();
+}
+
+function renderProducts() {
+  const q=document.getElementById("search").value.toLowerCase();
+  const list=state.products.filter(p=>
+    (activeCategory==="Tutte"||p.category===activeCategory) &&
+    (p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q))
+  ).sort((a,b)=>a.category.localeCompare(b.category,"it")||
+    a.name.localeCompare(b.name,"it"));
+
+  document.getElementById("products").innerHTML=list.map(p=>`
+    <label class="product ${state.selected[p.id]?"selected":""}">
+      <input type="checkbox" ${state.selected[p.id]?"checked":""}
+        onchange="toggleProduct('${p.id}',this.checked)">
+      <span>${escapeHTML(p.name)}
+        <small>${escapeHTML(p.category)}</small>
+      </span>
+    </label>
+  `).join("") || '<div class="empty">Nessun prodotto trovato.</div>';
+}
+
+function toggleProduct(id,checked) {
+  if(checked) state.selected[id]="x1";
+  else delete state.selected[id];
+  persist();
+  render();
+}
+
+function renderOrder() {
+  const list=chosen();
+  document.getElementById("orderCount").textContent=
+    list.length+" prodotti";
+
+  document.getElementById("orderList").innerHTML=list.length ?
+    list.map(p=>`
+      <div class="order-item">
+        <button class="remove" onclick="removeProduct('${p.id}')">×</button>
+        <div class="order-name">${escapeHTML(p.name)}</div>
+        <div class="order-controls">
+          <span style="font-size:12px;color:#718078;padding:8px 0">Quantità</span>
+          <select onchange="changeQuantity('${p.id}',this.value)">
+            ${["x1","x2","x3","x4"].map(q=>
+              `<option value="${q}" ${state.selected[p.id]===q?"selected":""}>${q}</option>`
+            ).join("")}
+          </select>
+        </div>
+      </div>
+    `).join("") :
+    '<div class="empty">Nessun prodotto selezionato.<br>Spunta un alimento dal catalogo.</div>';
+}
+
+function changeQuantity(id,value) {
+  if(["x1","x2","x3","x4"].includes(value)) {
+    state.selected[id]=value;
+    persist();
+    renderOrder();
+  }
+}
+
+function removeProduct(id) {
+  delete state.selected[id];
+  persist();
+  render();
+}
+
+function resetOrder() {
+  if(!chosen().length)return;
+  if(confirm("Vuoi azzerare tutte le selezioni?")) {
+    state.selected={};
+    persist();
+    render();
+    toast("Selezione azzerata");
+  }
+}
+
+function printOrder() {
+  const list=chosen();
+  if(!list.length){toast("Seleziona almeno un prodotto.");return;}
+
+  let last="";
+  let rows="";
+  [...list].sort((a,b)=>a.category.localeCompare(b.category,"it")||
+    a.name.localeCompare(b.name,"it")).forEach(p=>{
+      if(last!==p.category) {
+        last=p.category;
+        rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
+      }
+      rows+=`<tr><td>${escapeHTML(p.name)}</td>
+        <td>${escapeHTML(state.selected[p.id])}</td></tr>`;
+    });
+
+  document.getElementById("printRows").innerHTML=rows;
+  document.getElementById("printDate").textContent=
+    "Data ordine: "+new Date().toLocaleDateString("it-IT");
+  window.print();
+}
+
+function saveOrder() {
+  const list=chosen();
+  if(!list.length){toast("Nessun prodotto da salvare.");return;}
+  state.history.unshift({
+    id:uid(),
+    date:new Date().toISOString(),
+    items:list.map(p=>({
+      name:p.name,
+      category:p.category,
+      quantity:state.selected[p.id]
+    }))
+  });
+  state.history=state.history.slice(0,100);
+  persist();
+  toast("Ordine salvato nello storico.");
+}
+
+function openHistory() {
+  const el=document.getElementById("historyList");
+  el.innerHTML=state.history.length ? state.history.map(o=>`
+    <div class="manage-row">
+      <span>
+        <b>${new Date(o.date).toLocaleDateString("it-IT")}</b><br>
+        ${o.items.length} prodotti
+      </span>
+      <button onclick="printHistory('${o.id}')">Ristampa</button>
+    </div>
+  `).join("") : '<div class="empty">Nessun ordine salvato.</div>';
+  document.getElementById("historyDialog").showModal();
+}
+
+function printHistory(id) {
+  const o=state.history.find(x=>x.id===id);
+  if(!o)return;
+  let last="",rows="";
+  [...o.items].sort((a,b)=>a.category.localeCompare(b.category,"it")||
+    a.name.localeCompare(b.name,"it")).forEach(p=>{
+      if(last!==p.category) {
+        last=p.category;
+        rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
+      }
+      rows+=`<tr><td>${escapeHTML(p.name)}</td><td>${escapeHTML(p.quantity)}</td></tr>`;
+    });
+  document.getElementById("printRows").innerHTML=rows;
+  document.getElementById("printDate").textContent=
+    "Data ordine: "+new Date(o.date).toLocaleString("it-IT");
+  document.getElementById("historyDialog").close();
+  window.print();
+}
+
+function openManage() {
+  renderManage();
+  document.getElementById("manageDialog").showModal();
+}
+
+function renderManage() {
+  document.getElementById("manageList").innerHTML=
+    state.products.slice().sort((a,b)=>a.category.localeCompare(b.category,"it")||
+      a.name.localeCompare(b.name,"it")).map(p=>`
+      <div class="manage-row">
+        <span>${escapeHTML(p.name)}<br>
+          <small>${escapeHTML(p.category)}</small>
+        </span>
+        <span style="display:flex;gap:5px">
+          <button onclick="editProduct('${p.id}')">Modifica</button>
+          <button class="danger" onclick="deleteProduct('${p.id}')">Elimina</button>
+        </span>
+      </div>
+    `).join("");
+}
+
+function addProduct() {
+  document.getElementById("productForm").reset();
+  document.getElementById("editId").value="";
+  document.getElementById("formTitle").textContent="Aggiungi prodotto";
+  document.getElementById("categoryOptions").innerHTML=
+    categories().map(c=>`<option value="${escapeHTML(c)}">`).join("");
+  document.getElementById("manageDialog").close();
+  document.getElementById("productDialog").showModal();
+}
+
+function editProduct(id) {
+  const p=state.products.find(x=>x.id===id);
+  if(!p)return;
+  document.getElementById("editId").value=id;
+  document.getElementById("newName").value=p.name;
+  document.getElementById("newCategory").value=p.category;
+  document.getElementById("formTitle").textContent="Modifica prodotto";
+  document.getElementById("manageDialog").close();
+  document.getElementById("productDialog").showModal();
+}
+
+document.getElementById("productForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const id=document.getElementById("editId").value;
+  const name=document.getElementById("newName").value.trim();
+  const category=document.getElementById("newCategory").value.trim();
+  if(!name||!category)return;
+  if(id) {
+    const p=state.products.find(x=>x.id===id);
+    if(p){p.name=name;p.category=category;}
+  } else {
+    state.products.push({id:uid(),name,category});
+  }
+  persist();
+  document.getElementById("productDialog").close();
+  render();
+  toast("Prodotto salvato.");
+});
+
+function deleteProduct(id) {
+  const p=state.products.find(x=>x.id===id);
+  if(!p||!confirm("Eliminare "+p.name+"?"))return;
+  state.products=state.products.filter(x=>x.id!==id);
+  delete state.selected[id];
+  persist();
+  render();
+  renderManage();
+}
+
+function downloadBackup() {
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="backup-ordini-ristorante.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importBackup(event) {
+  const file=event.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try {
+      const data=JSON.parse(reader.result);
+      if(!Array.isArray(data.products)||!Array.isArray(data.history))
+        throw new Error();
+      if(confirm("Importare il backup? I dati attuali verranno sostituiti.")) {
+        state=data;
+        persist();
+        render();
+        toast("Backup importato.");
+      }
+    } catch(e) {
+      alert("File di backup non valido.");
+    }
+  };
+  reader.readAsText(file);
+  event.target.value="";
+}
+
+function closeDialog(id) {
+  document.getElementById(id).close();
+}
+
+function toast(message) {
+  const el=document.getElementById("toast");
+  el.textContent=message;
+  el.style.display="block";
+  setTimeout(()=>el.style.display="none",2200);
+}
+
+render();
+
+if("serviceWorker" in navigator &&
+   (location.protocol==="https:"||location.hostname==="localhost")) {
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
+  });
+}
+</script>
+</body>
+</html>

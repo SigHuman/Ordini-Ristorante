@@ -172,12 +172,77 @@ h2 {font-size:17px;margin:0 0 12px}
 }
 small.muted {color:var(--muted)}
 dialog {
-  border:0;border-radius:14px;
-  width:min(520px,94%);padding:20px;
-  box-shadow:0 15px 50px #0003;
+  border:1px solid #d5e1d9;
+  border-radius:18px;
+  width:min(540px,94%);
+  max-width:94vw;
+  max-height:88vh;
+  overflow:auto;
+  padding:22px;
+  color:#243129;
+  background:#ffffff;
+  box-shadow:0 20px 60px #10271f40;
+  animation:dialogIn .16s ease-out;
 }
-dialog::backdrop {background:#0007}
-dialog h2 {margin-bottom:16px}
+dialog::backdrop {
+  background:rgba(12,31,24,.62);
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
+}
+dialog h2 {
+  color:var(--green);
+  font-size:18px;
+  margin:-22px -22px 18px;
+  padding:18px 22px 15px;
+  background:#edf4ef;
+  border-bottom:1px solid #dce8df;
+  border-top:5px solid var(--green);
+  border-radius:17px 17px 0 0;
+}
+dialog p {line-height:1.5}
+dialog button {
+  min-height:38px;
+  border:1px solid #dce7df;
+  background:#edf4ef;
+  color:var(--green);
+}
+dialog button.primary {
+  background:var(--green);
+  color:#fff;
+  border-color:var(--green);
+}
+dialog button.danger {
+  background:#fff0ed;
+  color:#a33c32;
+  border-color:#f0d2cc;
+}
+dialog input:not([type="checkbox"]):not([type="file"]),
+dialog select,
+dialog textarea {
+  color:#243129;
+  background:#fbfdfb;
+  border:1px solid #cfdcd3;
+  border-radius:9px;
+  outline:none;
+}
+dialog input:focus,dialog select:focus,dialog textarea:focus {
+  border-color:var(--green2);
+  box-shadow:0 0 0 3px #24584920;
+}
+dialog .manage-row {border-bottom-color:#e4ebe6}
+dialog .empty {
+  background:#f6f9f6;
+  border:1px dashed #d4e0d7;
+  border-radius:10px;
+}
+.dialog-actions {
+  padding-top:12px;
+  border-top:1px solid #e4ebe6;
+}
+@keyframes dialogIn {
+  from {opacity:0;transform:translateY(7px) scale(.99)}
+  to {opacity:1;transform:translateY(0) scale(1)}
+}
 #printPreviewContent h1 {font-size:20px;color:var(--green);margin:0 0 8px}
 #printPreviewContent table {width:100%;border-collapse:collapse;margin:12px 0}
 #printPreviewContent th,#printPreviewContent td {
@@ -213,6 +278,10 @@ dialog h2 {margin-bottom:16px}
 #pdfReadyDialog .dialog-actions {flex-wrap:wrap}
 
 @media(max-width:760px) {
+  dialog {padding:17px;border-radius:15px;max-height:90vh}
+  dialog h2 {margin:-17px -17px 15px;padding:16px 17px 13px}
+  dialog .dialog-actions {flex-wrap:wrap}
+  dialog .dialog-actions button {flex:1 1 auto}
   .layout {grid-template-columns:1fr}
   .order {position:static}
   .products {grid-template-columns:1fr}
@@ -285,7 +354,7 @@ dialog h2 {margin-bottom:16px}
   <button type="button" onclick="addManualNote()" style="width:100%;margin-top:8px">＋ Aggiungi nota</button>
   <div class="order-buttons">
     <button class="primary" onclick="printOrder()">▤ Riepilogo e stampa</button>
-    <button onclick="saveOrder()">Salva ordine</button>
+    <button id="saveOrderButton" onclick="saveOrder()">Salva ordine</button>
     <button onclick="resetOrder()">Azzera selezione</button>
   </div>
 </aside>
@@ -917,6 +986,8 @@ function closePdfDialog() {
   if (dialog && dialog.open) dialog.close();
 }
 
+let editingHistoryId = null;
+
 function saveOrder() {
   const list=chosen();
   if(!list.length&&!state.notes.length){toast("Nessun prodotto o aggiunta da salvare.");return;}
@@ -930,17 +1001,26 @@ function saveOrder() {
     category:"Aggiunte manuali",
     quantity:""
   }));
-  state.history.unshift({
-    id:uid(),
-    date:new Date().toISOString(),
-    items
-  });
-  state.history=state.history.slice(0,100);
+  const previousHistory = state.history.slice();
+  if (editingHistoryId) {
+    const index = state.history.findIndex(o => o.id === editingHistoryId);
+    if (index >= 0) state.history[index] = {
+      ...state.history[index],
+      items
+    };
+    else state.history.unshift({id:uid(),date:new Date().toISOString(),items});
+    editingHistoryId = null;
+    const saveButton = document.getElementById("saveOrderButton");
+    if (saveButton) saveButton.textContent = "Salva ordine";
+  } else {
+    state.history.unshift({id:uid(),date:new Date().toISOString(),items});
+    state.history=state.history.slice(0,100);
+  }
   try {
     persist();
-    toast("Ordine salvato nello storico. Lo trovi in Storico ordini.");
+    toast("Ordine salvato nello storico.");
   } catch(error) {
-    state.history.shift();
+    state.history = previousHistory;
     toast("Salvataggio non riuscito: controlla lo spazio disponibile nel browser.");
   }
 }
@@ -948,15 +1028,51 @@ function saveOrder() {
 function openHistory() {
   const el=document.getElementById("historyList");
   el.innerHTML=state.history.length ? state.history.map(o=>`
-    <div class="manage-row">
-      <span>
+    <div class="manage-row" style="align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="flex:1;min-width:110px">
         <b>${new Date(o.date).toLocaleDateString("it-IT")}</b><br>
         ${o.items.length} voci
       </span>
-      <button onclick="printHistory('${o.id}')">Ristampa</button>
+      <span style="display:flex;gap:5px;flex-wrap:wrap">
+        <button onclick="printHistory('${o.id}')">Ristampa</button>
+        <button onclick="editHistory('${o.id}')">Modifica</button>
+        <button class="danger" onclick="deleteHistory('${o.id}')">Elimina</button>
+      </span>
     </div>
   `).join("") : '<div class="empty">Nessun ordine salvato.</div>';
   document.getElementById("historyDialog").showModal();
+}
+
+function deleteHistory(id) {
+  const order = state.history.find(o => o.id === id);
+  if (!order) return;
+  if (!confirm("Vuoi eliminare questa lista dallo storico? L'operazione non può essere annullata.")) return;
+  state.history = state.history.filter(o => o.id !== id);
+  persist();
+  openHistory();
+  toast("Lista eliminata dallo storico.");
+}
+
+function editHistory(id) {
+  const order = state.history.find(o => o.id === id);
+  if (!order) return;
+  state.selected = {};
+  state.notes = [];
+  order.items.forEach(item => {
+    const product = state.products.find(p => p.name === item.name);
+    if (product && item.category !== "Aggiunte manuali") {
+      state.selected[product.id] = item.quantity || "x1";
+    } else {
+      state.notes.push(item.name);
+    }
+  });
+  editingHistoryId = id;
+  const saveButton = document.getElementById("saveOrderButton");
+  if (saveButton) saveButton.textContent = "Aggiorna ordine";
+  persist();
+  render();
+  document.getElementById("historyDialog").close();
+  toast("Lista caricata: modifica prodotti e quantità, poi tocca Aggiorna ordine.");
 }
 
 function printHistory(id) {

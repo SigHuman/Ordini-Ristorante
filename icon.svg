@@ -1,1 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 512 512">
 
+  <rect width="512" height="512"
+        rx="112" fill="#003B27"/>
+
+  <path
+    d="M151 350h210
+       c48 0 83-34 83-78
+       0-41-31-73-72-77
+       -9-53-53-91-108-91
+       -48 0-88 30-103 73
+       -48-5-88 32-88 79
+       0 52 34 94 78 94z"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="22"
+    stroke-linecap="round"
+    stroke-linejoin="round"/>
+
+</svg>

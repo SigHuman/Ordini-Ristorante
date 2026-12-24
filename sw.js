@@ -1,4 +1,4 @@
-const CACHE_NAME = "ordini-ristorante-v26";
+const CACHE_NAME = "ordini-ristorante-v27";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {

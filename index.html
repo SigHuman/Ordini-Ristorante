@@ -930,7 +930,10 @@ function buildOrderPDF() {
     } else {
       const titleLines = wrapPdfLine(entry.name, 76);
       const subtitleLines = entry.subtitle ? wrapPdfLine(entry.subtitle, 76) : [];
-      const lines = [...titleLines, ...subtitleLines];
+      // Aggiunge una riga di respiro tra titolo e sottotitolo, mantenendo lo stesso carattere.
+      const lines = subtitleLines.length
+        ? [...titleLines, "", ...subtitleLines]
+        : titleLines;
       const height = Math.max(23, lines.length * 13 + 8);
       if (y - height < bottom) newPage(false);
       page.push({kind:"item", y, lines, quantity:entry.quantity});

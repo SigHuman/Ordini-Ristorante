@@ -1,17 +1,5 @@
-ORDINI RISTORANTE - PROGETTO AGGIORNATO
+ORDINI RISTORANTE – icona libro
 
-Carica nella cartella principale di GitHub e sostituisci:
-- index.html
-- sw.js
-- manifest.webmanifest
-- icon.svg
+Icona aggiornata con sfondo verde e libro bianco. Include apple-touch-icon per iPhone e icone PNG per PWA/Android.
 
-Funzioni PDF aggiornate:
-- Ogni alimento appare su una riga separata.
-- Nome alimento a sinistra e quantità allineata a destra.
-- Le categorie sono separate da intestazioni.
-- Il PDF prende il nome dalla data corrente, ad esempio:
-  24 dicembre - lista sala.pdf
-- Per salvarlo su iPhone: Riepilogo e stampa > Crea PDF > Condividi > Salva su File.
-
-Dopo il caricamento fai Commit changes e attendi il deploy Vercel.
+Caricare tutti i file nella cartella principale del repository GitHub, sostituendo quelli precedenti. Dopo il deploy Vercel, rimuovere la vecchia app dalla schermata Home e aggiungerla nuovamente da Safari tramite Condividi > Aggiungi alla schermata Home.

@@ -635,30 +635,21 @@ function showPrintPreview() {
 
 function startPrint() {
   const printable = document.getElementById("printArea");
-  const dialog = document.getElementById("printPreviewDialog");
+  const rows = printable && printable.querySelector("#printRows");
 
-  if (!printable || !printable.querySelector("#printRows") ||
-      !printable.querySelector("#printRows").children.length) {
+  if (!rows || !rows.children.length) {
     toast("Non ci sono prodotti da stampare.");
     return;
   }
 
-  // Su iPhone evitiamo finestre popup: la stampa viene avviata
-  // direttamente dalla pagina corrente dopo aver chiuso l'anteprima.
-  if (dialog && dialog.open) dialog.close();
-
-  setTimeout(() => {
-    try {
-      window.focus();
-      if (typeof window.print === "function") {
-        window.print();
-      } else {
-        toast("La stampa non è disponibile in questa modalità. Apri il sito con Safari.");
-      }
-    } catch (error) {
-      toast("Stampa non disponibile. Apri il sito con Safari e riprova.");
-    }
-  }, 350);
+  // IMPORTANTE: chiamare print() direttamente nel click dell'utente.
+  // Niente timeout, popup o chiusura del dialog: iOS può perdere
+  // l'autorizzazione alla stampa se l'azione viene differita.
+  try {
+    window.print();
+  } catch (error) {
+    toast("La stampa non è disponibile in questa modalità. Apri l'app in Safari.");
+  }
 }
 
 function saveOrder() {

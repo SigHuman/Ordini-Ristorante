@@ -595,10 +595,12 @@ function escapeHTML(s) {
 }
 
 function categories() {
-  return [...new Set([
+  const all = [...new Set([
     ...DEFAULT.map(([category])=>category),
     ...state.products.map(p=>p.category)
-  ])].sort((a,b)=>a.localeCompare(b,"it"));
+  ])];
+  return all.filter(c=>c!=="Vini").sort((a,b)=>a.localeCompare(b,"it"))
+    .concat(all.includes("Vini") ? ["Vini"] : []);
 }
 
 function chosen() {
@@ -822,12 +824,15 @@ function buildOrderPDF() {
   const orderDate = activePdfOrderDate || new Date();
   const dateLabel = "Data ordine: " + orderDate.toLocaleDateString("it-IT");
 
-  // Estrae solo alimenti e quantità: nel PDF non vengono mostrate le categorie.
+  // Mantiene nel PDF le stesse categorie presenti nell'anteprima.
   const entries = [];
   Array.from(rowsEl.children).forEach(tr => {
-    if (tr.classList.contains("category-row")) return;
     const cells = tr.querySelectorAll("td");
     if (!cells.length) return;
+    if (tr.classList.contains("category-row")) {
+      entries.push({type:"category", name:cells[0].textContent.trim()});
+      return;
+    }
     entries.push({
       type: "item",
       name: cells[0].textContent.trim(),
@@ -863,14 +868,19 @@ function buildOrderPDF() {
   newPage(true);
 
   entries.forEach(entry => {
-    if (y - rowH < bottom) newPage(false);
-    page.push({
-      kind: "item",
-      y,
-      name: entry.name,
-      quantity: entry.quantity
-    });
-    y -= rowH;
+    const entryHeight = entry.type === "category" ? 29 : rowH;
+    if (y - entryHeight < bottom) newPage(false);
+    if (entry.type === "category") {
+      page.push({kind:"category", y, name:entry.name});
+    } else {
+      page.push({
+        kind: "item",
+        y,
+        name: entry.name,
+        quantity: entry.quantity
+      });
+    }
+    y -= entryHeight;
   });
   if (page.length) pages.push(page);
 
@@ -899,7 +909,10 @@ function buildOrderPDF() {
         stream += `0.78 0.82 0.79 RG 0.7 w ${margin} ${row.y-7} ${pageW-2*margin} 23 re S\n`;
         stream += `0.12 0.16 0.14 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (Prodotto e quantita) Tj ET\n`;
       } else if (row.kind === "category") {
-        // Categorie escluse dal PDF.
+        const catH = 22;
+        stream += `0.92 0.95 0.93 rg ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re f\\n`;
+        stream += `0.78 0.84 0.80 RG 0.6 w ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re S\\n`;
+        stream += `0.08 0.23 0.18 rg\\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\\n`;
       } else if (row.kind === "item") {
         stream += `0.16 0.19 0.17 rg\nBT /F1 10 Tf ${margin+7} ${row.y} Td (${pdfSafeText(row.name)}) Tj ET\n`;
         if (row.quantity) {

@@ -609,6 +609,7 @@ function resetOrder() {
 }
 
 function printOrder() {
+  activePdfOrderDate = new Date();
   const list=chosen();
   if(!list.length&&!state.notes.length){toast("Seleziona almeno un prodotto o aggiungi una nota.");return;}
 
@@ -620,7 +621,7 @@ function printOrder() {
         last=p.category;
         rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
       }
-      rows+=`<tr><td>${escapeHTML(p.name)} <strong>${escapeHTML(state.selected[p.id])}</strong></td></tr>`;
+      rows+=`<tr><td>${escapeHTML(p.name)}</td><td class="qty-cell">${escapeHTML(state.selected[p.id])}</td></tr>`;
     });
   if(state.notes.length) {
     rows+=`<tr class="category-row"><td colspan="2">Aggiunte manuali</td></tr>`;
@@ -647,34 +648,85 @@ function showPrintPreview() {
   if(!dialog.open) dialog.showModal();
 }
 
+let activePdfOrderDate = null;
 let generatedOrderPDF = null;
 let generatedOrderPDFUrl = null;
 
-function buildOrderPDF() {
-  const printable = document.getElementById("printArea");
-  const rows = printable && printable.querySelector("#printRows");
-  if (!rows || !rows.children.length) throw new Error("Ordine vuoto.");
+function pdfSafeText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E]/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
 
-  const source = printable.innerText || printable.textContent || "ORDINE PRODOTTI";
-  const normalized = source.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const lines = [];
-  normalized.split(/\r?\n/).forEach(rawLine => {
-    const words = rawLine.replace(/[^\x20-\x7E]/g, " ").trim().split(/\s+/);
-    let line = "";
-    words.forEach(word => {
-      if (!word) return;
-      const candidate = line ? line + " " + word : word;
-      if (candidate.length > 82 && line) {
-        lines.push(line);
-        line = word;
-      } else line = candidate;
-    });
-    if (line) lines.push(line);
+function getOrderPdfFilename() {
+  const now = activePdfOrderDate || new Date();
+  const day = now.getDate();
+  const month = now.toLocaleDateString("it-IT", { month: "long" });
+  return `${day} ${month} - lista sala.pdf`;
+}
+
+function buildOrderPDF() {
+  const rowsEl = document.querySelector("#printArea #printRows");
+  if (!rowsEl || !rowsEl.children.length) throw new Error("Ordine vuoto.");
+
+  const orderDate = activePdfOrderDate || new Date();
+  const dateLabel = orderDate.toLocaleDateString("it-IT", {
+    day: "numeric", month: "long", year: "numeric"
   });
 
-  const pageLines = [];
-  for (let i = 0; i < lines.length; i += 48) pageLines.push(lines.slice(i, i + 48));
-  if (!pageLines.length) pageLines.push(["ORDINE PRODOTTI"]);
+  // Estrae solo alimenti e quantità: nel PDF non vengono mostrate le categorie.
+  const entries = [];
+  Array.from(rowsEl.children).forEach(tr => {
+    if (tr.classList.contains("category-row")) return;
+    const cells = tr.querySelectorAll("td");
+    if (!cells.length) return;
+    entries.push({
+      type: "item",
+      name: cells[0].textContent.trim(),
+      quantity: cells[1] && cells[1].textContent.trim() !== "x1" ? cells[1].textContent.trim() : ""
+    });
+  });
+  if (!entries.length) throw new Error("Nessun alimento da esportare.");
+
+  // PDF A4 con nome alimento a sinistra e quantità allineata a destra.
+  const pageW = 595, pageH = 842;
+  const margin = 48;
+  const rowH = 23;
+  const bottom = 54;
+  const pages = [];
+  let page = [];
+  let y = 735;
+
+  function newPage(first) {
+    if (page.length) pages.push(page);
+    page = [];
+    y = 735;
+    if (first) {
+      page.push({ kind: "title", y: 790, text: "LISTA SALA" });
+      page.push({ kind: "date", y: 766, text: dateLabel });
+      page.push({ kind: "rule", y: 748 });
+    } else {
+      page.push({ kind: "continued", y: 790, text: "LISTA SALA - CONTINUA" });
+      page.push({ kind: "rule", y: 772 });
+    }
+  }
+  newPage(true);
+
+  entries.forEach(entry => {
+    if (y - rowH < bottom) newPage(false);
+    page.push({
+      kind: "item",
+      y,
+      name: entry.name,
+      quantity: entry.quantity
+    });
+    y -= rowH;
+  });
+  if (page.length) pages.push(page);
 
   const objects = [];
   const reserve = () => { objects.push(""); return objects.length; };
@@ -682,46 +734,65 @@ function buildOrderPDF() {
   const catalogId = reserve();
   const pagesId = reserve();
   const fontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const boldFontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
   const pageIds = [];
 
-  pageLines.forEach(page => {
-    let stream = "BT\n/F1 10 Tf\n50 790 Td\n14 TL\n";
-    page.forEach(line => {
-      const escaped = line.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-      stream += "(" + escaped + ") Tj\nT*\n";
+  pages.forEach(pageContent => {
+    let stream = "";
+    pageContent.forEach(row => {
+      if (row.kind === "title") {
+        stream += `0.08 0.23 0.18 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      } else if (row.kind === "date") {
+        stream += `0.35 0.39 0.36 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      } else if (row.kind === "continued") {
+        stream += `0.08 0.23 0.18 rg\nBT /F2 15 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      } else if (row.kind === "rule") {
+        stream += `0.72 0.76 0.73 RG 0.8 w ${margin} ${row.y} m ${pageW-margin} ${row.y} l S\n`;
+      } else if (row.kind === "category") {
+        stream += `0.91 0.94 0.92 rg ${margin} ${row.y-5} ${pageW-2*margin} 19 re f\n`;
+        stream += `0.08 0.23 0.18 rg\nBT /F2 9 Tf ${margin+7} ${row.y+1} Td (${pdfSafeText(row.text.toUpperCase())}) Tj ET\n`;
+      } else if (row.kind === "item") {
+        stream += `0.16 0.19 0.17 rg\nBT /F1 10 Tf ${margin+7} ${row.y} Td (${pdfSafeText(row.name)}) Tj ET\n`;
+        if (row.quantity) {
+          const qtyText = pdfSafeText(row.quantity);
+          const qtyX = pageW - margin - 8 - (qtyText.length * 5.6);
+          stream += `BT /F2 10 Tf ${qtyX} ${row.y} Td (${qtyText}) Tj ET\\n`;
+        }
+        stream += `0.88 0.89 0.88 RG 0.35 w ${margin+7} ${row.y-7} m ${pageW-margin-7} ${row.y-7} l S\n`;
+      }
     });
-    stream += "ET";
-    const streamId = add("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
-    const pageId = add("<< /Type /Page /Parent " + pagesId +
-      " 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 " +
-      fontId + " 0 R >> >> /Contents " + streamId + " 0 R >>");
+    const streamId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    const pageId = add(
+      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+      `/Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldFontId} 0 R >> >> ` +
+      `/Contents ${streamId} 0 R >>`
+    );
     pageIds.push(pageId);
   });
 
-  objects[catalogId - 1] = "<< /Type /Catalog /Pages " + pagesId + " 0 R >>";
-  objects[pagesId - 1] = "<< /Type /Pages /Kids [" +
-    pageIds.map(id => id + " 0 R").join(" ") + "] /Count " + pageIds.length + " >>";
+  objects[catalogId-1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId-1] = `<< /Type /Pages /Kids [${pageIds.map(id=>`${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
 
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
-  objects.forEach((object, index) => {
+  objects.forEach((obj, index) => {
     offsets.push(pdf.length);
-    pdf += (index + 1) + " 0 obj\n" + object + "\nendobj\n";
+    pdf += `${index+1} 0 obj\n${obj}\nendobj\n`;
   });
   const xrefOffset = pdf.length;
-  pdf += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+  pdf += `xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
   offsets.slice(1).forEach(offset => {
-    pdf += String(offset).padStart(10, "0") + " 00000 n \n";
+    pdf += `${String(offset).padStart(10,"0")} 00000 n \n`;
   });
-  pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId +
-    " 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF";
+  pdf += `trailer\n<< /Size ${objects.length+1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
   return new Blob([pdf], { type: "application/pdf" });
 }
 
 function exportOrderPDF() {
   try {
     const blob = buildOrderPDF();
-    generatedOrderPDF = new File([blob], "ordine-ristorante.pdf", { type: "application/pdf" });
+    const pdfFilename = getOrderPdfFilename();
+    generatedOrderPDF = new File([blob], pdfFilename, { type: "application/pdf" });
     if (generatedOrderPDFUrl) URL.revokeObjectURL(generatedOrderPDFUrl);
     generatedOrderPDFUrl = URL.createObjectURL(blob);
     document.getElementById("openPdfLink").href = generatedOrderPDFUrl;
@@ -747,7 +818,7 @@ async function shareOrderPDF() {
         navigator.canShare({ files: [generatedOrderPDF] })) {
       await navigator.share({
         files: [generatedOrderPDF],
-        title: "Ordine ristorante"
+        title: getOrderPdfFilename().replace(/\.pdf$/i, "")
       });
     } else {
       document.getElementById("pdfReadyMessage").textContent =
@@ -811,6 +882,7 @@ function openHistory() {
 function printHistory(id) {
   const o=state.history.find(x=>x.id===id);
   if(!o)return;
+  activePdfOrderDate = new Date(o.date);
   let last="",rows="";
   [...o.items].sort((a,b)=>a.category.localeCompare(b.category,"it")||
     a.name.localeCompare(b.name,"it")).forEach(p=>{

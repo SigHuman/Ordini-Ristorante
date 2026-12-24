@@ -80,10 +80,29 @@ h2 {font-size:17px;margin:0 0 12px}
 .products {
   display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
 }
-.product {
-  display:flex;align-items:center;gap:9px;
-  padding:11px;border:1px solid var(--line);
+ .product {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 10px;border:1px solid var(--line);
   border-radius:9px;background:white;
+}
+.product-info {
+  display:flex;align-items:center;gap:9px;min-width:0;flex:1;
+}
+.catalog-quantity {
+  flex:0 0 52px;
+  width:52px;
+  min-height:38px;
+  padding:5px 3px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#f7faf8;
+  color:var(--green);
+  font-weight:bold;
+  text-align:center;
+}
+.catalog-quantity:disabled {
+  opacity:.55;
+  background:#f1f3f1;
 }
 .product.selected {background:#eff6f0;border-color:#91ad9d}
 .product input {accent-color:var(--green);width:18px;height:18px}
@@ -96,7 +115,13 @@ h2 {font-size:17px;margin:0 0 12px}
 }
 .order-name {font-weight:bold;font-size:13px}
 .order-controls {
-  display:grid;grid-template-columns:1fr 90px;gap:7px;margin-top:8px;
+  display:flex;
+  justify-content:flex-start;
+  margin-top:8px;
+}
+.order-controls select {
+  width:100px;
+  max-width:100%;
 }
 .order-controls select {
   width:100%;padding:9px;border:1px solid var(--line);
@@ -231,7 +256,7 @@ dialog h2 {margin-bottom:16px}
   <h1>ORDINE PRODOTTI</h1>
   <p id="printDate"></p>
   <table>
-    <thead><tr><th>Prodotto</th><th>Quantità</th></tr></thead>
+    <thead><tr><th>Prodotto e quantità</th></tr></thead>
     <tbody id="printRows"></tbody>
   </table>
   <div class="print-notes">
@@ -396,13 +421,22 @@ function renderProducts() {
     a.name.localeCompare(b.name,"it"));
 
   document.getElementById("products").innerHTML=list.map(p=>`
-    <label class="product ${state.selected[p.id]?"selected":""}">
-      <input type="checkbox" ${state.selected[p.id]?"checked":""}
-        onchange="toggleProduct('${p.id}',this.checked)">
-      <span>${escapeHTML(p.name)}
-        <small>${escapeHTML(p.category)}</small>
-      </span>
-    </label>
+    <div class="product ${state.selected[p.id]?"selected":""}">
+      <label class="product-info">
+        <input type="checkbox" ${state.selected[p.id]?"checked":""}
+          onchange="toggleProduct('${p.id}',this.checked)">
+        <span>${escapeHTML(p.name)}
+          <small>${escapeHTML(p.category)}</small>
+        </span>
+      </label>
+      <select class="catalog-quantity" aria-label="Quantità per ${escapeHTML(p.name)}"
+        ${state.selected[p.id]?"":"disabled"}
+        onchange="changeCatalogQuantity('${p.id}',this.value)">
+        ${["x1","x2","x3","x4"].map(q=>
+          `<option value="${q}" ${(state.selected[p.id]||"x1")===q?"selected":""}>${q}</option>`
+        ).join("")}
+      </select>
+    </div>
   `).join("") || '<div class="empty">Nessun prodotto trovato.</div>';
 }
 
@@ -424,8 +458,8 @@ function renderOrder() {
         <button class="remove" onclick="removeProduct('${p.id}')">×</button>
         <div class="order-name">${escapeHTML(p.name)}</div>
         <div class="order-controls">
-          <span style="font-size:12px;color:#718078;padding:8px 0">Quantità</span>
-          <select onchange="changeQuantity('${p.id}',this.value)">
+          <select aria-label="Quantità per ${escapeHTML(p.name)}"
+            onchange="changeQuantity('${p.id}',this.value)">
             ${["x1","x2","x3","x4"].map(q=>
               `<option value="${q}" ${state.selected[p.id]===q?"selected":""}>${q}</option>`
             ).join("")}
@@ -442,6 +476,13 @@ function changeQuantity(id,value) {
     persist();
     renderOrder();
   }
+}
+
+function changeCatalogQuantity(id,value) {
+  if(!["x1","x2","x3","x4"].includes(value))return;
+  state.selected[id]=value;
+  persist();
+  render();
 }
 
 function removeProduct(id) {
@@ -472,8 +513,7 @@ function printOrder() {
         last=p.category;
         rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
       }
-      rows+=`<tr><td>${escapeHTML(p.name)}</td>
-        <td>${escapeHTML(state.selected[p.id])}</td></tr>`;
+      rows+=`<tr><td>${escapeHTML(p.name)} <strong>${escapeHTML(state.selected[p.id])}</strong></td></tr>`;
     });
 
   document.getElementById("printRows").innerHTML=rows;
@@ -523,7 +563,7 @@ function printHistory(id) {
         last=p.category;
         rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
       }
-      rows+=`<tr><td>${escapeHTML(p.name)}</td><td>${escapeHTML(p.quantity)}</td></tr>`;
+      rows+=`<tr><td>${escapeHTML(p.name)} <strong>${escapeHTML(p.quantity)}</strong></td></tr>`;
     });
   document.getElementById("printRows").innerHTML=rows;
   document.getElementById("printDate").textContent=

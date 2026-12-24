@@ -1,12 +1,12 @@
-
-<svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 512 512">
-  <rect width="512" height="512"
-        rx="110" fill="#183c32"/>
-  <path d="M142 267 L217 342 L375 170"
-        fill="none"
-        stroke="#ffffff"
-        stroke-width="42"
-        stroke-linecap="round"
-        stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#183c32"/>
+  <g fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Fork -->
+    <path d="M170 78v104M207 78v104M244 78v104"/>
+    <path d="M170 182c0 34 17 53 37 53s37-19 37-53"/>
+    <path d="M207 235v199"/>
+    <!-- Knife -->
+    <path d="M321 78c-2 68 3 126 36 165 12 14 19 31 19 49v142"/>
+    <path d="M321 78c-27 53-37 108-36 165"/>
+  </g>
 </svg>

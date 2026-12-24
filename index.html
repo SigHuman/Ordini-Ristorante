@@ -634,58 +634,31 @@ function showPrintPreview() {
 }
 
 function startPrint() {
-  // Apre una pagina di stampa autonoma: su iPhone è più affidabile
-  // della stampa direttamente dalla finestra dell'app installata.
   const printable = document.getElementById("printArea");
-  if(!printable) {
-    toast("Non riesco a preparare il documento. Riprova.");
+  const dialog = document.getElementById("printPreviewDialog");
+
+  if (!printable || !printable.querySelector("#printRows") ||
+      !printable.querySelector("#printRows").children.length) {
+    toast("Non ci sono prodotti da stampare.");
     return;
   }
 
-  const printWindow = window.open("", "_blank");
-  if(!printWindow) {
-    toast("Safari ha bloccato la pagina di stampa. Apri l'app dal sito in Safari e riprova.");
-    return;
-  }
+  // Su iPhone evitiamo finestre popup: la stampa viene avviata
+  // direttamente dalla pagina corrente dopo aver chiuso l'anteprima.
+  if (dialog && dialog.open) dialog.close();
 
-  const content = printable.innerHTML;
-  printWindow.document.open();
-  printWindow.document.write(`<!DOCTYPE html>
-    <html lang="it">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Ordine prodotti</title>
-      <style>
-        @page { size: A4; margin: 15mm; }
-        body { font-family: Arial, sans-serif; color: #243129; padding: 0; }
-        h1 { color: #183c32; font-size: 23px; margin: 0 0 12px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { border: 1px solid #bbb; padding: 9px; text-align: left; }
-        th, .category-row td { background: #edf1ee; }
-        .category-row td { font-weight: bold; }
-        .print-notes { margin-top: 30px; }
-        @media screen {
-          body { max-width: 760px; margin: 24px auto; padding: 20px; }
-        }
-      </style>
-    </head>
-    <body>${content}</body>
-    </html>`);
-  printWindow.document.close();
-
-  const doPrint = () => {
-    try {
-      printWindow.focus();
-      printWindow.print();
-    } catch(error) {
-      toast("Per stampare, usa Condividi > Stampa nella pagina appena aperta.");
-    }
-  };
-  printWindow.onload = () => setTimeout(doPrint, 350);
   setTimeout(() => {
-    if(!printWindow.closed) doPrint();
-  }, 900);
+    try {
+      window.focus();
+      if (typeof window.print === "function") {
+        window.print();
+      } else {
+        toast("La stampa non è disponibile in questa modalità. Apri il sito con Safari.");
+      }
+    } catch (error) {
+      toast("Stampa non disponibile. Apri il sito con Safari e riprova.");
+    }
+  }, 350);
 }
 
 function saveOrder() {

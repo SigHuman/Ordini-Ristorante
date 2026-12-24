@@ -1,4 +1,4 @@
-const CACHE_NAME = "ordini-ristorante-v13";
+const CACHE_NAME = "ordini-ristorante-v14";
 
 const FILES = [
   "./",
@@ -7,6 +7,7 @@ const FILES = [
   "./icon.svg"
 ];
 
+// Installazione e memorizzazione dei file
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -15,17 +16,20 @@ self.addEventListener("install", event => {
   );
 });
 
+// Attivazione e cancellazione delle vecchie cache
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(key => key !== CACHE_NAME)
+        keys
+          .filter(key => key !== CACHE_NAME)
           .map(key => caches.delete(key))
       )
     ).then(() => self.clients.claim())
   );
 });
 
+// Gestione delle richieste
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
 
@@ -33,14 +37,18 @@ self.addEventListener("fetch", event => {
     caches.match(event.request).then(cached => {
       if (cached) return cached;
 
-      return fetch(event.request).then(response => {
-        if (response.ok && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME)
-            .then(cache => cache.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => caches.match("./index.html"));
+      return fetch(event.request)
+        .then(response => {
+          if (response.ok && response.type === "basic") {
+            const copy = response.clone();
+
+            caches.open(CACHE_NAME)
+              .then(cache => cache.put(event.request, copy));
+          }
+
+          return response;
+        })
+        .catch(() => caches.match("./index.html"));
     })
   );
 });

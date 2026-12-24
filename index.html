@@ -300,10 +300,6 @@ dialog h2 {margin-bottom:16px}
     <thead><tr><th>Prodotto e quantità</th></tr></thead>
     <tbody id="printRows"></tbody>
   </table>
-  <div class="print-notes">
-    <p>Note generali: _______________________________________</p>
-    <p>Firma: ______________________________________________</p>
-  </div>
 </div>
 
 <dialog id="printPreviewDialog">
@@ -674,9 +670,7 @@ function buildOrderPDF() {
   if (!rowsEl || !rowsEl.children.length) throw new Error("Ordine vuoto.");
 
   const orderDate = activePdfOrderDate || new Date();
-  const dateLabel = orderDate.toLocaleDateString("it-IT", {
-    day: "numeric", month: "long", year: "numeric"
-  });
+  const dateLabel = "Data ordine: " + orderDate.toLocaleDateString("it-IT");
 
   // Estrae solo alimenti e quantità: nel PDF non vengono mostrate le categorie.
   const entries = [];
@@ -706,11 +700,13 @@ function buildOrderPDF() {
     page = [];
     y = 735;
     if (first) {
-      page.push({ kind: "title", y: 790, text: "LISTA SALA" });
+      page.push({ kind: "title", y: 790, text: "ORDINE PRODOTTI" });
       page.push({ kind: "date", y: 766, text: dateLabel });
       page.push({ kind: "rule", y: 748 });
+      page.push({ kind: "tableHeader", y: 728 });
+      y = 700;
     } else {
-      page.push({ kind: "continued", y: 790, text: "LISTA SALA - CONTINUA" });
+      page.push({ kind: "continued", y: 790, text: "ORDINE PRODOTTI - CONTINUA" });
       page.push({ kind: "rule", y: 772 });
     }
   }
@@ -748,9 +744,12 @@ function buildOrderPDF() {
         stream += `0.08 0.23 0.18 rg\nBT /F2 15 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
       } else if (row.kind === "rule") {
         stream += `0.72 0.76 0.73 RG 0.8 w ${margin} ${row.y} m ${pageW-margin} ${row.y} l S\n`;
+      } else if (row.kind === "tableHeader") {
+        stream += `0.93 0.95 0.94 rg ${margin} ${row.y-7} ${pageW-2*margin} 23 re f\n`;
+        stream += `0.78 0.82 0.79 RG 0.7 w ${margin} ${row.y-7} ${pageW-2*margin} 23 re S\n`;
+        stream += `0.12 0.16 0.14 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (Prodotto e quantita) Tj ET\n`;
       } else if (row.kind === "category") {
-        stream += `0.91 0.94 0.92 rg ${margin} ${row.y-5} ${pageW-2*margin} 19 re f\n`;
-        stream += `0.08 0.23 0.18 rg\nBT /F2 9 Tf ${margin+7} ${row.y+1} Td (${pdfSafeText(row.text.toUpperCase())}) Tj ET\n`;
+        // Categorie escluse dal PDF.
       } else if (row.kind === "item") {
         stream += `0.16 0.19 0.17 rg\nBT /F1 10 Tf ${margin+7} ${row.y} Td (${pdfSafeText(row.name)}) Tj ET\n`;
         if (row.quantity) {
@@ -758,7 +757,7 @@ function buildOrderPDF() {
           const qtyX = pageW - margin - 8 - (qtyText.length * 5.6);
           stream += `BT /F2 10 Tf ${qtyX} ${row.y} Td (${qtyText}) Tj ET\\n`;
         }
-        stream += `0.88 0.89 0.88 RG 0.35 w ${margin+7} ${row.y-7} m ${pageW-margin-7} ${row.y-7} l S\n`;
+        stream += `0.78 0.82 0.79 RG 0.6 w ${margin} ${row.y-9} ${pageW-2*margin} 23 re S\n`;
       }
     });
     const streamId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);

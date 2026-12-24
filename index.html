@@ -277,7 +277,38 @@ dialog .empty {
 #pdfReadyDialog {max-width:min(92vw,420px)}
 #pdfReadyDialog .dialog-actions {flex-wrap:wrap}
 
+/* Anteprima ordine: contenuto scorrevole e pulsanti sempre raggiungibili. */
+#printPreviewDialog:open {
+  display:flex;
+  flex-direction:column;
+  width:min(540px,94vw);
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:hidden;
+}
+#printPreviewDialog #printPreviewContent {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:4px;
+}
+#printPreviewDialog .dialog-actions {
+  flex:0 0 auto;
+  background:#fff;
+  padding-top:12px;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+#printPreviewDialog .dialog-actions button {flex:0 0 auto;min-width:105px}
+
+@supports not (height: 100dvh) {
+  #printPreviewDialog:open {max-height:calc(90vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
 @media(max-width:760px) {
+  #printPreviewDialog:open {width:calc(100vw - 24px);max-width:540px;padding:17px}
+  #printPreviewDialog h2 {margin:-17px -17px 12px;padding:15px 17px 12px;flex:0 0 auto}
+  #printPreviewDialog .dialog-actions {margin-top:10px;gap:7px}
+  #printPreviewDialog .dialog-actions button {min-height:42px}
   body {width:100%; overflow-x:hidden; -webkit-text-size-adjust:100%;}
   header {padding: max(16px, env(safe-area-inset-top)) 15px 16px;}
   main {width:100%; max-width:100%; margin:14px auto; padding:0 12px;}

@@ -71,7 +71,32 @@ h2 {font-size:17px;margin:0 0 12px}
   width:100%;padding:11px;border:1px solid var(--line);
   border-radius:9px;margin-bottom:12px;
 }
-.tabs {display:flex;gap:6px;overflow-x:auto;padding-bottom:12px}
+.category-picker {
+  margin:0 0 12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#f8faf8;
+  overflow:hidden;
+}
+.category-picker summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-height:42px;
+  padding:9px 12px;
+  color:var(--green);
+  font-weight:bold;
+  font-size:13px;
+  cursor:pointer;
+  list-style:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.category-picker summary::-webkit-details-marker {display:none}
+.category-chevron {font-size:17px;transition:transform .15s ease}
+.category-picker[open] .category-chevron {transform:rotate(180deg)}
+.tabs {display:flex;gap:6px;overflow-x:auto;padding:0 9px 10px}
+.category-picker:not([open]) .tabs {display:none}
 .tab {
   white-space:nowrap;background:#f0f3f0;
   font-size:11px;padding:8px 11px;
@@ -231,7 +256,10 @@ dialog h2 {margin-bottom:16px}
 <section class="panel">
   <h2>Catalogo prodotti</h2>
   <input class="search" id="search" placeholder="Cerca un alimento..." oninput="renderProducts()">
-  <div class="tabs" id="tabs"></div>
+  <details class="category-picker" id="categoryPicker">
+    <summary><span id="categoryPickerLabel">Categorie: Tutte</span><span class="category-chevron">⌄</span></summary>
+    <div class="tabs" id="tabs"></div>
+  </details>
   <div class="products" id="products"></div>
 </section>
 
@@ -404,12 +432,17 @@ function renderTabs() {
     `<button class="tab ${activeCategory===c?"active":""}"
       onclick="setCategory('${escapeHTML(c)}')">${escapeHTML(c)}</button>`
   ).join("");
+  const label=document.getElementById("categoryPickerLabel");
+  if(label) label.textContent="Categorie: "+activeCategory;
 }
 
 function setCategory(c) {
   activeCategory=c;
   renderTabs();
   renderProducts();
+  document.getElementById("categoryPickerLabel").textContent=
+    "Categorie: "+c;
+  document.getElementById("categoryPicker").open=false;
 }
 
 function renderProducts() {

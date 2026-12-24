@@ -260,7 +260,7 @@ dialog h2 {margin-bottom:16px}
 <div class="stats">
   <div class="stat"><strong id="totalProducts">69</strong><span>Prodotti catalogo</span></div>
   <div class="stat"><strong id="selectedProducts">0</strong><span>Prodotti selezionati</span></div>
-  <div class="stat"><strong id="totalCategories">12</strong><span>Categorie</span></div>
+  <div class="stat"><strong id="totalCategories">13</strong><span>Categorie</span></div>
 </div>
 
 <div class="layout">
@@ -400,7 +400,14 @@ const DEFAULT = [
 ["Frutta fresca",[
 "Kiwi","Arance","Mandarini","Mele","Ananas","Melone"]],
 ["Surgelati e dessert",[
-"Gelato vaschetta","Torta gelato"]]
+"Gelato vaschetta","Torta gelato"]],
+["Vini",[
+"1. Prosecco “Trevisano Dry”",
+"2. Prosecco DOCG “Valdobbiadene Brut”",
+"3. Trento DOC 36 mesi “Blanc de Blancs”",
+"4. Trento DOC “Alperegis”",
+"5. Trento DOC “Brut”"
+]]
 ];
 
 const KEY = "ordiniRistorante_v2";
@@ -422,7 +429,74 @@ function loadState() {
 
 let state = loadState();
 state.notes = Array.isArray(state.notes) ? state.notes : [];
+const WINE_SUBTITLES = {
+  "1. Prosecco “Trevisano Dry”":"De Faveri, Veneto",
+  "2. Prosecco DOCG “Valdobbiadene Brut”":"De Faveri, Veneto",
+  "3. Trento DOC 36 mesi “Blanc de Blancs”":"Madonna delle Vittorie, Trentino",
+  "4. Trento DOC “Alperegis”":"Rotari, Trentino",
+  "5. Trento DOC “Brut”":"Revi, Trentino",
+  "6. Trento DOC “Dosaggio Zero”":"Revi, Trentino",
+  "7. Trento DOC “Pinot Nero Rosé”":"Madonna delle Vittorie, Trentino",
+  "8. Trento DOC Blanc de Blancs “Maximum Brut”":"Ferrari, Trentino",
+  "9. Trento DOC Perlè “60 Mesi”":"Ferrari, Trentino",
+  "10. Trento DOC Magnum 1,5 L “Maximum Brut”":"Ferrari, Trentino",
+  "11. Champagne “Réserve Impériale”":"Maison Moët & Chandon, Francia",
+  "12. Champagne Dom Pérignon “Vintage Brut”":"Maison Moët & Chandon, Francia",
+  "13. Müller Thurgau frizzante":"Concilio, Trentino",
+  "14. Müller Thurgau":"Bellaveder, Trentino",
+  "15. Chardonnay “Caliz”":"Kurtatsch, Alto Adige",
+  "16. Chardonnay":"Bellaveder, Trentino",
+  "17. Chardonnay Riserva":"Castel Firmian, Trentino",
+  "18. Pinot Bianco":"Kurtatsch, Alto Adige",
+  "19. Pinot Bianco":"Fondazione Mach, Trentino",
+  "20. Pinot Grigio “Contessa Manci”":"Cantina Trento, Trentino",
+  "21. Pinot Grigio":"Fondazione Mach, Trentino",
+  "22. Pinot Grigio Ramato":"Monfort, Trentino",
+  "23. Sauvignon Blanc “Argent”":"Cantina di Trento, Trentino",
+  "24. Sauvignon Blanc “Kofl”":"Kurtatsch, Alto Adige",
+  "25. Gewürztraminer":"Concilio, Trentino",
+  "26. Gewürztraminer":"Fondazione Mach, Trentino",
+  "27. Gewürztraminer “Arenis”":"Kurtatsch, Alto Adige",
+  "28. Gewürztraminer":"Bellaveder, Trentino",
+  "29. Teroldego Rotaliano “Braide”":"Cantina Trento, Trentino",
+  "30. Teroldego Rotaliano":"Monfort, Trentino",
+  "31. Teroldego Rotaliano":"Fondazione Mach, Trentino",
+  "32. Teroldego Rotaliano Riserva":"Castel Firmian, Trentino",
+  "33. Teroldego Rotaliano Riserva “Sangue di Drago”":"Marco Donati, Trentino",
+  "34. Marzemino “Mozart”":"Cantina Trento, Trentino",
+  "35. Marzemino":"Fondazione Mach, Trentino",
+  "36. Rebo":"Fondazione Mach, Trentino",
+  "37. Lagrein Dunkel":"Kurtatsch, Alto Adige",
+  "38. Lagrein Dunkel":"Madonna delle Vittorie, Trentino",
+  "39. Lagrein Dunkel":"Bellaveder, Trentino",
+  "40. Lagrein Dunkel Riserva":"Kurtatsch, Alto Adige",
+  "41. Cabernet Sauvignon":"Castel Firmian, Trentino",
+  "42. Cabernet Sauvignon":"Fondazione Mach, Trentino",
+  "43. Merlot":"Concilio, Trentino",
+  "44. Merlot":"Simoncelli, Trentino",
+  "45. Merlot":"Fondazione Mach, Trentino",
+  "46. Cabernet & Merlot “Curtis”":"Kurtatsch, Alto Adige",
+  "47. Cabernet & Merlot “Summo Laco”":"Madonna delle Vittorie, Trentino",
+  "48. Cabernet & Merlot “Mori Vecio”":"Cantina Trento, Trentino",
+  "49. Pinot Nero":"Kurtatsch, Alto Adige",
+  "50. Pinot Nero":"Monfort, Trentino",
+  "51. Pinot Nero":"Fondazione Mach, Trentino",
+  "52. Pinot Nero “San Lorenz”":"Bellaveder, Trentino",
+  "53. Pinot Nero Riserva “Glen”":"Kurtatsch, Alto Adige",
+  "54. Teroldego Rosato “Rosé”":"Marco Donati, Trentino",
+  "55. Chianti Superiore DOCG “Poggio Spino”":"Cantina Gentili, Toscana",
+  "56. Chianti Riserva DOCG “Le Cerrine”":"Cantina Gentili, Toscana",
+  "57. Supertuscan Merlot/Cabernet “Le Favorite”":"Cantina Gentili, Toscana",
+  "58. Rosso di Montalcino":"Castello Banfi, Toscana",
+  "59. Brunello di Montalcino":"Castello Banfi, Toscana",
+  "60. Valpolicella Ripasso":"Santa Sofia, Veneto",
+  "61. Valpolicella Classico “Montegrandella”":"Santa Sofia, Veneto",
+  "62. Amarone della Valpolicella":"Santa Sofia, Veneto",
+  "63. Barolo DOCG":"Ca' Bianca, Piemonte",
+  "64. Gocce di Sole 0,375 L IGT":"Azienda Agricola Zanini, Trentino"
+};
 state.products.forEach(p => {
+  if (WINE_SUBTITLES[p.name]) p.subtitle = WINE_SUBTITLES[p.name];
   const pluralNames = {
     "Cornetto crema":"Cornetti crema",
     "Cornetto marmellata":"Cornetti marmellata",
@@ -433,6 +507,11 @@ state.products.forEach(p => {
 if(!state.products.some(p=>p.name.toLocaleLowerCase("it")==="marmellata pesca".toLocaleLowerCase("it"))) {
   state.products.push({id:uid(),name:"Marmellata pesca",category:"Marmellate"});
 }
+Object.entries(WINE_SUBTITLES).forEach(([name,subtitle]) => {
+  if (!state.products.some(p => p.name === name)) {
+    state.products.push({id:uid(),name,category:"Vini",subtitle});
+  }
+});
 let activeCategory = "Tutte";
 persist();
 
@@ -447,8 +526,10 @@ function escapeHTML(s) {
 }
 
 function categories() {
-  return [...new Set(state.products.map(p=>p.category))]
-    .sort((a,b)=>a.localeCompare(b,"it"));
+  return [...new Set([
+    ...DEFAULT.map(([category])=>category),
+    ...state.products.map(p=>p.category)
+  ])].sort((a,b)=>a.localeCompare(b,"it"));
 }
 
 function chosen() {
@@ -489,7 +570,7 @@ function renderProducts() {
   const q=document.getElementById("search").value.toLowerCase();
   const list=state.products.filter(p=>
     (activeCategory==="Tutte"||p.category===activeCategory) &&
-    (p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q))
+    (p.name.toLowerCase().includes(q)||(p.subtitle||"").toLowerCase().includes(q)||p.category.toLowerCase().includes(q))
   ).sort((a,b)=>a.category.localeCompare(b.category,"it")||
     a.name.localeCompare(b.name,"it"));
 
@@ -499,7 +580,7 @@ function renderProducts() {
         <input type="checkbox" ${state.selected[p.id]?"checked":""}
           onchange="toggleProduct('${p.id}',this.checked)">
         <span>${escapeHTML(p.name)}
-          <small>${escapeHTML(p.category)}</small>
+          <small>${escapeHTML(p.subtitle || p.category)}</small>
         </span>
       </label>
       <select class="catalog-quantity" aria-label="Quantità per ${escapeHTML(p.name)}"
@@ -529,7 +610,7 @@ function renderOrder() {
   const productRows=list.map(p=>`
       <div class="order-item">
         <button class="remove" onclick="removeProduct('${p.id}')">×</button>
-        <div class="order-name">${escapeHTML(p.name)}</div>
+        <div class="order-name">${escapeHTML(p.name)}${p.subtitle?`<small class="muted" style="display:block">${escapeHTML(p.subtitle)}</small>`:""}</div>
         <div class="order-controls">
           <select aria-label="Quantità per ${escapeHTML(p.name)}"
             onchange="changeQuantity('${p.id}',this.value)">
@@ -909,7 +990,7 @@ function renderManage() {
       a.name.localeCompare(b.name,"it")).map(p=>`
       <div class="manage-row">
         <span>${escapeHTML(p.name)}<br>
-          <small>${escapeHTML(p.category)}</small>
+          <small>${escapeHTML(p.subtitle || p.category)}</small>
         </span>
         <span style="display:flex;gap:5px">
           <button onclick="editProduct('${p.id}')">Modifica</button>

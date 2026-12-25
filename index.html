@@ -66,10 +66,13 @@ button.danger {background:#fff0ed;color:#a33c32}
 }
 .stat strong {display:block;font-size:23px;color:var(--green)}
 .stat span {font-size:11px;color:var(--muted)}
-.layout {
-  display:grid;grid-template-columns:1fr 320px;
-  gap:16px;align-items:start;
-}
+.main-tabs {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px;padding:5px;background:#e8eee9;border:1px solid var(--line);border-radius:12px}
+.main-tab {min-height:44px;background:transparent;color:#53645a;border-radius:9px;font-size:13px}
+.main-tab.active {background:var(--green);color:#fff;box-shadow:0 2px 6px #183c3220}
+.tab-page {display:none}
+.tab-page.active {display:block}
+.tab-page > .panel {width:100%}
+.tab-page .order {position:static;max-width:none}
 h2 {font-size:17px;margin:0 0 12px}
 .search {
   width:100%;padding:11px;border:1px solid var(--line);
@@ -348,8 +351,6 @@ dialog .empty {
   dialog h2 {margin:-17px -17px 15px;padding:16px 17px 13px}
   dialog .dialog-actions {flex-wrap:wrap}
   dialog .dialog-actions button {flex:1 1 auto}
-  .layout {grid-template-columns:1fr}
-  .order {position:static}
   .products {grid-template-columns:1fr}
   .header-inner {align-items:flex-start;flex-direction:column}
   .stats {gap:7px}
@@ -398,8 +399,12 @@ dialog .empty {
   <div class="stat"><strong id="totalCategories">13</strong><span>Categorie</span></div>
 </div>
 
-<div class="layout">
+<div class="main-tabs" role="tablist" aria-label="Sezioni ordine">
+  <button type="button" class="main-tab active" id="createTabButton" role="tab" aria-selected="true" aria-controls="createTab" onclick="switchAppTab('create')">Crea ordine</button>
+  <button type="button" class="main-tab" id="orderTabButton" role="tab" aria-selected="false" aria-controls="orderTab" onclick="switchAppTab('order')">Il tuo ordine</button>
+</div>
 
+<section class="tab-page active" id="createTab" role="tabpanel" aria-labelledby="createTabButton">
 <section class="panel">
   <h2>Catalogo prodotti</h2>
   <input class="search" id="search" placeholder="Cerca un alimento..." oninput="renderProducts()">
@@ -409,8 +414,15 @@ dialog .empty {
   </details>
   <div class="products" id="products"></div>
   <div id="wineDisclosure"></div>
+  <div class="order-buttons" style="margin-top:16px">
+    <button type="button" class="add-note-button" onclick="addManualNote()"><span class="add-note-icon">＋</span><span><strong>Aggiungi nota</strong><small>Inserisci un prodotto o una richiesta fuori catalogo</small></span></button>
+    <button type="button" onclick="resetOrder()">Azzera selezione</button>
+    <button type="button" class="primary" onclick="printOrder()">▤ Riepilogo ordine</button>
+  </div>
+</section>
 </section>
 
+<section class="tab-page" id="orderTab" role="tabpanel" aria-labelledby="orderTabButton">
 <aside class="panel order">
   <div class="panel-heading">
     <h2>Il tuo ordine</h2>
@@ -424,14 +436,13 @@ dialog .empty {
     <div id="orderList" style="margin-top:12px"></div>
     <button type="button" class="add-note-button" onclick="addManualNote()"><span class="add-note-icon">＋</span><span><strong>Aggiungi nota</strong><small>Inserisci un prodotto o una richiesta fuori catalogo</small></span></button>
     <div class="order-buttons">
-      <button class="primary" onclick="printOrder()">▤ Riepilogo e stampa</button>
-      <button id="saveOrderButton" onclick="saveOrder()">Registra nello storico</button>
-      <button onclick="resetOrder()">Azzera selezione</button>
+      <button id="saveOrderButton" class="primary" onclick="saveOrder()">Registra nello storico</button>
+      <button type="button" onclick="printOrder()">▤ Stampa / Condividi</button>
+      <button type="button" onclick="resetOrder()">Azzera selezione</button>
     </div>
   </div>
 </aside>
-
-</div>
+</section>
 </main>
 
 <div id="printArea">
@@ -687,6 +698,16 @@ function categories() {
 
 function chosen() {
   return state.products.filter(p=>state.selected[p.id]);
+}
+
+function switchAppTab(which) {
+  const create = which === "create";
+  document.getElementById("createTab").classList.toggle("active", create);
+  document.getElementById("orderTab").classList.toggle("active", !create);
+  document.getElementById("createTabButton").classList.toggle("active", create);
+  document.getElementById("orderTabButton").classList.toggle("active", !create);
+  document.getElementById("createTabButton").setAttribute("aria-selected", String(create));
+  document.getElementById("orderTabButton").setAttribute("aria-selected", String(!create));
 }
 
 function render() {

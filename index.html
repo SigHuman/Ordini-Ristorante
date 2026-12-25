@@ -446,7 +446,7 @@ dialog .empty {
 </main>
 
 <div id="printArea">
-  <h1>ORDINE PRODOTTI</h1>
+  <h1>ORDINE PRODOTTI SALA - HOTEL BELLEVUE</h1>
   <p id="printDate"></p>
   <table>
     <thead><tr><th>Prodotto e quantità</th></tr></thead>
@@ -1026,13 +1026,13 @@ function buildOrderPDF() {
     if (page.length) pages.push(page);
     page = []; y = 735;
     if (first) {
-      page.push({ kind: "title", y: 790, text: "ORDINE PRODOTTI" });
+      page.push({ kind: "title", y: 790, text: "ORDINE PRODOTTI SALA - HOTEL BELLEVUE" });
       page.push({ kind: "date", y: 766, text: dateLabel });
       page.push({ kind: "rule", y: 748 });
       page.push({ kind: "tableHeader", y: 728 });
       y = 700;
     } else {
-      page.push({ kind: "continued", y: 790, text: "ORDINE PRODOTTI - CONTINUA" });
+      page.push({ kind: "continued", y: 790, text: "ORDINE PRODOTTI SALA - HOTEL BELLEVUE" });
       page.push({ kind: "rule", y: 772 });
     }
   }
@@ -1098,7 +1098,7 @@ function buildOrderPDF() {
       } else if (row.kind === "date") {
         stream += `0.35 0.39 0.36 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
       } else if (row.kind === "continued") {
-        stream += `0.08 0.23 0.18 rg\nBT /F2 15 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+        stream += `0.08 0.23 0.18 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
       } else if (row.kind === "rule") {
         stream += `0.72 0.76 0.73 RG 0.8 w ${margin} ${row.y} m ${pageW-margin} ${row.y} l S\n`;
       } else if (row.kind === "tableHeader") {

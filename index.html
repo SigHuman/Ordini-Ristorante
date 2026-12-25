@@ -109,6 +109,18 @@ h2 {font-size:17px;margin:0 0 12px}
 .products {
   display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
 }
+.wine-disclosure {
+  margin-top:12px;border:1px solid var(--line);border-radius:11px;
+  background:#f8faf8;overflow:hidden;
+}
+.wine-disclosure summary {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 13px;min-height:46px;color:var(--green);font-weight:bold;
+  cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent;
+}
+.wine-disclosure summary::-webkit-details-marker {display:none}
+.wine-disclosure[open] summary {border-bottom:1px solid var(--line)}
+.wine-disclosure .products {padding:10px;}
  .product {
   display:flex;align-items:center;justify-content:flex-start;gap:6px;
   padding:7px 8px;border:1px solid var(--line);
@@ -157,8 +169,9 @@ h2 {font-size:17px;margin:0 0 12px}
   border-radius:8px;background:white;
 }
 .remove {
-  background:none;color:#a33c32;padding:2px 6px;
-  float:right;
+  background:#fff0ee;color:#a33c32;padding:5px 9px;
+  border:1px solid #e6aaa4;border-radius:7px;
+  font-size:11px;font-weight:600;float:right;
 }
 .order-buttons {display:grid;gap:8px;margin-top:15px}
 .order-buttons button {width:100%}
@@ -380,6 +393,7 @@ dialog .empty {
     <div class="tabs" id="tabs"></div>
   </details>
   <div class="products" id="products"></div>
+  <div id="wineDisclosure"></div>
 </section>
 
 <aside class="panel order">
@@ -696,7 +710,7 @@ function renderProducts() {
     return a.name.localeCompare(b.name,"it");
   });
 
-  document.getElementById("products").innerHTML=list.map(p=>`
+  const cardHTML = p => `
     <div class="product ${state.selected[p.id]?"selected":""}">
       <label class="product-info">
         <input type="checkbox" ${state.selected[p.id]?"checked":""}
@@ -712,8 +726,24 @@ function renderProducts() {
           `<option value="${q}" ${(state.selected[p.id]||"x1")===q?"selected":""}>${q}</option>`
         ).join("")}
       </select>
-    </div>
-  `).join("") || '<div class="empty">Nessun prodotto trovato.</div>';
+    </div>`;
+
+  const separateWines = activeCategory === "Tutte";
+  const foods = separateWines ? list.filter(p=>p.category!=="Vini") : list;
+  const wines = separateWines ? list.filter(p=>p.category==="Vini") : [];
+  document.getElementById("products").innerHTML=foods.map(cardHTML).join("") ||
+    (separateWines ? '<div class="empty">Nessun prodotto trovato.</div>' : '<div class="empty">Nessun prodotto trovato.</div>');
+
+  const wineHost=document.getElementById("wineDisclosure");
+  if (separateWines && wines.length) {
+    const wasOpen=wineHost.querySelector("details")?.open || false;
+    wineHost.innerHTML=`<details class="wine-disclosure" ${wasOpen?"open":""}>
+      <summary><span>Vini (${wines.length})</span><span class="category-chevron">⌄</span></summary>
+      <div class="products">${wines.map(cardHTML).join("")}</div>
+    </details>`;
+  } else {
+    wineHost.innerHTML="";
+  }
 }
 
 function toggleProduct(id,checked) {
@@ -1029,21 +1059,18 @@ function buildOrderPDF() {
       } else if (row.kind === "item") {
         stream += `0.16 0.19 0.17 rg\n`;
         const qtyText = row.quantity ? pdfSafeText(row.quantity) : "";
-        const qtyWidth = qtyText ? (qtyText.length * 5.6) : 0;
         const textX = margin + 7;
-        const rightLimit = pageW - margin - 8 - qtyWidth - (qtyText ? 12 : 0);
-        const availableWidth = Math.max(40, rightLimit - textX);
         if (row.isWine) {
-          const line = row.titleLines[0] || "";
-          // Stima conservativa della larghezza Helvetica a 10 pt; Tz comprime
-          // orizzontalmente solo quando serve, mantenendo la riga unica.
+          const line = `${row.titleLines[0] || ""}${qtyText ? "  " + qtyText : ""}`;
+          const availableWidth = pageW - margin - 16 - textX;
           const estimatedWidth = line.length * 5.15;
           const horizontalScale = Math.min(100, Math.max(62, (availableWidth / Math.max(1, estimatedWidth)) * 100));
           stream += `BT /F1 10 Tf ${horizontalScale.toFixed(2)} Tz ${textX} ${row.y} Td (${pdfSafeText(line)}) Tj ET\n`;
         } else {
           let textY = row.y;
-          row.titleLines.forEach(line => {
-            stream += `BT /F1 10 Tf ${textX} ${textY} Td (${pdfSafeText(line)}) Tj ET\n`;
+          row.titleLines.forEach((line, index) => {
+            const lineWithQuantity = index === 0 && qtyText ? `${line}  ${qtyText}` : line;
+            stream += `BT /F1 10 Tf ${textX} ${textY} Td (${pdfSafeText(lineWithQuantity)}) Tj ET\n`;
             textY -= 16;
           });
           if (row.subtitleLines.length) {
@@ -1053,10 +1080,6 @@ function buildOrderPDF() {
               textY -= 16;
             });
           }
-        }
-        if (qtyText) {
-          const qtyX = pageW - margin - 8 - qtyWidth;
-          stream += `BT /F2 10 Tf ${qtyX} ${row.y} Td (${qtyText}) Tj ET\n`;
         }
         const boxHeight = row.isWine ? 17 : Math.max(23, row.titleLines.length * 16 + (row.subtitleLines.length ? 9 + row.subtitleLines.length * 16 : 0) + 8);
         stream += `0.78 0.82 0.79 RG 0.6 w ${margin} ${row.y-9} ${pageW-2*margin} ${boxHeight} re S\n`;

@@ -175,6 +175,21 @@ h2 {font-size:17px;margin:0 0 12px}
 }
 .order-buttons {display:grid;gap:8px;margin-top:15px}
 .order-buttons button {width:100%}
+.add-note-button {
+  display:flex;align-items:center;gap:11px;width:100%;margin-top:12px;
+  padding:12px 13px;text-align:left;background:#f0f6f1;
+  border:1px dashed #9bb6a3;border-radius:12px;color:var(--green);
+  transition:background .15s ease,border-color .15s ease;
+}
+.add-note-button:active {background:#e5efe7;border-color:#6f947b}
+.add-note-icon {display:flex;align-items:center;justify-content:center;
+  flex:0 0 34px;width:34px;height:34px;border-radius:10px;
+  background:#dceade;color:var(--green);font-size:23px;line-height:1}
+.add-note-button strong {display:block;font-size:13px}
+.add-note-button small {display:block;margin-top:3px;color:#718078;font-size:10px;font-weight:normal;line-height:1.35}
+.note-hint {margin:-5px 0 14px;color:var(--muted);font-size:12px;line-height:1.45}
+#manualNoteInput {width:100%;min-height:112px;padding:12px;resize:vertical;font:inherit;line-height:1.45}
+
 .empty {
   color:var(--muted);text-align:center;
   padding:25px 8px;font-size:12px;
@@ -407,10 +422,10 @@ dialog .empty {
   <div class="order-body" id="orderBody">
     <small class="muted" id="today"></small>
     <div id="orderList" style="margin-top:12px"></div>
-    <button type="button" onclick="addManualNote()" style="width:100%;margin-top:8px">＋ Aggiungi nota</button>
+    <button type="button" class="add-note-button" onclick="addManualNote()"><span class="add-note-icon">＋</span><span><strong>Aggiungi nota</strong><small>Inserisci un prodotto o una richiesta fuori catalogo</small></span></button>
     <div class="order-buttons">
       <button class="primary" onclick="printOrder()">▤ Riepilogo e stampa</button>
-      <button id="saveOrderButton" onclick="saveOrder()">Salva ordine</button>
+      <button id="saveOrderButton" onclick="saveOrder()">Registra nello storico</button>
       <button onclick="resetOrder()">Azzera selezione</button>
     </div>
   </div>
@@ -443,6 +458,16 @@ dialog .empty {
     <a id="openPdfLink" class="button primary" href="#" target="_blank" rel="noopener">Apri PDF</a>
     <button type="button" onclick="shareOrderPDF()">Condividi</button>
     <button type="button" onclick="closePdfDialog()">Chiudi</button>
+  </div>
+</dialog>
+
+<dialog id="manualNoteDialog">
+  <h2>Aggiungi nota</h2>
+  <p class="note-hint">Scrivi un prodotto fuori catalogo, una richiesta speciale o un’aggiunta da ricordare per questo ordine.</p>
+  <textarea id="manualNoteInput" maxlength="240" placeholder="Es. Pane senza glutine, 2 confezioni…"></textarea>
+  <div class="dialog-actions">
+    <button type="button" onclick="closeDialog('manualNoteDialog')">Annulla</button>
+    <button type="button" class="primary" onclick="confirmManualNote()">Aggiungi all’ordine</button>
   </div>
 </dialog>
 
@@ -801,14 +826,22 @@ function toggleOrderPanel() {
 }
 
 function addManualNote() {
-  const value=prompt("Scrivi il prodotto o l'aggiunta fuori catalogo:");
-  if(value===null)return;
-  const note=value.trim();
-  if(!note)return;
+  const dialog=document.getElementById("manualNoteDialog");
+  const input=document.getElementById("manualNoteInput");
+  input.value="";
+  dialog.showModal();
+  setTimeout(()=>input.focus(),50);
+}
+
+function confirmManualNote() {
+  const input=document.getElementById("manualNoteInput");
+  const note=input.value.trim();
+  if(!note) { input.focus(); toast("Scrivi una nota prima di aggiungerla."); return; }
   state.notes.push(note);
   persist();
   renderOrder();
-  toast("Aggiunta manuale inserita.");
+  closeDialog("manualNoteDialog");
+  toast("Nota aggiunta all’ordine.");
 }
 
 function removeManualNote(index) {
@@ -1186,7 +1219,7 @@ function saveOrder() {
     else state.history.unshift({id:uid(),date:new Date().toISOString(),items});
     editingHistoryId = null;
     const saveButton = document.getElementById("saveOrderButton");
-    if (saveButton) saveButton.textContent = "Salva ordine";
+    if (saveButton) saveButton.textContent = "Registra nello storico";
   } else {
     state.history.unshift({id:uid(),date:new Date().toISOString(),items});
     state.history=state.history.slice(0,100);

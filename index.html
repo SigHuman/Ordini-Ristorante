@@ -1384,11 +1384,15 @@ function openHistory() {
 }
 
 let pendingHistoryDeleteId = null;
+let pendingHistoryAction = "delete";
 
 function deleteHistory(id) {
   const order = state.history.find(o => o.id === id);
   if (!order) return;
   pendingHistoryDeleteId = id;
+  pendingHistoryAction = "delete";
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = "Conferma eliminazione";
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = "Per eliminare questa lista dallo storico, inserisci la password di conferma.";
   document.getElementById("deleteHistoryPasswordInput").value = "";
   document.getElementById("deleteHistoryPasswordError").textContent = "";
   document.getElementById("historyDialog").close();
@@ -1400,11 +1404,18 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
   event.preventDefault();
   const password = document.getElementById("deleteHistoryPasswordInput").value;
   if (password !== "bellevue") {
-    document.getElementById("deleteHistoryPasswordError").textContent = "Password non corretta. La lista non è stata eliminata.";
+    document.getElementById("deleteHistoryPasswordError").textContent = "Password non corretta. Operazione non eseguita.";
     document.getElementById("deleteHistoryPasswordInput").select();
     return;
   }
   const id = pendingHistoryDeleteId;
+  if (pendingHistoryAction === "edit") {
+    pendingHistoryDeleteId = null;
+    pendingHistoryAction = "delete";
+    closeDialog("deleteHistoryPasswordDialog");
+    proceedEditHistory(id);
+    return;
+  }
   const order = state.history.find(o => o.id === id);
   if (!order) {
     closeDialog("deleteHistoryPasswordDialog");
@@ -1421,6 +1432,20 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
 });
 
 function editHistory(id) {
+  const order = state.history.find(o => o.id === id);
+  if (!order) return;
+  pendingHistoryDeleteId = id;
+  pendingHistoryAction = "edit";
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = "Conferma modifica";
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = "Per modificare questa lista dello storico, inserisci la password di conferma.";
+  document.getElementById("deleteHistoryPasswordInput").value = "";
+  document.getElementById("deleteHistoryPasswordError").textContent = "";
+  document.getElementById("historyDialog").close();
+  document.getElementById("deleteHistoryPasswordDialog").showModal();
+  setTimeout(() => document.getElementById("deleteHistoryPasswordInput").focus(), 80);
+}
+
+function proceedEditHistory(id) {
   const order = state.history.find(o => o.id === id);
   if (!order) return;
   state.selected = {};

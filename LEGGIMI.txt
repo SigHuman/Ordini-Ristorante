@@ -1,16 +1,6 @@
-ORDINI RISTORANTE – VERSIONE SENZA PASSWORD
+ORDINI RISTORANTE – PASSWORD DI CONFERMA PER ELIMINARE DALLO STORICO
 
-Questa versione apre direttamente l'app e sincronizza i dati con Firebase Realtime Database, senza schermata di accesso.
+Quando si preme Elimina su una lista dello storico, l'app chiede la password "bellevue".
+La password errata non elimina la lista. La password corretta consente di eliminarla.
 
-IMPORTANTE: per funzionare senza autenticazione, in Firebase > Realtime Database > Regole devono essere pubblicate queste regole:
-
-{
-  "rules": {
-    ".read": true,
-    ".write": true
-  }
-}
-
-ATTENZIONE: chiunque conosca l'indirizzo del database può leggere, modificare o cancellare i dati. Condividi il link dell'app solo con persone fidate. Questa configurazione è gratuita entro i limiti del piano Firebase Spark, ma non offre protezione degli ordini.
-
-Caricare i file estratti nella cartella principale del repository GitHub e attendere il deploy Vercel. Il salvataggio remoto parte quando il database Firebase è accessibile.
+Nota: questa è una protezione di conferma nell'interfaccia, non una protezione di sicurezza del database. Poiché il database è configurato senza autenticazione e con regole pubbliche, una persona tecnicamente esperta che conosce il link o accede direttamente al database potrebbe aggirare il controllo. È utile per evitare cancellazioni accidentali nell'uso normale dell'app, ma non impedisce manomissioni intenzionali.

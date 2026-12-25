@@ -518,6 +518,19 @@ dialog .empty {
   </div>
 </dialog>
 
+<dialog id="deleteHistoryPasswordDialog">
+  <h2>Conferma eliminazione</h2>
+  <p>Per eliminare questa lista dallo storico, inserisci la password di conferma.</p>
+  <form id="deleteHistoryPasswordForm">
+    <input id="deleteHistoryPasswordInput" type="password" placeholder="Password di conferma" autocomplete="off" required>
+    <div id="deleteHistoryPasswordError" style="color:#a33c32;font-size:12px;min-height:18px;margin-top:7px"></div>
+    <div class="dialog-actions">
+      <button type="button" onclick="closeDialog('deleteHistoryPasswordDialog')">Annulla</button>
+      <button class="primary" type="submit">Conferma eliminazione</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="historyDialog">
   <h2>Storico ordini</h2>
   <div id="historyList"></div>
@@ -1361,15 +1374,42 @@ function openHistory() {
   document.getElementById("historyDialog").showModal();
 }
 
+let pendingHistoryDeleteId = null;
+
 function deleteHistory(id) {
   const order = state.history.find(o => o.id === id);
   if (!order) return;
-  if (!confirm("Vuoi eliminare questa lista dallo storico? L'operazione non può essere annullata.")) return;
+  pendingHistoryDeleteId = id;
+  document.getElementById("deleteHistoryPasswordInput").value = "";
+  document.getElementById("deleteHistoryPasswordError").textContent = "";
+  document.getElementById("historyDialog").close();
+  document.getElementById("deleteHistoryPasswordDialog").showModal();
+  setTimeout(() => document.getElementById("deleteHistoryPasswordInput").focus(), 80);
+}
+
+document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const password = document.getElementById("deleteHistoryPasswordInput").value;
+  if (password !== "bellevue") {
+    document.getElementById("deleteHistoryPasswordError").textContent = "Password non corretta. La lista non è stata eliminata.";
+    document.getElementById("deleteHistoryPasswordInput").select();
+    return;
+  }
+  const id = pendingHistoryDeleteId;
+  const order = state.history.find(o => o.id === id);
+  if (!order) {
+    closeDialog("deleteHistoryPasswordDialog");
+    pendingHistoryDeleteId = null;
+    openHistory();
+    return;
+  }
   state.history = state.history.filter(o => o.id !== id);
   persist();
+  pendingHistoryDeleteId = null;
+  closeDialog("deleteHistoryPasswordDialog");
   openHistory();
   toast("Lista eliminata dallo storico.");
-}
+});
 
 function editHistory(id) {
   const order = state.history.find(o => o.id === id);

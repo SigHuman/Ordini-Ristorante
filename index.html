@@ -371,10 +371,44 @@ dialog .empty {
   #printArea .category-row td {background:#edf1ee;font-weight:bold}
   .print-notes {margin-top:30px}
 }
+
+.auth-screen {
+  position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+  padding:22px;background:linear-gradient(145deg,#102f20,#075018);
+}
+.auth-card {
+  width:min(390px,100%);background:#fff;border-radius:20px;padding:26px;
+  box-shadow:0 18px 60px #001b0d66;text-align:center;
+}
+.auth-mark {font-size:38px;margin-bottom:8px}
+.auth-card h2 {margin:0 0 8px;color:#183c32;font-size:22px}
+.auth-card p {margin:0 0 18px;color:#64736a;line-height:1.45}
+.auth-card input {
+  width:100%;padding:14px;border:1px solid #cfdcd3;border-radius:10px;
+  font-size:16px;margin-bottom:10px;background:#fbfdfb;
+}
+.auth-card button {width:100%;padding:13px;border-radius:10px;background:#183c32;color:#fff}
+.auth-error {min-height:20px;color:#a33c32;font-size:12px;margin-top:10px}
+.auth-status {font-size:11px;color:#718078;margin-top:14px}
+body.auth-locked header, body.auth-locked main, body.auth-locked dialog {display:none!important}
+
 </style>
 </head>
 
-<body>
+<body class="auth-locked">
+
+<div id="authScreen" class="auth-screen">
+  <form class="auth-card" id="authForm">
+    <div class="auth-mark">📖</div>
+    <h2>ORDINI RISTORANTE</h2>
+    <p>Inserisci la password condivisa per accedere all'app.</p>
+    <input id="sharedPassword" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button id="authSubmit" type="submit">Accedi</button>
+    <div id="authError" class="auth-error" role="alert"></div>
+    <div class="auth-status">Accesso riservato ai collaboratori</div>
+  </form>
+</div>
+
 
 <header>
 <div class="header-inner">
@@ -521,7 +555,112 @@ dialog .empty {
 
 <div id="toast"></div>
 
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
+/* Firebase: account tecnico condiviso. La password non viene salvata nel codice. */
+const firebaseConfig = {
+  apiKey: "AIzaSyBvr7QMTxUKzeivUygRA5UViNfocP4CJms",
+  authDomain: "ordini-ristorante-a4117.firebaseapp.com",
+  databaseURL: "https://ordini-ristorante-a4117-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "ordini-ristorante-a4117",
+  storageBucket: "ordini-ristorante-a4117.firebasestorage.app",
+  messagingSenderId: "866179744507",
+  appId: "1:866179744507:web:1cc9b58087c3577cdb665e"
+};
+const SHARED_LOGIN_EMAIL = "krappafratto2@gmail.com";
+let firebaseAuth = null, sharedDatabase = null, remoteReady = false, applyingRemote = false;
+let remoteWriteTimer = null;
+
+function startFirebase() {
+  try {
+    if (firebaseConfig.apiKey.startsWith("INSERIRE_")) {
+      document.getElementById("authError").textContent =
+        "Configurazione Firebase da completare: manca la chiave API.";
+      return;
+    }
+    firebase.initializeApp(firebaseConfig);
+    firebaseAuth = firebase.auth();
+    sharedDatabase = firebase.database();
+    firebaseAuth.onAuthStateChanged(user => {
+      if (user) {
+        document.body.classList.remove("auth-locked");
+        document.getElementById("authScreen").style.display = "none";
+        connectSharedData();
+      } else {
+        document.body.classList.add("auth-locked");
+        document.getElementById("authScreen").style.display = "flex";
+      }
+    });
+  } catch (error) {
+    document.getElementById("authError").textContent =
+      "Collegamento Firebase non riuscito. Verifica la configurazione.";
+    console.error(error);
+  }
+}
+
+document.getElementById("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const password = document.getElementById("sharedPassword").value;
+  const button = document.getElementById("authSubmit");
+  const errorBox = document.getElementById("authError");
+  button.disabled = true;
+  button.textContent = "Accesso...";
+  errorBox.textContent = "";
+  try {
+    if (!firebaseAuth) throw new Error("Firebase non è ancora configurato.");
+    await firebaseAuth.signInWithEmailAndPassword(SHARED_LOGIN_EMAIL, password);
+  } catch (error) {
+    errorBox.textContent = error.code === "auth/invalid-credential" ||
+      error.code === "auth/wrong-password" || error.code === "auth/user-not-found"
+      ? "Password non corretta. Riprova."
+      : (error.message || "Accesso non riuscito.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Accedi";
+  }
+});
+
+function connectSharedData() {
+  if (!sharedDatabase || remoteReady) return;
+  const sharedRef = sharedDatabase.ref("ordiniRistorante/sharedState");
+  sharedRef.on("value", snapshot => {
+    const remoteState = snapshot.val();
+    applyingRemote = true;
+    if (remoteState && Array.isArray(remoteState.products)) {
+      state = remoteState;
+      state.selected = state.selected || {};
+      state.history = state.history || [];
+      state.notes = state.notes || [];
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+      render();
+    } else {
+      sharedRef.set(state).catch(error => {
+        console.error(error);
+        toast("Non riesco a inizializzare i dati condivisi.");
+      });
+    }
+    applyingRemote = false;
+    remoteReady = true;
+  }, error => {
+    console.error(error);
+    toast("Errore di sincronizzazione: controlla le regole Firebase.");
+  });
+}
+
+function queueRemoteSave() {
+  if (!sharedDatabase || !firebaseAuth || !firebaseAuth.currentUser || !remoteReady || applyingRemote) return;
+  clearTimeout(remoteWriteTimer);
+  remoteWriteTimer = setTimeout(() => {
+    sharedDatabase.ref("ordiniRistorante/sharedState").set(state).catch(error => {
+      console.error(error);
+      toast("Sincronizzazione non riuscita. Verifica la connessione.");
+    });
+  }, 350);
+}
+
 const DEFAULT = [
 ["Acqua e bevande",[
 "Acqua naturale","Acqua frizzante",
@@ -695,6 +834,7 @@ persist();
 
 function persist() {
   localStorage.setItem(KEY,JSON.stringify(state));
+  queueRemoteSave();
 }
 
 function escapeHTML(s) {
@@ -1462,6 +1602,7 @@ document.addEventListener("touchmove", event => {
 }, {passive:false});
 
 render();
+startFirebase();
 
 if("serviceWorker" in navigator &&
    (location.protocol==="https:"||location.hostname==="localhost")) {

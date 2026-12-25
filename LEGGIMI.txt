@@ -1,5 +1,19 @@
-ORDINI RISTORANTE – icona libro
+ORDINI RISTORANTE – sincronizzazione Firebase
 
-Icona aggiornata con sfondo verde e libro bianco. Include apple-touch-icon per iPhone e icone PNG per PWA/Android.
+Questa versione mantiene le funzioni dell'app e aggiunge l'accesso condiviso con Firebase Authentication e la sincronizzazione tramite Realtime Database.
 
-Caricare tutti i file nella cartella principale del repository GitHub, sostituendo quelli precedenti. Dopo il deploy Vercel, rimuovere la vecchia app dalla schermata Home e aggiungerla nuovamente da Safari tramite Condividi > Aggiungi alla schermata Home.
+La configurazione dell'app Firebase è già inserita nel file index.html.
+
+Poi caricare tutti i file nella cartella principale del repository GitHub e attendere il deploy Vercel.
+
+Dopo il deploy, in Firebase > Realtime Database > Regole, impostare:
+{
+  "rules": {
+    ".read": "auth != null",
+    ".write": "auth != null"
+  }
+}
+
+Queste regole consentono lettura e scrittura solo agli utenti autenticati Firebase. L'app utilizza l'utente tecnico condiviso krappafratto2@gmail.com; i collaboratori vedranno solo il campo password.
+
+La password non è inserita nel codice dell'app: viene verificata da Firebase Authentication.

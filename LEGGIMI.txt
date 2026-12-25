@@ -1,19 +1,16 @@
-ORDINI RISTORANTE – sincronizzazione Firebase
+ORDINI RISTORANTE – VERSIONE SENZA PASSWORD
 
-Questa versione mantiene le funzioni dell'app e aggiunge l'accesso condiviso con Firebase Authentication e la sincronizzazione tramite Realtime Database.
+Questa versione apre direttamente l'app e sincronizza i dati con Firebase Realtime Database, senza schermata di accesso.
 
-La configurazione dell'app Firebase è già inserita nel file index.html.
+IMPORTANTE: per funzionare senza autenticazione, in Firebase > Realtime Database > Regole devono essere pubblicate queste regole:
 
-Poi caricare tutti i file nella cartella principale del repository GitHub e attendere il deploy Vercel.
-
-Dopo il deploy, in Firebase > Realtime Database > Regole, impostare:
 {
   "rules": {
-    ".read": "auth != null",
-    ".write": "auth != null"
+    ".read": true,
+    ".write": true
   }
 }
 
-Queste regole consentono lettura e scrittura solo agli utenti autenticati Firebase. L'app utilizza l'utente tecnico condiviso krappafratto2@gmail.com; i collaboratori vedranno solo il campo password.
+ATTENZIONE: chiunque conosca l'indirizzo del database può leggere, modificare o cancellare i dati. Condividi il link dell'app solo con persone fidate. Questa configurazione è gratuita entro i limiti del piano Firebase Spark, ma non offre protezione degli ordini.
 
-La password non è inserita nel codice dell'app: viene verificata da Firebase Authentication.
+Caricare i file estratti nella cartella principale del repository GitHub e attendere il deploy Vercel. Il salvataggio remoto parte quando il database Firebase è accessibile.

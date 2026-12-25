@@ -372,40 +372,13 @@ dialog .empty {
   .print-notes {margin-top:30px}
 }
 
-.auth-screen {
-  position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
-  padding:22px;background:linear-gradient(145deg,#102f20,#075018);
-}
-.auth-card {
-  width:min(390px,100%);background:#fff;border-radius:20px;padding:26px;
-  box-shadow:0 18px 60px #001b0d66;text-align:center;
-}
-.auth-mark {font-size:38px;margin-bottom:8px}
-.auth-card h2 {margin:0 0 8px;color:#183c32;font-size:22px}
-.auth-card p {margin:0 0 18px;color:#64736a;line-height:1.45}
-.auth-card input {
-  width:100%;padding:14px;border:1px solid #cfdcd3;border-radius:10px;
-  font-size:16px;margin-bottom:10px;background:#fbfdfb;
-}
-.auth-card button {width:100%;padding:13px;border-radius:10px;background:#183c32;color:#fff}
-.auth-error {min-height:20px;color:#a33c32;font-size:12px;margin-top:10px}
-.auth-status {font-size:11px;color:#718078;margin-top:14px}
-body.auth-locked header, body.auth-locked main, body.auth-locked dialog {display:none!important}
+
 
 </style>
 </head>
 
-<body class="auth-locked">
-
-<div id="authScreen" class="auth-screen">
-  <form class="auth-card" id="authForm">
-    <div class="auth-mark">📖</div>
-    <h2>ORDINI RISTORANTE</h2>
-    <p>Inserisci la password condivisa per accedere all'app.</p>
-    <input id="sharedPassword" type="password" placeholder="Password" autocomplete="current-password" required>
-    <button id="authSubmit" type="submit">Accedi</button>
-    <div id="authError" class="auth-error" role="alert"></div>
-    <div class="auth-status">Accesso riservato ai collaboratori</div>
+<body>
+<div class="auth-status">Accesso riservato ai collaboratori</div>
   </form>
 </div>
 
@@ -557,7 +530,6 @@ body.auth-locked header, body.auth-locked main, body.auth-locked dialog {display
 
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
 /* Firebase: account tecnico condiviso. La password non viene salvata nel codice. */
@@ -570,58 +542,19 @@ const firebaseConfig = {
   messagingSenderId: "866179744507",
   appId: "1:866179744507:web:1cc9b58087c3577cdb665e"
 };
-const SHARED_LOGIN_EMAIL = "krappafratto2@gmail.com";
-let firebaseAuth = null, sharedDatabase = null, remoteReady = false, applyingRemote = false;
+let sharedDatabase = null, remoteReady = false, applyingRemote = false;
 let remoteWriteTimer = null;
 
 function startFirebase() {
   try {
-    if (firebaseConfig.apiKey.startsWith("INSERIRE_")) {
-      document.getElementById("authError").textContent =
-        "Configurazione Firebase da completare: manca la chiave API.";
-      return;
-    }
     firebase.initializeApp(firebaseConfig);
-    firebaseAuth = firebase.auth();
     sharedDatabase = firebase.database();
-    firebaseAuth.onAuthStateChanged(user => {
-      if (user) {
-        document.body.classList.remove("auth-locked");
-        document.getElementById("authScreen").style.display = "none";
-        connectSharedData();
-      } else {
-        document.body.classList.add("auth-locked");
-        document.getElementById("authScreen").style.display = "flex";
-      }
-    });
+    connectSharedData();
   } catch (error) {
-    document.getElementById("authError").textContent =
-      "Collegamento Firebase non riuscito. Verifica la configurazione.";
-    console.error(error);
+    console.error("Firebase non disponibile:", error);
+    toast("Collegamento al database non riuscito.");
   }
 }
-
-document.getElementById("authForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const password = document.getElementById("sharedPassword").value;
-  const button = document.getElementById("authSubmit");
-  const errorBox = document.getElementById("authError");
-  button.disabled = true;
-  button.textContent = "Accesso...";
-  errorBox.textContent = "";
-  try {
-    if (!firebaseAuth) throw new Error("Firebase non è ancora configurato.");
-    await firebaseAuth.signInWithEmailAndPassword(SHARED_LOGIN_EMAIL, password);
-  } catch (error) {
-    errorBox.textContent = error.code === "auth/invalid-credential" ||
-      error.code === "auth/wrong-password" || error.code === "auth/user-not-found"
-      ? "Password non corretta. Riprova."
-      : (error.message || "Accesso non riuscito.");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Accedi";
-  }
-});
 
 function connectSharedData() {
   if (!sharedDatabase || remoteReady) return;
@@ -651,7 +584,7 @@ function connectSharedData() {
 }
 
 function queueRemoteSave() {
-  if (!sharedDatabase || !firebaseAuth || !firebaseAuth.currentUser || !remoteReady || applyingRemote) return;
+  if (!sharedDatabase || !remoteReady || applyingRemote) return;
   clearTimeout(remoteWriteTimer);
   remoteWriteTimer = setTimeout(() => {
     sharedDatabase.ref("ordiniRistorante/sharedState").set(state).catch(error => {

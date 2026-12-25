@@ -385,15 +385,20 @@ dialog .empty {
 <aside class="panel order">
   <div class="panel-heading">
     <h2>Il tuo ordine</h2>
-    <span class="count" id="orderCount">0 prodotti</span>
+    <div style="display:flex;align-items:center;gap:7px">
+      <span class="count" id="orderCount">0 prodotti</span>
+      <button type="button" class="order-toggle" id="orderToggle" aria-expanded="true" onclick="toggleOrderPanel()">Riduci</button>
+    </div>
   </div>
-  <small class="muted" id="today"></small>
-  <div id="orderList" style="margin-top:12px"></div>
-  <button type="button" onclick="addManualNote()" style="width:100%;margin-top:8px">＋ Aggiungi nota</button>
-  <div class="order-buttons">
-    <button class="primary" onclick="printOrder()">▤ Riepilogo e stampa</button>
-    <button id="saveOrderButton" onclick="saveOrder()">Salva ordine</button>
-    <button onclick="resetOrder()">Azzera selezione</button>
+  <div class="order-body" id="orderBody">
+    <small class="muted" id="today"></small>
+    <div id="orderList" style="margin-top:12px"></div>
+    <button type="button" onclick="addManualNote()" style="width:100%;margin-top:8px">＋ Aggiungi nota</button>
+    <div class="order-buttons">
+      <button class="primary" onclick="printOrder()">▤ Riepilogo e stampa</button>
+      <button id="saveOrderButton" onclick="saveOrder()">Salva ordine</button>
+      <button onclick="resetOrder()">Azzera selezione</button>
+    </div>
   </div>
 </aside>
 
@@ -726,8 +731,10 @@ function renderOrder() {
 
   const productRows=list.map(p=>`
       <div class="order-item">
-        <button class="remove" onclick="removeProduct('${p.id}')">×</button>
-        <div class="order-name">${escapeHTML(p.name)}${p.subtitle?`<small class="muted" style="display:block">${escapeHTML(p.subtitle)}</small>`:""}</div>
+        <div class="order-item-head">
+          <div class="order-name">${escapeHTML(p.name)}${p.subtitle?`<small class="muted" style="display:block">${escapeHTML(p.subtitle)}</small>`:""}</div>
+          <button type="button" class="remove" onclick="removeProduct('${p.id}')">Elimina</button>
+        </div>
         <div class="order-controls">
           <select aria-label="Quantità per ${escapeHTML(p.name)}"
             onchange="changeQuantity('${p.id}',this.value)">
@@ -741,8 +748,10 @@ function renderOrder() {
 
   const noteRows=state.notes.map((note,index)=>`
       <div class="order-item manual-note">
-        <button class="remove" onclick="removeManualNote(${index})">×</button>
-        <div class="order-name">${escapeHTML(note)}</div>
+        <div class="order-item-head">
+          <div class="order-name">${escapeHTML(note)}</div>
+          <button type="button" class="remove" onclick="removeManualNote(${index})">Elimina</button>
+        </div>
         <small class="muted">Aggiunta manuale</small>
       </div>
     `).join("");
@@ -750,6 +759,15 @@ function renderOrder() {
   document.getElementById("orderList").innerHTML=totalLines ?
     productRows+noteRows :
     '<div class="empty">Nessun prodotto selezionato.<br>Spunta un alimento dal catalogo oppure aggiungi una nota.</div>';
+}
+
+function toggleOrderPanel() {
+  const body=document.getElementById("orderBody");
+  const button=document.getElementById("orderToggle");
+  const willCollapse=!body.hidden;
+  body.hidden=willCollapse;
+  button.textContent=willCollapse?"Espandi":"Riduci";
+  button.setAttribute("aria-expanded",String(!willCollapse));
 }
 
 function addManualNote() {
@@ -934,33 +952,49 @@ function buildOrderPDF() {
       page.push({ kind: "rule", y: 772 });
     }
   }
-  newPage(true);
-  entries.forEach(entry => {
-    if (entry.type === "category") {
-      if (y - 29 < bottom) newPage(false);
-      page.push({kind:"category", y, name:entry.name}); y -= 29;
-    } else {
-      // I vini vengono composti su una sola riga: numero + titolo + sottotitolo.
-      // La quantità resta allineata a destra; la dicitura viene adattata in larghezza
-      // senza cambiare il corpo tipografico e senza duplicare il numero progressivo.
-      if (entry.isWine) {
-        const wineLine = entry.subtitle ? `${entry.name} - ${entry.subtitle}` : entry.name;
-        const height = 25;
-        if (y - height < bottom) newPage(false);
-        page.push({kind:"item", y, titleLines:[wineLine], subtitleLines:[], quantity:entry.quantity, isWine:true});
-        y -= height;
-      } else {
-        const titleLines = wrapPdfLine(entry.name, 76);
-        const subtitleLines = entry.subtitle ? wrapPdfLine(entry.subtitle, 76) : [];
-        const lineStep = 16;
-        const subtitleGap = subtitleLines.length ? 9 : 0;
-        const height = Math.max(23, titleLines.length * lineStep + subtitleGap + subtitleLines.length * lineStep + 8);
-        if (y - height < bottom) newPage(false);
-        page.push({kind:"item", y, titleLines, subtitleLines, quantity:entry.quantity, isWine:false});
-        y -= height;
-      }
+  function itemLayout(entry) {
+    if (entry.isWine) {
+      const wineLine = entry.subtitle ? `${entry.name} - ${entry.subtitle}` : entry.name;
+      return { height:25, titleLines:[wineLine], subtitleLines:[], isWine:true };
     }
-  });
+    const titleLines = wrapPdfLine(entry.name, 76);
+    const subtitleLines = entry.subtitle ? wrapPdfLine(entry.subtitle, 76) : [];
+    const lineStep = 16;
+    const subtitleGap = subtitleLines.length ? 9 : 0;
+    const height = Math.max(23, titleLines.length * lineStep + subtitleGap + subtitleLines.length * lineStep + 8);
+    return { height, titleLines, subtitleLines, isWine:false };
+  }
+
+  newPage(true);
+  for (let i=0; i<entries.length; i++) {
+    const entry = entries[i];
+    if (entry.type === "category") {
+      // Evita di lasciare il titolo di una nuova categoria in fondo alla pagina:
+      // riserva spazio per il titolo e per i primi 2-3 prodotti (o tutti se sono meno).
+      let firstItemsHeight = 0;
+      let firstItemsCount = 0;
+      for (let j=i+1; j<entries.length && entries[j].type === "item" && firstItemsCount<3; j++) {
+        firstItemsHeight += itemLayout(entries[j]).height;
+        firstItemsCount++;
+      }
+      const categoryStartHeight = 29 + firstItemsHeight;
+      if (y - categoryStartHeight < bottom) newPage(false);
+      page.push({kind:"category", y, name:entry.name});
+      y -= 29;
+    } else {
+      // Una categoria già avviata può proseguire nella pagina successiva.
+      const layout = itemLayout(entry);
+      if (y - layout.height < bottom) newPage(false);
+      page.push({
+        kind:"item", y,
+        titleLines:layout.titleLines,
+        subtitleLines:layout.subtitleLines,
+        quantity:entry.quantity,
+        isWine:layout.isWine
+      });
+      y -= layout.height;
+    }
+  }
   if (page.length) pages.push(page);
 
   const objects = [];
@@ -984,12 +1018,12 @@ function buildOrderPDF() {
       } else if (row.kind === "rule") {
         stream += `0.72 0.76 0.73 RG 0.8 w ${margin} ${row.y} m ${pageW-margin} ${row.y} l S\n`;
       } else if (row.kind === "tableHeader") {
-        stream += `0.93 0.95 0.94 rg ${margin} ${row.y-7} ${pageW-2*margin} 23 re f\n`;
+        stream += `0.89 0.94 0.90 rg ${margin} ${row.y-7} ${pageW-2*margin} 23 re f\n`;
         stream += `0.78 0.82 0.79 RG 0.7 w ${margin} ${row.y-7} ${pageW-2*margin} 23 re S\n`;
         stream += `0.12 0.16 0.14 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (Prodotto e quantita) Tj ET\n`;
       } else if (row.kind === "category") {
         const catH = 22;
-        stream += `0.92 0.95 0.93 rg ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re f\n`;
+        stream += `0.84 0.90 0.85 rg ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re f\n`;
         stream += `0.78 0.84 0.80 RG 0.6 w ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re S\n`;
         stream += `0.08 0.23 0.18 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\n`;
       } else if (row.kind === "item") {

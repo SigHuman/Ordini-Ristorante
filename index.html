@@ -158,23 +158,61 @@ h2 {font-size:17px;margin:0 0 12px}
   padding:10px 0;
 }
 .order-name {font-weight:bold;font-size:13px}
-.order-controls {
+.order-item-main {
   display:flex;
+  align-items:center;
   justify-content:flex-start;
-  margin-top:8px;
+  gap:9px;
+  min-width:0;
 }
-.order-controls select {
-  width:100px;
-  max-width:100%;
+.order-item-main .order-name {flex:0 1 auto;min-width:0}
+.order-quantity {
+  flex:0 0 62px;
+  width:62px;
+  min-height:34px;
+  padding:5px 3px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#f7faf8;
+  color:var(--green);
+  font-size:12px;
+  font-weight:700;
+  text-align:center;
 }
-.order-controls select {
-  width:100%;padding:9px;border:1px solid var(--line);
-  border-radius:8px;background:white;
+.order-item-head {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:8px;
+  min-width:0;
+}
+.order-item-actions {
+  display:flex;
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+  min-width:0;
+}
+.order-item-actions .order-quantity {
+  flex:0 0 62px;
+  width:62px;
+  min-width:62px;
+}
+.order-item-actions .remove {
+  flex:1 1 auto;
+  min-width:0;
 }
 .remove {
-  background:#fff0ee;color:#a33c32;padding:5px 9px;
-  border:1px solid #e6aaa4;border-radius:7px;
-  font-size:11px;font-weight:600;float:right;
+  display:block;
+  width:100%;
+  min-height:34px;
+  box-sizing:border-box;
+  margin:0;
+  background:#fff0ee;color:#a33c32;padding:7px 12px;
+  border:1px solid #e6aaa4;border-radius:8px;
+  font-size:11px;font-weight:600;
+  text-align:center;
+  float:none;
 }
 .order-buttons {display:grid;gap:8px;margin-top:15px}
 .order-buttons button {width:100%}
@@ -1176,15 +1214,15 @@ function renderOrder() {
       <div class="order-item">
         <div class="order-item-head">
           <div class="order-name">${escapeHTML(p.name)}${p.subtitle?`<small class="muted" style="display:block">${escapeHTML(p.subtitle)}</small>`:""}</div>
-          <button type="button" class="remove" onclick="removeProduct('${p.id}')">Elimina</button>
-        </div>
-        <div class="order-controls">
-          <select aria-label="Quantità per ${escapeHTML(p.name)}"
-            onchange="changeQuantity('${p.id}',this.value)">
-            ${["x1","x2","x3","x4"].map(q=>
-              `<option value="${q}" ${state.selected[p.id]===q?"selected":""}>${q}</option>`
-            ).join("")}
-          </select>
+          <div class="order-item-actions">
+            <select class="order-quantity" aria-label="Quantità per ${escapeHTML(p.name)}"
+              onchange="changeQuantity('${p.id}',this.value)">
+              ${["x1","x2","x3","x4"].map(q=>
+                `<option value="${q}" ${state.selected[p.id]===q?"selected":""}>${q}</option>`
+              ).join("")}
+            </select>
+            <button type="button" class="remove" onclick="removeProduct('${p.id}')">Elimina</button>
+          </div>
         </div>
       </div>
     `).join("");

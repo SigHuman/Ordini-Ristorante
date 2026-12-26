@@ -375,6 +375,49 @@ dialog .empty {
 
 
 
+
+/* Storico: un contenitore ben marcato per ogni giornata, con le liste separate. */
+#historyList {display:flex;flex-direction:column;gap:11px}
+.history-day-card {
+  border:2px solid #9caf9f;
+  border-radius:13px;
+  padding:10px;
+  background:#fbfdfb;
+  box-shadow:0 2px 6px rgba(24,60,50,.07);
+}
+.history-day-date {
+  color:var(--green);
+  font-weight:750;
+  font-size:13px;
+  text-transform:capitalize;
+  padding:1px 3px 8px;
+}
+.history-day-lists {
+  border:1px solid #d5e0d8;
+  border-radius:9px;
+  overflow:hidden;
+  background:#fff;
+}
+.history-day-list-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 7px;
+}
+.history-day-list-row + .history-day-list-row {border-top:1px solid #dce6df}
+.history-day-list-info {display:flex;flex-direction:column;gap:2px;min-width:0}
+.history-day-list-info strong {font-size:12px;color:#243b30}
+.history-day-list-info span {font-size:10px;color:#718078}
+.history-day-list-actions {display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:nowrap}
+.history-day-list-actions button {min-height:31px;padding:5px 7px;font-size:10px;white-space:nowrap}
+@media(max-width:420px) {
+  .history-day-card {padding:8px}
+  .history-day-list-row {gap:5px;padding:7px 5px}
+  .history-day-list-actions {gap:3px}
+  .history-day-list-actions button {padding:5px 5px;font-size:9px;min-height:30px}
+}
+
 #deleteHistoryPasswordDialog input[type="password"] {
   display:block;
   width:100%;
@@ -1573,18 +1616,35 @@ function openHistory() {
     ...(state.history || []).map(o => ({type:"order", id:o.id, date:o.date, count:(o.items || []).length, data:o})),
     ...(state.bakeryHistory || []).map(o => ({type:"bakery", id:o.id, date:o.date, count:Object.values(o.lists || {}).reduce((n,items)=>n+(Array.isArray(items)?items.length:0),0), data:o}))
   ].sort((a,b)=>new Date(b.date)-new Date(a.date));
-  el.innerHTML = entries.length ? entries.map(entry => `
-    <div class="manage-row" style="align-items:center;gap:8px;flex-wrap:wrap">
-      <span style="flex:1;min-width:110px">
-        <b>${new Date(entry.date).toLocaleDateString("it-IT")}</b><br>
-        <strong>${entry.type === "order" ? "Lista Ordine" : "Lista Forno"}</strong> · ${entry.count} voci
-      </span>
-      <span style="display:flex;gap:5px;flex-wrap:wrap">
+
+  // Raggruppa le registrazioni per giorno locale, mantenendo separate le due liste.
+  const days = new Map();
+  entries.forEach(entry => {
+    const date = new Date(entry.date);
+    const dayKey = Number.isNaN(date.getTime()) ? String(entry.date) :
+      `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+    if (!days.has(dayKey)) days.set(dayKey, {date, entries:[]});
+    days.get(dayKey).entries.push(entry);
+  });
+
+  const renderEntry = entry => `
+    <div class="history-day-list-row">
+      <div class="history-day-list-info">
+        <strong>${entry.type === "order" ? "Lista Ordine" : "Lista Forno"}</strong>
+        <span>${entry.count} voci</span>
+      </div>
+      <div class="history-day-list-actions">
         <button onclick="${entry.type === "order" ? `printHistory('${entry.id}')` : `printBakeryHistory('${entry.id}')`}">Ristampa</button>
         <button onclick="${entry.type === "order" ? `editHistory('${entry.id}')` : `editBakeryHistory('${entry.id}')`}">Modifica</button>
         <button class="danger" onclick="${entry.type === "order" ? `deleteHistory('${entry.id}')` : `deleteBakeryHistory('${entry.id}')`}">Elimina</button>
-      </span>
-    </div>
+      </div>
+    </div>`;
+
+  el.innerHTML = days.size ? [...days.values()].map(day => `
+    <section class="history-day-card">
+      <div class="history-day-date">${day.date.toLocaleDateString("it-IT", {weekday:"long", day:"numeric", month:"long", year:"numeric"})}</div>
+      <div class="history-day-lists">${day.entries.map(renderEntry).join("")}</div>
+    </section>
   `).join("") : '<div class="empty">Nessuna lista salvata.</div>';
   document.getElementById("historyDialog").showModal();
 }

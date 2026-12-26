@@ -424,9 +424,9 @@ body.pin-locked {overflow:hidden}
 .bakery-add {display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:8px;margin:12px 0 16px}
 .bakery-add input {min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff}
 .bakery-list {display:grid;gap:8px}
-.bakery-row {display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:8px;padding:10px;border:1px solid #dfe7e1;border-radius:10px;background:#fff}
+.bakery-row {display:grid;grid-template-columns:minmax(0,1fr) 72px;align-items:center;gap:6px;padding:6px 8px;border:1px solid #dfe7e1;border-radius:8px;background:#fff}
 .bakery-row-name {font-weight:600;overflow-wrap:anywhere}
-.bakery-row input {width:100%;min-width:0;min-height:44px;padding:9px 6px;text-align:center;border:2px solid #548b61;border-radius:9px;background:#f0f8f0;color:#183c32;font-size:17px;font-weight:700;box-shadow:0 1px 3px rgba(24,60,50,.14);cursor:pointer;appearance:textfield}
+.bakery-row input {width:100%;min-width:0;min-height:38px;padding:5px 4px;text-align:center;border:2px solid #548b61;border-radius:8px;background:#f0f8f0;color:#183c32;font-size:16px;font-weight:700;box-shadow:0 1px 3px rgba(24,60,50,.14);cursor:pointer;appearance:textfield}
 .bakery-row input:focus {outline:3px solid rgba(84,139,97,.24);border-color:#245b37;background:#fff}
 .bakery-row input::-webkit-inner-spin-button,.bakery-row input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
 .bakery-row button {padding:9px 10px}.bakery-fixed-mark {width:1px;height:1px}
@@ -435,21 +435,35 @@ body.pin-locked {overflow:hidden}
 @media(max-width:480px) {
   .bakery-add {grid-template-columns:minmax(0,1fr) 66px}
   .bakery-add button {grid-column:1/-1}
-  .bakery-row {grid-template-columns:minmax(0,1fr) 66px}
+  .bakery-row {grid-template-columns:minmax(0,1fr) 66px;padding:5px 7px;gap:6px}
+  .bakery-window {margin-top:8px;padding:8px}
+  .bakery-window h3 {margin-bottom:7px;font-size:14px}
+  .bakery-row-name {font-size:14px}
+  .bakery-row input {min-height:36px;font-size:16px}
 }
 
-.bakery-window {margin-top:15px;padding:13px;border:1px solid #c9dfcc;border-radius:12px;background:#e6f2e7}
+.bakery-window {margin-top:10px;padding:10px;border:1px solid #c9dfcc;border-radius:11px;background:#e6f2e7}
 .bakery-window h3 {margin:0 0 10px;color:var(--green);font-size:15px}
-.bakery-totals {background:#dceedd;border-color:#bdd8bf}
-.bakery-totals-toggle {width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0;border:0;background:transparent;color:var(--green);font-size:15px;font-weight:700;text-align:left;cursor:pointer}
-.bakery-toggle-symbol {display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;border:1px solid #9fc5a3;border-radius:8px;background:#f0f8f0;font-size:22px;line-height:1}
+.bakery-totals {background:#fff0dc;border:1px solid #e8ad68;box-shadow:inset 4px 0 0 #e69a3c}
+.bakery-totals-toggle {width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0;border:0;background:transparent;color:#87420d;font-size:15px;font-weight:700;text-align:left;cursor:pointer}
+.bakery-toggle-symbol {display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border:1px solid #e6a45a;border-radius:8px;background:#ffe3bd;color:#87420d;font-size:21px;line-height:1}
 #bakeryTotalsContent {padding-top:12px}
 #bakeryTotalsContent[hidden] {display:none}
-.bakery-total-row {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 8px;border-bottom:1px solid #c6ddc8;background:#fff;border-radius:7px;margin:4px 0}
-.bakery-total-grand {display:flex;justify-content:space-between;gap:12px;margin-top:10px;padding:10px;background:#c9e3cb;border-radius:8px;font-weight:700;color:#183c32}
-.bakery-total-grand strong {font-size:18px;min-width:48px;text-align:center;padding:5px 9px;border:2px solid #548b61;border-radius:8px;background:#f0f8f0}
+.bakery-total-row {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 8px;border-bottom:1px solid #f1c994;background:#fffaf3;border-radius:7px;margin:4px 0}
+.bakery-total-grand {display:flex;justify-content:space-between;gap:12px;margin-top:8px;padding:9px;background:#f7c98f;border-radius:8px;font-weight:700;color:#713808}
+.bakery-total-grand strong {font-size:18px;min-width:48px;text-align:center;padding:4px 8px;border:2px solid #d98932;border-radius:8px;background:#fff2df}
 .bakery-window .empty {padding:8px 0}
 
+.bakery-pdf-dialog {width:min(720px,96vw);height:min(88vh,900px);display:flex;flex-direction:column;gap:8px}
+.bakery-pdf-dialog h2 {flex:0 0 auto}
+.bakery-pdf-frame {width:100%;flex:1 1 auto;min-height:220px;border:1px solid #d5e1d9;border-radius:10px;background:#eef2ee}
+.bakery-pdf-dialog .dialog-actions {flex:0 0 auto}
+.bakery-add-card {margin:10px 0 4px;padding:9px 10px;border:1px solid #dce5dd;border-radius:10px;background:#f7f9f7}
+.bakery-add-card h3 {margin:0 0 7px;color:var(--green);font-size:14px}
+.bakery-add-open {width:100%;padding:9px 10px;border:1px dashed #8cae94;border-radius:8px;background:#fff;color:#245b37;font-size:14px;font-weight:600;text-align:left}
+.bakery-dialog-select {width:100%;margin:5px 0 12px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#243129}
+#bakeryAddDialog textarea {width:100%;min-height:76px;margin:6px 0 12px;padding:11px;border:1px solid var(--line);border-radius:9px;font:inherit;resize:vertical}
+#bakeryAddDialog input[type=number] {width:100%;margin:5px 0 8px;padding:10px;border:2px solid #548b61;border-radius:9px;background:#f0f8f0;font-size:17px;font-weight:700}
 .bakery-add-shared {grid-template-columns:minmax(0,1.15fr) minmax(0,2fr) 76px auto;margin:16px 0}
 .bakery-add-shared select {min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#243129}
 @media(max-width:480px) {
@@ -597,15 +611,9 @@ body.pin-locked {overflow:hidden}
       <div id="bakeryBreadEmpty" class="empty">Nessun pane inserito.</div>
     </div>
 
-    <div class="bakery-add bakery-add-shared">
-      <select id="bakeryTargetSection" aria-label="Sezione in cui aggiungere il prodotto">
-        <option value="remain">Cornetti rimasti</option>
-        <option value="make">Cornetti da fare</option>
-        <option value="bread">Pane da infornare</option>
-      </select>
-      <input id="bakerySharedName" type="text" maxlength="100" placeholder="Nome prodotto">
-      <input id="bakerySharedQty" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" value="0" aria-label="Quantità nuovo prodotto">
-      <button type="button" class="primary" onclick="addBakeryItem()">Aggiungi</button>
+    <div class="bakery-add-card">
+      <h3>Aggiungi prodotto</h3>
+      <button type="button" class="bakery-add-open" onclick="document.getElementById('bakeryAddDialog').showModal()">＋ Scrivi ciò che manca</button>
     </div>
 
     <div class="bakery-actions">
@@ -616,6 +624,34 @@ body.pin-locked {overflow:hidden}
   </section>
 </section>
 </main>
+
+<dialog id="bakeryPdfPreviewDialog" class="bakery-pdf-dialog">
+  <h2>Anteprima PDF</h2>
+  <p class="note-hint">Controlla la lista prima di condividerla.</p>
+  <iframe id="bakeryPdfFrame" title="Anteprima PDF della produzione" class="bakery-pdf-frame"></iframe>
+  <div class="dialog-actions">
+    <button type="button" onclick="closeBakeryPdfPreview()">Chiudi</button>
+    <button type="button" class="primary" onclick="shareBakeryPDF()">Condividi PDF</button>
+  </div>
+</dialog>
+
+<dialog id="bakeryAddDialog">
+  <h2>Aggiungi prodotto</h2>
+  <p class="note-hint">Scrivi il prodotto che manca e indica in quale lista inserirlo.</p>
+  <label for="bakeryTargetSection">Aggiungi a</label>
+  <select id="bakeryTargetSection" class="bakery-dialog-select">
+    <option value="remain">Cornetti rimasti</option>
+    <option value="make">Cornetti da fare</option>
+    <option value="bread">Pane da infornare</option>
+  </select>
+  <textarea id="bakerySharedName" maxlength="100" placeholder="Scrivi il prodotto che manca…" rows="3"></textarea>
+  <label for="bakerySharedQty">Quantità</label>
+  <input id="bakerySharedQty" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" value="0" aria-label="Quantità nuovo prodotto">
+  <div class="dialog-actions">
+    <button type="button" onclick="document.getElementById('bakeryAddDialog').close()">Annulla</button>
+    <button type="button" class="primary" onclick="addBakeryItem()">Aggiungi</button>
+  </div>
+</dialog>
 
 <div id="printArea">
   <h1>ORDINE PRODOTTI SALA - HOTEL BELLEVUE</h1>
@@ -1915,7 +1951,7 @@ function renderBakeryList() {
     list.innerHTML = items.map((item,index) => `
       <div class="bakery-row">
         <div class="bakery-row-name">${escapeHTML(item.name)}</div>
-        <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" step="1" value="${Number(item.qty)||0}" aria-label="Quantità ${escapeHTML(item.name)}" onchange="updateBakeryQty('${key}',${index},this.value)">
+        <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" step="1" value="${Number(item.qty)||0}" aria-label="Quantità ${escapeHTML(item.name)}" onfocus="if(this.value==='0')this.value=''" onblur="if(this.value===''){this.value='0';updateBakeryQty('${key}',${index},'0')}" onchange="updateBakeryQty('${key}',${index},this.value)">
         ${item.fixed ? '<span class="bakery-fixed-mark"></span>' : `<button type="button" class="danger" onclick="removeBakeryItem('${key}',${index})">Elimina</button>`}
       </div>`).join("");
   });
@@ -1933,7 +1969,7 @@ function addBakeryItem() {
   nameInput.value = "";
   qtyInput.value = "0";
   renderBakeryList();
-  nameInput.focus();
+  document.getElementById("bakeryAddDialog").close();
 }
 function updateBakeryQty(section,index,value) {
   if (!bakeryLists[section] || !bakeryLists[section][index]) return;
@@ -1952,24 +1988,98 @@ function clearBakeryList() {
   BAKERY_DEFAULT_BREAD.forEach(name => bakeryLists.bread.push({name,qty:0,fixed:true}));
   saveBakeryList(); renderBakeryList();
 }
-function bakeryShareText() {
-  const date = new Date().toLocaleDateString("it-IT");
-  let text = "PRODUZIONE CORNETTI E FORNO\\nData: " + date;
+function buildBakeryPDF() {
+  const pageW = 595, pageH = 842, margin = 48;
+  const pages = [];
+  let page = [], y = 770;
+  function addPage() {
+    if (page.length) pages.push(page);
+    page = [{kind:"title", y:790, text:"PRODUZIONE CORNETTI E FORNO"},
+            {kind:"date", y:766, text:"Data: " + new Date().toLocaleDateString("it-IT")}];
+    y = 735;
+  }
+  addPage();
+  let hasVisibleBakeryItems = false;
   Object.entries(BAKERY_SECTIONS).forEach(([key,config]) => {
-    text += "\\n\\n" + config.name.toUpperCase();
-    text += bakeryLists[key].length ? "\\n" + bakeryLists[key].map(item => item.name + " — " + (Number(item.qty)||0)).join("\\n") : "\\nNessuna voce";
+    const visible = bakeryLists[key].filter(item => (Number(item.qty)||0) > 0);
+    if (!visible.length) return;
+    hasVisibleBakeryItems = true;
+    if (y < 105) addPage();
+    page.push({kind:"category", y, name:config.name.toUpperCase()}); y -= 28;
+    visible.forEach(item => {
+      const lines = String(item.name).match(/.{1,76}(?:\\s|$)/g) || [item.name];
+      const h = Math.max(24, lines.length*14+8);
+      if (y-h < 48) addPage();
+      page.push({kind:"item", y, lines, qty:String(Number(item.qty)||0), h});
+      y -= h;
+    });
+    y -= 10;
   });
-  return text;
+  if (!hasVisibleBakeryItems) page.push({kind:"empty",y:720,text:"Nessun alimento con quantità maggiore di zero."});
+  if (page.length) pages.push(page);
+  const objects=[], reserve=()=>{objects.push("");return objects.length;}, add=v=>{objects.push(v);return objects.length;};
+  const catalogId=reserve(), pagesId=reserve();
+  const fontId=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const boldId=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+  const pageIds=[];
+  pages.forEach(rows=>{
+    let stream="";
+    rows.forEach(row=>{
+      if(row.kind==="title") stream+=`0.08 0.23 0.18 rg\\nBT /F2 18 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\\n`;
+      if(row.kind==="date") stream+=`0.35 0.39 0.36 rg\\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\\n`;
+      if(row.kind==="category") stream+=`0.98 0.88 0.74 rg ${margin} ${row.y-6} ${pageW-2*margin} 22 re f\\n0.55 0.30 0.10 rg\\nBT /F2 10 Tf ${margin+8} ${row.y+1} Td (${pdfSafeText(row.name)}) Tj ET\\n`;
+      if(row.kind==="item"){
+        stream+=`0.16 0.19 0.17 rg\\n`;
+        row.lines.forEach((line,i)=>stream+=`BT /F1 10 Tf ${margin+8} ${row.y-i*14} Td (${pdfSafeText(line)}) Tj ET\\n`);
+        stream+=`BT /F2 10 Tf ${pageW-margin-35} ${row.y} Td (${row.qty}) Tj ET\\n`;
+        stream+=`0.86 0.88 0.86 RG 0.5 w ${margin} ${row.y-6} ${pageW-2*margin} ${row.h} re S\\n`;
+      }
+      if(row.kind==="empty") stream+=`0.35 0.39 0.36 rg\\nBT /F1 11 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\\n`;
+    });
+    const streamId=add(`<< /Length ${stream.length} >>\\nstream\\n${stream}\\nendstream`);
+    pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldId} 0 R >> >> /Contents ${streamId} 0 R >>`));
+  });
+  objects[catalogId-1]=`<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId-1]=`<< /Type /Pages /Kids [${pageIds.map(id=>id+" 0 R").join(" ")}] /Count ${pageIds.length} >>`;
+  let pdf="%PDF-1.4\\n"; const offsets=[0];
+  objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=`${i+1} 0 obj\\n${obj}\\nendobj\\n`;});
+  const xref=pdf.length; pdf+=`xref\\n0 ${objects.length+1}\\n0000000000 65535 f \\n`;
+  offsets.slice(1).forEach(o=>pdf+=`${String(o).padStart(10,"0")} 00000 n \\n`);
+  pdf+=`trailer\\n<< /Size ${objects.length+1} /Root ${catalogId} 0 R >>\\nstartxref\\n${xref}\\n%%EOF`;
+  return new Blob([pdf],{type:"application/pdf"});
 }
-async function shareBakeryList() {
-  const text = bakeryShareText();
-  if (navigator.share) {
-    try { await navigator.share({title:"Produzione cornetti e forno",text}); }
-    catch (error) { if (error.name !== "AbortError") alert("Condivisione non disponibile. Puoi usare Stampa lista."); }
-  } else if (navigator.clipboard && navigator.clipboard.writeText) {
-    try { await navigator.clipboard.writeText(text); alert("Lista copiata. Ora puoi incollarla dove vuoi."); }
-    catch (_) { alert(text); }
-  } else alert(text);
+let bakeryPDFFile=null, bakeryPDFUrl=null;
+function shareBakeryList() {
+  try {
+    const blob=buildBakeryPDF();
+    bakeryPDFFile=new File([blob],"produzione-cornetti-forno.pdf",{type:"application/pdf"});
+    if(bakeryPDFUrl) URL.revokeObjectURL(bakeryPDFUrl);
+    bakeryPDFUrl=URL.createObjectURL(blob);
+    document.getElementById("bakeryPdfFrame").src=bakeryPDFUrl;
+    document.getElementById("bakeryPdfPreviewDialog").showModal();
+  } catch(error) {
+    console.error("Creazione PDF forno fallita:",error);
+    alert("Non è stato possibile creare l'anteprima PDF. Riprova.");
+  }
+}
+function closeBakeryPdfPreview() {
+  const dialog=document.getElementById("bakeryPdfPreviewDialog");
+  if(dialog && dialog.open) dialog.close();
+}
+async function shareBakeryPDF() {
+  if(!bakeryPDFFile) return;
+  try {
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[bakeryPDFFile]})) {
+      await navigator.share({files:[bakeryPDFFile],title:"Produzione cornetti e forno"});
+    } else {
+      const link=document.createElement("a");
+      link.href=bakeryPDFUrl; link.download="produzione-cornetti-forno.pdf";
+      document.body.appendChild(link); link.click(); link.remove();
+      alert("PDF scaricato. Ora puoi condividerlo dal dispositivo.");
+    }
+  } catch(error) {
+    if(error.name!=="AbortError") alert("Condivisione non disponibile. Puoi aprire il PDF dall'anteprima.");
+  }
 }
 function printBakeryList() {
   const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
@@ -1985,9 +2095,7 @@ function printBakeryList() {
   if (!win) { alert("Consenti l'apertura della finestra per stampare la lista."); return; }
   win.document.open(); win.document.write(html); win.document.close(); setTimeout(() => win.print(),400);
 }
-document.getElementById("bakerySharedName")?.addEventListener("keydown",event => {
-  if (event.key === "Enter") addBakeryItem();
-});
+
 saveBakeryList();
 renderBakeryList();
 </script>

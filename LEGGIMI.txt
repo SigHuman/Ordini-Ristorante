@@ -8,3 +8,5 @@ Nota: questa è una protezione di conferma nell'interfaccia, non una protezione 
 Versione 82: categoria "Frutta fresca" rinominata in "Frutta fresca / in barattolo"; aggiunti "Macedonia" e "Pesche sciroppate". La migrazione aggiorna automaticamente anche i cataloghi già salvati senza cancellare prodotti o selezioni.
 
 Versione 84: categoria "Frutta fresca" unificata in "Frutta fresca / in barattolo". La migrazione aggiorna anche le categorie presenti nei backup importati e nello storico, senza duplicare i prodotti.
+
+Versione 87: aggiunto 'Latte in polvere' alla categoria 'Latte e derivati'. Se il prodotto era già presente in una categoria diversa, viene spostato automaticamente anche nei dati locali e sincronizzati, senza duplicarlo o perdere ordini e storico.

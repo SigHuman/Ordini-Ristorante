@@ -1914,8 +1914,69 @@ BAKERY_DEFAULT_BREAD.forEach(name => {
   }
 });
 bakeryLists.bread.forEach(item => { if (item.qty === undefined || item.qty === null) item.qty = 0; });
+
+// Sincronizzazione cloud indipendente per la scheda Forno.
+let bakeryRemoteReady = false;
+let applyingBakeryRemote = false;
+let bakerySaveTimer = null;
+
+function connectBakerySync() {
+  if (!sharedDatabase || bakeryRemoteReady) return;
+
+  const bakeryRef = sharedDatabase.ref("ordiniRistorante/bakeryState");
+
+  bakeryRef.on("value", snapshot => {
+    const remoteBakery = snapshot.val();
+
+    if (remoteBakery && typeof remoteBakery === "object") {
+      applyingBakeryRemote = true;
+      ["remain", "make", "bread"].forEach(section => {
+        if (Array.isArray(remoteBakery[section])) {
+          bakeryLists[section] = remoteBakery[section].map(item => ({
+            name: String(item.name || ""),
+            qty: Math.max(0, Math.min(999, Number(item.qty) || 0)),
+            ...(item.fixed ? {fixed:true} : {})
+          }));
+        }
+      });
+      try {
+        localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
+      } catch (error) {
+        console.error("Salvataggio locale Forno non riuscito:", error);
+      }
+      renderBakeryList();
+      renderBakeryTotals();
+      applyingBakeryRemote = false;
+      bakeryRemoteReady = true;
+    } else {
+      // Primo avvio cloud: importa le liste già presenti su questo dispositivo.
+      bakeryRef.set(bakeryLists).then(() => {
+        bakeryRemoteReady = true;
+      }).catch(error => {
+        console.error("Inizializzazione cloud Forno non riuscita:", error);
+        toast("Sincronizzazione Forno non riuscita.");
+      });
+    }
+  }, error => {
+    console.error("Lettura cloud Forno non riuscita:", error);
+    toast("Impossibile leggere la lista Forno da Firebase.");
+  });
+}
+
+function queueBakeryRemoteSave() {
+  if (!sharedDatabase || !bakeryRemoteReady || applyingBakeryRemote) return;
+  clearTimeout(bakerySaveTimer);
+  bakerySaveTimer = setTimeout(() => {
+    sharedDatabase.ref("ordiniRistorante/bakeryState").set(bakeryLists).catch(error => {
+      console.error("Scrittura cloud Forno non riuscita:", error);
+      toast("Sincronizzazione Forno non riuscita. Verifica la connessione.");
+    });
+  }, 350);
+}
+
 function saveBakeryList() {
   localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
+  queueBakeryRemoteSave();
 }
 function toggleBakeryTotals() {
   const content = document.getElementById("bakeryTotalsContent");
@@ -2206,6 +2267,7 @@ function printBakeryList() {
 
 saveBakeryList();
 renderBakeryList();
+connectBakerySync();
 </script>
 <script>
 (() => {

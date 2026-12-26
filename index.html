@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#183c32">
+<meta name="theme-color" content="#292622">
 <meta name="description" content="Gestione ordini del ristorante">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -16,8 +16,8 @@
 
 <style>
 :root {
-  --green:#183c32;
-  --green2:#245849;
+  --green:#292622;
+  --green2:#9a7840;
   --bg:#f4f6f4;
   --white:#fff;
   --line:#e1e8e3;
@@ -68,7 +68,7 @@ button.danger {background:#fff0ed;color:#a33c32}
 .stat span {font-size:11px;color:var(--muted)}
 .main-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:5px;background:#e8eee9;border:1px solid var(--line);border-radius:12px}
 .main-tab {min-height:44px;background:transparent;color:#53645a;border-radius:9px;font-size:13px}
-.main-tab.active {background:var(--green);color:#fff;box-shadow:0 2px 6px #183c3220}
+.main-tab.active {background:var(--green);color:#fff;box-shadow:0 2px 6px #29262220}
 .tab-page {display:none}
 .tab-page.active {display:block}
 .tab-page > .panel {width:100%}
@@ -318,7 +318,7 @@ dialog textarea {
 }
 dialog input:focus,dialog select:focus,dialog textarea:focus {
   border-color:var(--green2);
-  box-shadow:0 0 0 3px #24584920;
+  box-shadow:0 0 0 3px #9a784020;
 }
 dialog .manage-row {border-bottom-color:#e4ebe6}
 dialog .empty {
@@ -339,7 +339,7 @@ dialog .empty {
 #printPreviewContent th,#printPreviewContent td {
   border:1px solid var(--line);padding:9px;text-align:left;font-size:13px;
 }
-#printPreviewContent .category-row td {background:#edf1ee;font-weight:bold}
+#printPreviewContent .category-row td {background:#eee5d7;font-weight:bold}
 #printPreviewContent .print-notes {margin-top:20px}
 .field {margin-bottom:12px}
 .field label {display:block;font-size:12px;margin-bottom:5px}
@@ -418,13 +418,13 @@ dialog .empty {
   body {background:white}
   header,main,dialog,#toast {display:none!important}
   #printArea {display:block!important}
-  #printArea h1 {color:#183c32;font-size:23px}
+  #printArea h1 {color:#292622;font-size:23px}
   #printArea table {width:100%;border-collapse:collapse;margin-top:20px}
   #printArea th,#printArea td {
     border:1px solid #bbb;padding:9px;text-align:left;
   }
-  #printArea th {background:#edf1ee}
-  #printArea .category-row td {background:#edf1ee;font-weight:bold}
+  #printArea th {background:#eee5d7}
+  #printArea .category-row td {background:#eee5d7;font-weight:bold}
   .print-notes {margin-top:30px}
 }
 
@@ -485,7 +485,7 @@ dialog .empty {
 
 #pinGate {
   position:fixed;inset:0;z-index:99999;display:flex;align-items:center;
-  justify-content:center;padding:22px;background:#183c32;
+  justify-content:center;padding:22px;background:#292622;
   padding-top:max(22px,env(safe-area-inset-top));
   padding-bottom:max(22px,env(safe-area-inset-bottom));
 }
@@ -496,18 +496,18 @@ dialog .empty {
 }
 .pin-lock {
   width:48px;height:48px;margin:0 auto 13px;border-radius:50%;
-  display:grid;place-items:center;background:#e2ebe5;color:#183c32;
+  display:grid;place-items:center;background:#e2ebe5;color:#292622;
   font-size:18px;border:2px solid #c8d8ce;
 }
-.pin-card h2 {margin:0 0 7px;color:#183c32;font-size:18px}
+.pin-card h2 {margin:0 0 7px;color:#292622;font-size:18px}
 .pin-card p {margin:0;color:#718078;font-size:13px}
 .pin-dots {display:flex;justify-content:center;gap:15px;margin:22px 0 8px}
 .pin-dots span {width:13px;height:13px;border:1.8px solid #789086;border-radius:50%;background:transparent}
-.pin-dots span.filled {background:#183c32;border-color:#183c32}
+.pin-dots span.filled {background:#292622;border-color:#292622}
 .pin-error {height:19px;color:#a33c32;font-size:12px;margin-bottom:8px}
 .pin-keypad {display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .pin-keypad button {
-  min-height:53px;border-radius:12px;background:#e8efea;color:#183c32;
+  min-height:53px;border-radius:12px;background:#e8efea;color:#292622;
   font-size:21px;font-weight:600;padding:8px;
   -webkit-tap-highlight-color:transparent;
 }
@@ -515,7 +515,7 @@ dialog .empty {
 .pin-keypad button.pin-function {font-size:12px;background:#f0f2f0}
 .pin-enter {
   width:100%;min-height:48px;margin-top:13px;border-radius:12px;
-  background:#183c32;color:#fff;font-size:15px;
+  background:#292622;color:#fff;font-size:15px;
 }
 .pin-enter:disabled {opacity:.42;cursor:default}
 body.pin-locked {overflow:hidden}
@@ -534,8 +534,8 @@ dialog[open] { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
 .bakery-list {display:grid;gap:8px}
 .bakery-row {display:grid;grid-template-columns:minmax(0,1fr) 72px;align-items:center;gap:6px;padding:6px 8px;border:1px solid #dfe7e1;border-radius:8px;background:#fff}
 .bakery-row-name {font-weight:600;overflow-wrap:anywhere}
-.bakery-row input {width:100%;min-width:0;min-height:38px;padding:5px 4px;text-align:center;border:2px solid #548b61;border-radius:8px;background:#f0f8f0;color:#183c32;font-size:16px;font-weight:700;box-shadow:0 1px 3px rgba(24,60,50,.14);cursor:pointer;appearance:textfield}
-.bakery-row input:focus {outline:3px solid rgba(84,139,97,.24);border-color:#245b37;background:#fff}
+.bakery-row input {width:100%;min-width:0;min-height:38px;padding:5px 4px;text-align:center;border:2px solid #b18e50;border-radius:8px;background:#f7f1e7;color:#292622;font-size:16px;font-weight:700;box-shadow:0 1px 3px rgba(24,60,50,.14);cursor:pointer;appearance:textfield}
+.bakery-row input:focus {outline:3px solid rgba(84,139,97,.24);border-color:#9c793f;background:#fff}
 .bakery-row input::-webkit-inner-spin-button,.bakery-row input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
 .bakery-row button {padding:9px 10px}.bakery-fixed-mark {width:1px;height:1px}
 .bakery-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
@@ -550,16 +550,16 @@ dialog[open] { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
   .bakery-row input {min-height:36px;font-size:16px}
 }
 
-.bakery-window {margin-top:10px;padding:10px;border:1px solid #c9dfcc;border-radius:11px;background:#e6f2e7}
+.bakery-window {margin-top:10px;padding:10px;border:1px solid #d9c9ad;border-radius:11px;background:#f7f1e7}
 .bakery-window h3 {margin:0 0 10px;color:var(--green);font-size:15px}
-.bakery-totals {background:#fff0dc;border:1px solid #e8ad68;box-shadow:inset 4px 0 0 #e69a3c}
+.bakery-totals {background:#f4ead8;border:1px solid #c5a66b;box-shadow:inset 4px 0 0 #b18e50}
 .bakery-totals-toggle {width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0;border:0;background:transparent;color:#87420d;font-size:15px;font-weight:700;text-align:left;cursor:pointer}
-.bakery-toggle-symbol {display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border:1px solid #e6a45a;border-radius:8px;background:#ffe3bd;color:#87420d;font-size:21px;line-height:1}
+.bakery-toggle-symbol {display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border:1px solid #c5a66b;border-radius:8px;background:#eee1c9;color:#87420d;font-size:21px;line-height:1}
 #bakeryTotalsContent {padding-top:12px}
 #bakeryTotalsContent[hidden] {display:none}
-.bakery-total-row {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 8px;border-bottom:1px solid #f1c994;background:#fffaf3;border-radius:7px;margin:4px 0}
-.bakery-total-grand {display:flex;justify-content:space-between;gap:12px;margin-top:8px;padding:9px;background:#f7c98f;border-radius:8px;font-weight:700;color:#713808}
-.bakery-total-grand strong {font-size:18px;min-width:48px;text-align:center;padding:4px 8px;border:2px solid #d98932;border-radius:8px;background:#fff2df}
+.bakery-total-row {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 8px;border-bottom:1px solid #e8dcc6;background:#fffaf2;border-radius:7px;margin:4px 0}
+.bakery-total-grand {display:flex;justify-content:space-between;gap:12px;margin-top:8px;padding:9px;background:#e9dcc3;border-radius:8px;font-weight:700;color:#5d4728}
+.bakery-total-grand strong {font-size:18px;min-width:48px;text-align:center;padding:4px 8px;border:2px solid #b18e50;border-radius:8px;background:#fff8eb}
 .bakery-window .empty {padding:8px 0}
 
 .bakery-pdf-dialog {width:min(720px,96vw);height:min(88vh,900px);flex-direction:column;gap:8px;display:none}
@@ -569,14 +569,14 @@ dialog[open] { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
   .bakery-pdf-dialog {width:calc(100vw - 20px);height:calc(100dvh - 24px);max-width:none;max-height:none;padding:14px}
   .bakery-pdf-frame {min-height:0}
 }
-.bakery-pdf-frame {width:100%;flex:1 1 auto;min-height:220px;border:1px solid #d5e1d9;border-radius:10px;background:#eef2ee}
+.bakery-pdf-frame {width:100%;flex:1 1 auto;min-height:220px;border:1px solid #d5e1d9;border-radius:10px;background:#f1ece4}
 .bakery-pdf-dialog .dialog-actions {flex:0 0 auto}
-.bakery-add-card {margin:10px 0 4px;padding:9px 10px;border:1px solid #dce5dd;border-radius:10px;background:#f7f9f7}
+.bakery-add-card {margin:10px 0 4px;padding:9px 10px;border:1px solid #e0d6c8;border-radius:10px;background:#f7f9f7}
 .bakery-add-card h3 {margin:0 0 7px;color:var(--green);font-size:14px}
-.bakery-add-open {width:100%;padding:9px 10px;border:1px dashed #8cae94;border-radius:8px;background:#fff;color:#245b37;font-size:14px;font-weight:600;text-align:left}
+.bakery-add-open {width:100%;padding:9px 10px;border:1px dashed #b99a61;border-radius:8px;background:#fff;color:#9c793f;font-size:14px;font-weight:600;text-align:left}
 .bakery-dialog-select {width:100%;margin:5px 0 12px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#243129}
 #bakeryAddDialog textarea {width:100%;min-height:76px;margin:6px 0 12px;padding:11px;border:1px solid var(--line);border-radius:9px;font:inherit;resize:vertical}
-#bakeryAddDialog input[type=number] {width:100%;margin:5px 0 8px;padding:10px;border:2px solid #548b61;border-radius:9px;background:#f0f8f0;font-size:17px;font-weight:700}
+#bakeryAddDialog input[type=number] {width:100%;margin:5px 0 8px;padding:10px;border:2px solid #b18e50;border-radius:9px;background:#f7f1e7;font-size:17px;font-weight:700}
 .bakery-add-shared {grid-template-columns:minmax(0,1.15fr) minmax(0,2fr) 76px auto;margin:16px 0}
 .bakery-add-shared select {min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#243129}
 @media(max-width:480px) {
@@ -584,6 +584,89 @@ dialog[open] { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
   .bakery-add-shared select,.bakery-add-shared input:first-of-type {grid-column:1/-1}
   .bakery-add-shared button {grid-column:1/-1}
 }
+
+/* PREMIUM RESTYLE v88 — solo presentazione, struttura e funzioni invariate */
+:root {
+  --green:#292622; --green2:#9a7840; --bg:#f1ece4; --white:#fbf8f2;
+  --line:#ded5c7; --muted:#81796f;
+}
+body {background:linear-gradient(180deg,#eee8df 0%,#f5f1ea 42%,#eee9e1 100%);color:#292622;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;}
+header {background:linear-gradient(145deg,#211f1d 0%,#302b26 100%);color:#fbf8f2;box-shadow:0 5px 18px rgba(37,31,24,.18);}
+.subtitle {color:#d8cbb5;letter-spacing:.035em}
+.header-actions button {background:transparent;color:#f5eee2;border:1px solid #8e7958;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+button {background:#eee7dc;color:#39332b;border:1px solid #d6c9b5;box-shadow:0 1px 2px rgba(49,39,26,.05);transition:background .15s,border-color .15s,transform .15s,box-shadow .15s}
+button:active {transform:translateY(1px);box-shadow:none}
+button.primary,.main-tab.active,.pin-enter {background:linear-gradient(145deg,#b99a61,#9c793f);color:#fffaf0;border-color:#a9874d;box-shadow:0 3px 8px rgba(111,82,35,.18)}
+button.danger,.remove,dialog button.danger {background:#fbefeb;color:#a33c32;border-color:#e8c9c1}
+.stat,.panel {background:linear-gradient(145deg,#fffdf9,#f8f3eb);border:1px solid #e3dace;border-radius:16px;box-shadow:0 4px 13px rgba(53,43,31,.075),0 1px 2px rgba(53,43,31,.045)}
+.stat strong {color:#292622}
+.stat span {color:#81796f}
+.main-tabs {background:#e8e0d5;border:1px solid #d9cdbd;box-shadow:inset 0 1px 2px rgba(70,55,34,.04);border-radius:14px}
+.main-tab {color:#4b443b}
+.main-tab.active {background:linear-gradient(145deg,#292622,#3b342c);color:#fffaf1;border:1px solid #b39257;box-shadow:0 2px 7px rgba(44,36,26,.18)}
+.search,.field input,.field select,.bakery-add input {background:#fffdf9;border:1px solid #d8cfc2;color:#292622;box-shadow:inset 0 1px 2px rgba(53,43,31,.025)}
+.search:focus,.field input:focus,.field select:focus {outline:none;border-color:#b18e50;box-shadow:0 0 0 3px rgba(177,142,80,.14)}
+.category-picker,.wine-disclosure {background:#f8f4ed;border-color:#d9cebf;border-radius:12px}
+.category-picker summary,.wine-disclosure summary {color:#5c4930}
+.category-picker summary {border-bottom:0}
+.tab {background:#eee8df;color:#4a433a;border:1px solid #e0d6c8;border-radius:9px}
+.tab.active {background:#302b26;color:#fff8ed;border-color:#b49359}
+.product {background:#fffdf9;border-color:#e3dbcf;border-radius:12px;box-shadow:0 2px 6px rgba(48,39,29,.055)}
+.product.selected {background:#f4ead8;border-color:#b99a61;box-shadow:inset 0 0 0 1px rgba(185,154,97,.16)}
+.product input {accent-color:#a9864b}
+.catalog-quantity,.order-quantity {background:#f7f2e9;border-color:#d9cdbd;color:#57452c}
+.count {background:#eee3cf;color:#765a2c;border:1px solid #dfcfb3}
+.add-note-button {background:#f7f1e7;border:1px dashed #bda578;color:#65502e}
+.add-note-button:active {background:#eee3d1;border-color:#a9874d}
+.add-note-icon {background:#e9ddc9;color:#8a6a37}
+.order-item {border-bottom-color:#e4dbcf}
+.empty {color:#81796f}
+dialog {background:#fbf8f2;border-color:#d8cbb8;color:#292622;box-shadow:0 22px 65px rgba(35,29,23,.32)}
+dialog::backdrop {background:rgba(31,27,23,.58);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+dialog h2 {background:#eee7dc;color:#302b26;border-top-color:#a9874d;border-bottom-color:#dfd3c2}
+dialog button {background:#eee7dc;color:#514536;border-color:#d9cdbd}
+dialog button.primary {background:linear-gradient(145deg,#b99a61,#9c793f);color:#fffaf0;border-color:#a9874d}
+dialog input:not([type="checkbox"]):not([type="file"]),dialog select,dialog textarea {background:#fffdf9;color:#292622;border-color:#d7cbbb}
+dialog input:focus,dialog select:focus,dialog textarea:focus {border-color:#ad8a4c;box-shadow:0 0 0 3px rgba(173,138,76,.15)}
+dialog .empty {background:#f5f0e8;border-color:#ded3c4}
+.dialog-actions {border-top-color:#e4dbcf}
+.manage-row {border-bottom-color:#e4dbcf}
+#toast {background:#302b26;color:#fff8ed;border:1px solid #a9874d;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.history-day-card {background:#faf6ef;border-color:#b99a61;box-shadow:0 3px 9px rgba(53,43,31,.07)}
+.history-day-date {color:#765a2c}
+.history-day-lists {background:#fffdf9;border-color:#ded4c7}
+.history-day-list-row + .history-day-list-row {border-top-color:#e7dfd4}
+.history-day-list-info strong {color:#302b26}
+#pinGate {background:radial-gradient(ellipse at top,#39332c 0%,#211f1d 72%)}
+.pin-card {background:#fbf8f2;box-shadow:0 18px 55px rgba(0,0,0,.32);border:1px solid #d8cbb8}
+.pin-lock {background:#eee4d4;color:#8b6b38;border-color:#d5c19d}
+.pin-card h2 {color:#302b26}
+.pin-card p {color:#81796f}
+.pin-dots span {border-color:#b49a6d}
+.pin-dots span.filled {background:#a9874d;border-color:#a9874d}
+.pin-keypad button {background:#f0e9df;color:#40382f;border:1px solid #e0d5c7}
+.pin-keypad button:active {background:#e6dac7}
+.pin-keypad button.pin-function {background:#f7f3ed}
+.pin-enter {background:linear-gradient(145deg,#b99a61,#9c793f);color:#fffaf0}
+.bakery-window {background:#f7f1e7;border-color:#d9c9ad}
+.bakery-window h3,.bakery-add-card h3 {color:#5c4930}
+.bakery-row {background:#fffdf9;border-color:#e2d9cc;border-radius:10px}
+.bakery-row input,#bakeryAddDialog input[type=number] {background:#f7f1e7;border:1.5px solid #b99a61;color:#51432e;box-shadow:0 1px 3px rgba(65,49,26,.08)}
+.bakery-row input:focus {outline:3px solid rgba(185,154,97,.18);border-color:#9c793f;background:#fffdf9}
+.bakery-totals {background:#f4ead8;border-color:#c5a66b;box-shadow:inset 4px 0 0 #b18e50}
+.bakery-totals-toggle {color:#765a2c}
+.bakery-toggle-symbol {border-color:#c5a66b;background:#eee1c9;color:#765a2c}
+.bakery-total-row {background:#fffaf2;border-bottom-color:#e8dcc6}
+.bakery-total-grand {background:#e9dcc3;color:#5d4728}
+.bakery-total-grand strong {border-color:#b18e50;background:#fff8eb;color:#5d4728}
+.bakery-add-card {background:#f8f3eb;border-color:#e0d6c8}
+.bakery-add-open {background:#fffdf9;border-color:#b99a61;color:#70572f}
+.bakery-dialog-select,.bakery-add-shared select {background:#fffdf9;color:#292622;border-color:#d8cfc2}
+.bakery-pdf-frame {background:#f1ece4;border-color:#d9cebf}
+#printPreviewContent h1 {color:#302b26}
+#printPreviewContent .category-row td {background:#eee5d7}
+@media print {body{background:#fff}}
+
 </style>
 </head>
 
@@ -1820,7 +1903,7 @@ function printBakeryHistory(id) {
     return `<h2>${escapeHTML(config.name)}</h2>${content}`;
   }).join("");
   const dateLabel = new Date(record.date).toLocaleDateString("it-IT");
-  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lista Forno ${dateLabel}</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f3f6f3}.toolbar{display:flex;gap:10px;padding:12px;background:#183c32;border-radius:0 0 14px 14px;margin:-18px -18px 22px}.toolbar button{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;flex:1}.printbtn{background:#dcebdd;color:#183c32}.closebtn{background:#fff;color:#183c32}.sheet{background:#fff;border-radius:12px;padding:22px;max-width:760px;margin:0 auto}h1{font-size:21px;color:#183c32;margin:0 0 6px}h2{font-size:16px;color:#183c32;background:#e6eee8;padding:9px;border-radius:6px;margin:22px 0 8px}p{color:#66756d;margin:0 0 20px}.print-item{display:flex;align-items:baseline;gap:10px;padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}.print-item strong{color:#183c32;background:#edf3ee;border-radius:5px;padding:2px 7px}.remain-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.remain-note{padding:10px;background:#e5f0e6;border-radius:7px;font-size:12px}@media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{padding:0}}</style></head><body><div class="toolbar"><button class="printbtn" onclick="window.print()">Stampa</button><button class="closebtn" onclick="window.close()">Chiudi finestra</button></div><main class="sheet"><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${dateLabel}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</main></body></html>`;
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lista Forno ${dateLabel}</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f1ece4}.toolbar{display:flex;gap:10px;padding:12px;background:#292622;border-radius:0 0 14px 14px;margin:-18px -18px 22px}.toolbar button{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;flex:1}.printbtn{background:#dcebdd;color:#292622}.closebtn{background:#fff;color:#292622}.sheet{background:#fff;border-radius:12px;padding:22px;max-width:760px;margin:0 auto}h1{font-size:21px;color:#292622;margin:0 0 6px}h2{font-size:16px;color:#292622;background:#eee7dc;padding:9px;border-radius:6px;margin:22px 0 8px}p{color:#66756d;margin:0 0 20px}.print-item{display:flex;align-items:baseline;gap:10px;padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}.print-item strong{color:#292622;background:#f4ead8;border-radius:5px;padding:2px 7px}.remain-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.remain-note{padding:10px;background:#f4ead8;border-radius:7px;font-size:12px}@media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{padding:0}}</style></head><body><div class="toolbar"><button class="printbtn" onclick="window.print()">Stampa</button><button class="closebtn" onclick="window.close()">Chiudi finestra</button></div><main class="sheet"><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${dateLabel}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</main></body></html>`;
   const win = window.open("", "_blank");
   if (!win) { alert("Consenti l'apertura della finestra per ristampare la lista."); return; }
   win.document.open(); win.document.write(html); win.document.close();
@@ -2475,13 +2558,13 @@ function buildBakeryPreviewHTML() {
     return `<section><h2>${escapeHTML(config.name.toUpperCase())}</h2>${content}</section>`;
   }).join("");
   return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-    *{box-sizing:border-box}body{margin:0;padding:14px;background:#e9eeea;font-family:Arial,sans-serif;color:#26352c}
-    .paper{max-width:595px;min-height:760px;margin:0 auto;padding:34px 30px;background:#fff;box-shadow:0 2px 12px #20352a20}
-    h1{font-size:19px;color:#183c32;margin:0 0 7px}.date{font-size:11px;color:#66756d;margin:0 0 25px}
-    section{margin:0 0 20px;break-inside:avoid}h2{font-size:12px;letter-spacing:.3px;color:#87420d;background:#fbe7cf;padding:9px;margin:0 0 5px}
+    *{box-sizing:border-box}body{margin:0;padding:14px;background:#eee8df;font-family:Arial,sans-serif;color:#292622}
+    .paper{max-width:595px;min-height:760px;margin:0 auto;padding:34px 30px;background:#fff;box-shadow:0 2px 12px #352b1f18}
+    h1{font-size:19px;color:#292622;margin:0 0 7px}.date{font-size:11px;color:#66756d;margin:0 0 25px}
+    section{margin:0 0 20px;break-inside:avoid}h2{font-size:12px;letter-spacing:.3px;color:#87420d;background:#eee5d7;padding:9px;margin:0 0 5px}
     .remain-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;align-items:start}
-    .item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:9px 7px;border-bottom:1px solid #dfe7e1;font-size:13px;line-height:1.45}.item span{min-width:0}.item strong{flex:0 0 auto;color:#183c32;font-size:13px;background:#edf3ee;border-radius:5px;padding:2px 6px}
-    .remain-note{margin:8px 0 0;padding:11px 12px;border:1px solid #a9c5ad;border-left:4px solid #527d5c;border-radius:7px;background:#e5f0e6;color:#294c32;font-size:11px;line-height:1.5}
+    .item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:9px 7px;border-bottom:1px solid #dfe7e1;font-size:13px;line-height:1.45}.item span{min-width:0}.item strong{flex:0 0 auto;color:#292622;font-size:13px;background:#f4ead8;border-radius:5px;padding:2px 6px}
+    .remain-note{margin:8px 0 0;padding:11px 12px;border:1px solid #c5a66b;border-left:4px solid #a9874d;border-radius:7px;background:#f4ead8;color:#5d4728;font-size:11px;line-height:1.5}
     .empty{font-size:13px;color:#66756d;margin-top:22px}
     @media(max-width:480px){.paper{padding:24px 18px}.remain-layout{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:8px}.item{font-size:11px;padding:7px 4px}.item strong{font-size:11px}.remain-note{font-size:10px;padding:8px}}
   </style></head><body><main class="paper"><h1>PRODUZIONE CORNETTI E FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;
@@ -2557,14 +2640,14 @@ function printBakeryList() {
   }).join("");
   const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Produzione cornetti e forno</title>
   <style>
-  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f3f6f3}
-  .toolbar{position:sticky;top:0;display:flex;gap:10px;padding:12px;background:#183c32;border-radius:0 0 14px 14px;margin:-18px -18px 22px;z-index:2}
+  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f1ece4}
+  .toolbar{position:sticky;top:0;display:flex;gap:10px;padding:12px;background:#292622;border-radius:0 0 14px 14px;margin:-18px -18px 22px;z-index:2}
   .toolbar button{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;flex:1}
-  .printbtn{background:#dcebdd;color:#183c32}.closebtn{background:#fff;color:#183c32}
+  .printbtn{background:#dcebdd;color:#292622}.closebtn{background:#fff;color:#292622}
   .sheet{background:#fff;border-radius:12px;padding:22px;max-width:760px;margin:0 auto}
-  h1{font-size:21px;color:#183c32;margin:0 0 6px}h2{font-size:16px;color:#183c32;background:#e6eee8;padding:9px;border-radius:6px;margin:22px 0 8px}
+  h1{font-size:21px;color:#292622;margin:0 0 6px}h2{font-size:16px;color:#292622;background:#eee7dc;padding:9px;border-radius:6px;margin:22px 0 8px}
   p{color:#66756d;margin:0 0 20px}table{width:100%;border-collapse:collapse}td{padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}
-  .print-item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}.print-item strong{font-weight:bold;color:#183c32;background:#edf3ee;border-radius:5px;padding:2px 7px}
+  .print-item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}.print-item strong{font-weight:bold;color:#292622;background:#f4ead8;border-radius:5px;padding:2px 7px}
   @media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{padding:0;border-radius:0}}
   </style></head>
   <body><div class="toolbar"><button class="printbtn" onclick="window.print()">Stampa</button><button class="closebtn" onclick="window.close()">Chiudi finestra</button></div>

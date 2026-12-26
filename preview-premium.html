@@ -1,0 +1,2762 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#183c32">
+<meta name="description" content="Gestione ordini del ristorante">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Ordini">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ordini Ristorante</title>
+
+<style>
+:root {
+  --green:#183c32;
+  --green2:#245849;
+  --bg:#f4f6f4;
+  --white:#fff;
+  --line:#e1e8e3;
+  --muted:#718078;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:#243129;
+  font-family:Arial, sans-serif;
+  font-size:14px;
+}
+button,input,select {font:inherit}
+button {cursor:pointer}
+header {
+  background:var(--green);
+  color:white;
+  padding:20px;
+}
+.header-inner {
+  max-width:1100px;
+  margin:auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+h1 {margin:0;font-size:23px}
+.subtitle {font-size:11px;color:#d4e4dc;margin-top:5px}
+.header-actions {display:flex;gap:7px;flex-wrap:wrap}
+main {max-width:1100px;margin:22px auto;padding:0 15px}
+button {
+  border:0;border-radius:9px;padding:10px 13px;
+  background:#e9f1ec;color:var(--green);font-weight:bold;
+}
+button.primary {background:var(--green);color:white}
+button.danger {background:#fff0ed;color:#a33c32}
+.stats {
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:12px;margin-bottom:16px;
+}
+.stat,.panel {
+  background:white;border:1px solid var(--line);
+  border-radius:13px;padding:15px;
+}
+.stat strong {display:block;font-size:23px;color:var(--green)}
+.stat span {font-size:11px;color:var(--muted)}
+.main-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:5px;background:#e8eee9;border:1px solid var(--line);border-radius:12px}
+.main-tab {min-height:44px;background:transparent;color:#53645a;border-radius:9px;font-size:13px}
+.main-tab.active {background:var(--green);color:#fff;box-shadow:0 2px 6px #183c3220}
+.tab-page {display:none}
+.tab-page.active {display:block}
+.tab-page > .panel {width:100%}
+.tab-page .order {position:static;max-width:none}
+h2 {font-size:17px;margin:0 0 12px}
+.search {
+  width:100%;padding:11px;border:1px solid var(--line);
+  border-radius:9px;margin-bottom:12px;
+}
+.category-picker {
+  margin:0 0 12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#f8faf8;
+  overflow:hidden;
+}
+.category-picker summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-height:42px;
+  padding:9px 12px;
+  color:var(--green);
+  font-weight:bold;
+  font-size:13px;
+  cursor:pointer;
+  list-style:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.category-picker summary::-webkit-details-marker {display:none}
+.category-chevron {font-size:17px;transition:transform .15s ease}
+.category-picker[open] .category-chevron {transform:rotate(180deg)}
+.tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 9px 10px;max-height:48vh;overflow-y:auto;overflow-x:hidden}
+.category-picker:not([open]) .tabs {display:none}
+.tab {
+  white-space:normal;overflow-wrap:anywhere;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;background:#f0f3f0;
+  font-size:11px;padding:7px 5px;
+}
+.tab.active {background:var(--green);color:white}
+.products {
+  display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
+}
+.wine-disclosure {
+  margin-top:12px;border:1px solid var(--line);border-radius:11px;
+  background:#f8faf8;overflow:hidden;
+}
+.wine-disclosure summary {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 13px;min-height:46px;color:var(--green);font-weight:bold;
+  cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent;
+}
+.wine-disclosure summary::-webkit-details-marker {display:none}
+.wine-disclosure[open] summary {border-bottom:1px solid var(--line)}
+.wine-disclosure .products {padding:10px;}
+ .product {
+  display:flex;align-items:center;justify-content:flex-start;gap:6px;
+  padding:7px 8px;border:1px solid var(--line);
+  border-radius:9px;background:white;
+}
+.product-info {
+  display:flex;align-items:center;gap:7px;min-width:0;flex:0 1 auto;
+}
+.catalog-quantity {
+  flex:0 0 52px;
+  width:52px;
+  min-height:38px;
+  padding:5px 3px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#f7faf8;
+  color:var(--green);
+  font-weight:bold;
+  text-align:center;
+}
+.catalog-quantity:disabled {
+  opacity:.55;
+  background:#f1f3f1;
+}
+.product.selected {background:#eff6f0;border-color:#91ad9d}
+.product input {accent-color:var(--green);width:18px;height:18px}
+.product span {font-weight:600;font-size:13px}
+.product small {display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.order {position:sticky;top:15px}
+.order-item {
+  border-bottom:1px solid var(--line);
+  padding:10px 0;
+}
+.order-name {font-weight:bold;font-size:13px}
+.order-item-main {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:9px;
+  min-width:0;
+}
+.order-item-main .order-name {flex:0 1 auto;min-width:0}
+.order-quantity {
+  flex:0 0 62px;
+  width:62px;
+  min-height:34px;
+  padding:5px 3px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#f7faf8;
+  color:var(--green);
+  font-size:12px;
+  font-weight:700;
+  text-align:center;
+}
+.order-item-head {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.order-item-head > .order-name {
+  flex:1 1 0;
+  min-width:0;
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+  overflow-wrap:anywhere;
+  line-height:1.3;
+}
+.order-item-actions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+  width:auto;
+  flex:0 0 auto;
+  min-width:0;
+}
+.order-item-actions .order-quantity {
+  flex:0 0 48px;
+  width:48px;
+  min-width:48px;
+  padding:5px 2px;
+}
+.order-item-actions .remove {
+  flex:0 0 auto;
+  width:auto;
+  min-width:0;
+  padding:6px 7px;
+  white-space:nowrap;
+  min-width:0;
+}
+.remove {
+  display:block;
+  width:auto;
+  min-height:34px;
+  box-sizing:border-box;
+  margin:0;
+  background:#fff0ee;color:#a33c32;padding:7px 10px;
+  border:1px solid #e6aaa4;border-radius:8px;
+  font-size:11px;font-weight:600;
+  text-align:center;
+  float:none;
+}
+.order-buttons {display:grid;gap:8px;margin-top:15px}
+.order-buttons button {width:100%}
+.add-note-button {
+  display:flex;align-items:center;gap:11px;width:100%;margin-top:12px;
+  padding:12px 13px;text-align:left;background:#f0f6f1;
+  border:1px dashed #9bb6a3;border-radius:12px;color:var(--green);
+  transition:background .15s ease,border-color .15s ease;
+}
+.add-note-button:active {background:#e5efe7;border-color:#6f947b}
+.add-note-icon {display:flex;align-items:center;justify-content:center;
+  flex:0 0 34px;width:34px;height:34px;border-radius:10px;
+  background:#dceade;color:var(--green);font-size:23px;line-height:1}
+.add-note-button strong {display:block;font-size:13px}
+.add-note-button small {display:block;margin-top:3px;color:#718078;font-size:10px;font-weight:normal;line-height:1.35}
+.note-hint {margin:-5px 0 14px;color:var(--muted);font-size:12px;line-height:1.45}
+#manualNoteInput {width:100%;min-height:112px;padding:12px;resize:vertical;font:inherit;line-height:1.45}
+
+.empty {
+  color:var(--muted);text-align:center;
+  padding:25px 8px;font-size:12px;
+}
+.count {
+  background:#e8f1ec;color:var(--green);
+  border-radius:20px;padding:5px 9px;font-size:11px;
+}
+.panel-heading {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:8px;
+}
+small.muted {color:var(--muted)}
+dialog {
+  border:1px solid #d5e1d9;
+  border-radius:18px;
+  width:min(540px,94%);
+  max-width:94vw;
+  max-height:88vh;
+  overflow:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:22px;
+  color:#243129;
+  background:#ffffff;
+  box-shadow:0 20px 60px #10271f40;
+  animation:dialogIn .16s ease-out;
+}
+dialog::backdrop {
+  background:rgba(12,31,24,.62);
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
+}
+dialog h2 {
+  color:var(--green);
+  font-size:18px;
+  margin:-22px -22px 18px;
+  padding:18px 22px 15px;
+  background:#edf4ef;
+  border-bottom:1px solid #dce8df;
+  border-top:5px solid var(--green);
+  border-radius:17px 17px 0 0;
+}
+dialog p {line-height:1.5}
+dialog button {
+  min-height:38px;
+  border:1px solid #dce7df;
+  background:#edf4ef;
+  color:var(--green);
+}
+dialog button.primary {
+  background:var(--green);
+  color:#fff;
+  border-color:var(--green);
+}
+dialog button.danger {
+  background:#fff0ed;
+  color:#a33c32;
+  border-color:#f0d2cc;
+}
+dialog input:not([type="checkbox"]):not([type="file"]),
+dialog select,
+dialog textarea {
+  color:#243129;
+  background:#fbfdfb;
+  border:1px solid #cfdcd3;
+  border-radius:9px;
+  outline:none;
+}
+dialog input:focus,dialog select:focus,dialog textarea:focus {
+  border-color:var(--green2);
+  box-shadow:0 0 0 3px #24584920;
+}
+dialog .manage-row {border-bottom-color:#e4ebe6}
+dialog .empty {
+  background:#f6f9f6;
+  border:1px dashed #d4e0d7;
+  border-radius:10px;
+}
+.dialog-actions {
+  padding-top:12px;
+  border-top:1px solid #e4ebe6;
+}
+@keyframes dialogIn {
+  from {opacity:0;transform:translateY(7px) scale(.99)}
+  to {opacity:1;transform:translateY(0) scale(1)}
+}
+#printPreviewContent h1 {font-size:20px;color:var(--green);margin:0 0 8px}
+#printPreviewContent table {width:100%;border-collapse:collapse;margin:12px 0}
+#printPreviewContent th,#printPreviewContent td {
+  border:1px solid var(--line);padding:9px;text-align:left;font-size:13px;
+}
+#printPreviewContent .category-row td {background:#edf1ee;font-weight:bold}
+#printPreviewContent .print-notes {margin-top:20px}
+.field {margin-bottom:12px}
+.field label {display:block;font-size:12px;margin-bottom:5px}
+.field input,.field select {
+  width:100%;padding:10px;border:1px solid var(--line);
+  border-radius:8px;
+}
+.dialog-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+.manage-row {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:8px;border-bottom:1px solid var(--line);
+  padding:10px 0;font-size:12px;
+}
+.manage-row button {padding:7px;font-size:11px}
+#toast {
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%);
+  background:var(--green);color:white;
+  padding:12px 18px;border-radius:9px;
+  display:none;z-index:20;
+}
+#printArea {display:none}
+.button {display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  padding:10px 14px;border-radius:8px;border:1px solid var(--line);font-size:13px;color:inherit}
+.button.primary {background:var(--green);color:white;border-color:var(--green)}
+#pdfReadyDialog {max-width:min(92vw,420px)}
+#pdfReadyDialog .dialog-actions {flex-wrap:wrap}
+
+/* Anteprima ordine: contenuto scorrevole e pulsanti sempre raggiungibili. */
+#printPreviewDialog:open {
+  display:flex;
+  flex-direction:column;
+  width:min(540px,94vw);
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:hidden;
+}
+#printPreviewDialog #printPreviewContent {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:4px;
+}
+#printPreviewDialog .dialog-actions {
+  flex:0 0 auto;
+  background:#fff;
+  padding-top:12px;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+#printPreviewDialog .dialog-actions button {flex:0 0 auto;min-width:105px}
+
+@supports not (height: 100dvh) {
+  #printPreviewDialog:open {max-height:calc(90vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+@media(max-width:760px) {
+  #printPreviewDialog:open {width:calc(100vw - 24px);max-width:540px;padding:17px}
+  #printPreviewDialog h2 {margin:-17px -17px 12px;padding:15px 17px 12px;flex:0 0 auto}
+  #printPreviewDialog .dialog-actions {margin-top:10px;gap:7px}
+  #printPreviewDialog .dialog-actions button {min-height:42px}
+  body {width:100%; overflow-x:hidden; -webkit-text-size-adjust:100%;}
+  header {padding: max(16px, env(safe-area-inset-top)) 15px 16px;}
+  main {width:100%; max-width:100%; margin:14px auto; padding:0 12px;}
+  dialog {padding:17px;border-radius:15px;max-height:90vh}
+  dialog h2 {margin:-17px -17px 15px;padding:16px 17px 13px}
+  dialog .dialog-actions {flex-wrap:wrap}
+  dialog .dialog-actions button {flex:1 1 auto}
+  .products {grid-template-columns:1fr}
+  .header-inner {align-items:flex-start;flex-direction:column}
+  .stats {gap:7px}
+  .stat {padding:11px}
+  .stat strong {font-size:19px}
+}
+@media print {
+  @page {size:A4;margin:15mm}
+  body {background:white}
+  header,main,dialog,#toast {display:none!important}
+  #printArea {display:block!important}
+  #printArea h1 {color:#183c32;font-size:23px}
+  #printArea table {width:100%;border-collapse:collapse;margin-top:20px}
+  #printArea th,#printArea td {
+    border:1px solid #bbb;padding:9px;text-align:left;
+  }
+  #printArea th {background:#edf1ee}
+  #printArea .category-row td {background:#edf1ee;font-weight:bold}
+  .print-notes {margin-top:30px}
+}
+
+
+
+
+
+/* Storico: un contenitore ben marcato per ogni giornata, con le liste separate. */
+#historyList {display:flex;flex-direction:column;gap:11px}
+.history-day-card {
+  border:2px solid #9caf9f;
+  border-radius:13px;
+  padding:10px;
+  background:#fbfdfb;
+  box-shadow:0 2px 6px rgba(24,60,50,.07);
+}
+.history-day-date {
+  color:var(--green);
+  font-weight:750;
+  font-size:13px;
+  text-transform:capitalize;
+  padding:1px 3px 8px;
+}
+.history-day-lists {
+  border:1px solid #d5e0d8;
+  border-radius:9px;
+  overflow:hidden;
+  background:#fff;
+}
+.history-day-list-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 7px;
+}
+.history-day-list-row + .history-day-list-row {border-top:1px solid #dce6df}
+.history-day-list-info {display:flex;flex-direction:column;gap:2px;min-width:0}
+.history-day-list-info strong {font-size:12px;color:#243b30}
+.history-day-list-info span {font-size:10px;color:#718078}
+.history-day-list-actions {display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:nowrap}
+.history-day-list-actions button {min-height:31px;padding:5px 7px;font-size:10px;white-space:nowrap}
+@media(max-width:420px) {
+  .history-day-card {padding:8px}
+  .history-day-list-row {gap:5px;padding:7px 5px}
+  .history-day-list-actions {gap:3px}
+  .history-day-list-actions button {padding:5px 5px;font-size:9px;min-height:30px}
+}
+
+#deleteHistoryPasswordDialog input[type="password"] {
+  display:block;
+  width:100%;
+  min-width:100%;
+  max-width:100%;
+  padding:13px 12px;
+  font-size:16px;
+}
+
+#pinGate {
+  position:fixed;inset:0;z-index:99999;display:flex;align-items:center;
+  justify-content:center;padding:22px;background:#183c32;
+  padding-top:max(22px,env(safe-area-inset-top));
+  padding-bottom:max(22px,env(safe-area-inset-bottom));
+}
+#pinGate[hidden] {display:none}
+.pin-card {
+  width:100%;max-width:340px;padding:27px 22px 22px;background:#f7f9f7;
+  border-radius:22px;text-align:center;box-shadow:0 18px 55px #0003;
+}
+.pin-lock {
+  width:48px;height:48px;margin:0 auto 13px;border-radius:50%;
+  display:grid;place-items:center;background:#e2ebe5;color:#183c32;
+  font-size:18px;border:2px solid #c8d8ce;
+}
+.pin-card h2 {margin:0 0 7px;color:#183c32;font-size:18px}
+.pin-card p {margin:0;color:#718078;font-size:13px}
+.pin-dots {display:flex;justify-content:center;gap:15px;margin:22px 0 8px}
+.pin-dots span {width:13px;height:13px;border:1.8px solid #789086;border-radius:50%;background:transparent}
+.pin-dots span.filled {background:#183c32;border-color:#183c32}
+.pin-error {height:19px;color:#a33c32;font-size:12px;margin-bottom:8px}
+.pin-keypad {display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pin-keypad button {
+  min-height:53px;border-radius:12px;background:#e8efea;color:#183c32;
+  font-size:21px;font-weight:600;padding:8px;
+  -webkit-tap-highlight-color:transparent;
+}
+.pin-keypad button:active {background:#d3e1d8}
+.pin-keypad button.pin-function {font-size:12px;background:#f0f2f0}
+.pin-enter {
+  width:100%;min-height:48px;margin-top:13px;border-radius:12px;
+  background:#183c32;color:#fff;font-size:15px;
+}
+.pin-enter:disabled {opacity:.42;cursor:default}
+body.pin-locked {overflow:hidden}
+/* Blocca lo scroll della pagina sottostante quando un dialog è aperto (incluso Safari iOS). */
+body.modal-scroll-locked {
+  position:fixed;
+  left:0; right:0;
+  width:100%;
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+dialog[open] { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+
+.bakery-add {display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:8px;margin:12px 0 16px}
+.bakery-add input {min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.bakery-list {display:grid;gap:8px}
+.bakery-row {display:grid;grid-template-columns:minmax(0,1fr) 72px;align-items:center;gap:6px;padding:6px 8px;border:1px solid #dfe7e1;border-radius:8px;background:#fff}
+.bakery-row-name {font-weight:600;overflow-wrap:anywhere}
+.bakery-row input {width:100%;min-width:0;min-height:38px;padding:5px 4px;text-align:center;border:2px solid #548b61;border-radius:8px;background:#f0f8f0;color:#183c32;font-size:16px;font-weight:700;box-shadow:0 1px 3px rgba(24,60,50,.14);cursor:pointer;appearance:textfield}
+.bakery-row input:focus {outline:3px solid rgba(84,139,97,.24);border-color:#245b37;background:#fff}
+.bakery-row input::-webkit-inner-spin-button,.bakery-row input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+.bakery-row button {padding:9px 10px}.bakery-fixed-mark {width:1px;height:1px}
+.bakery-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.bakery-actions button {flex:1 1 130px}
+@media(max-width:480px) {
+  .bakery-add {grid-template-columns:minmax(0,1fr) 66px}
+  .bakery-add button {grid-column:1/-1}
+  .bakery-row {grid-template-columns:minmax(0,1fr) 66px;padding:5px 7px;gap:6px}
+  .bakery-window {margin-top:8px;padding:8px}
+  .bakery-window h3 {margin-bottom:7px;font-size:14px}
+  .bakery-row-name {font-size:14px}
+  .bakery-row input {min-height:36px;font-size:16px}
+}
+
+.bakery-window {margin-top:10px;padding:10px;border:1px solid #c9dfcc;border-radius:11px;background:#e6f2e7}
+.bakery-window h3 {margin:0 0 10px;color:var(--green);font-size:15px}
+.bakery-totals {background:#fff0dc;border:1px solid #e8ad68;box-shadow:inset 4px 0 0 #e69a3c}
+.bakery-totals-toggle {width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0;border:0;background:transparent;color:#87420d;font-size:15px;font-weight:700;text-align:left;cursor:pointer}
+.bakery-toggle-symbol {display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border:1px solid #e6a45a;border-radius:8px;background:#ffe3bd;color:#87420d;font-size:21px;line-height:1}
+#bakeryTotalsContent {padding-top:12px}
+#bakeryTotalsContent[hidden] {display:none}
+.bakery-total-row {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 8px;border-bottom:1px solid #f1c994;background:#fffaf3;border-radius:7px;margin:4px 0}
+.bakery-total-grand {display:flex;justify-content:space-between;gap:12px;margin-top:8px;padding:9px;background:#f7c98f;border-radius:8px;font-weight:700;color:#713808}
+.bakery-total-grand strong {font-size:18px;min-width:48px;text-align:center;padding:4px 8px;border:2px solid #d98932;border-radius:8px;background:#fff2df}
+.bakery-window .empty {padding:8px 0}
+
+.bakery-pdf-dialog {width:min(720px,96vw);height:min(88vh,900px);flex-direction:column;gap:8px;display:none}
+.bakery-pdf-dialog[open] {display:flex}
+.bakery-pdf-dialog h2 {flex:0 0 auto}
+@media(max-width:600px) {
+  .bakery-pdf-dialog {width:calc(100vw - 20px);height:calc(100dvh - 24px);max-width:none;max-height:none;padding:14px}
+  .bakery-pdf-frame {min-height:0}
+}
+.bakery-pdf-frame {width:100%;flex:1 1 auto;min-height:220px;border:1px solid #d5e1d9;border-radius:10px;background:#eef2ee}
+.bakery-pdf-dialog .dialog-actions {flex:0 0 auto}
+.bakery-add-card {margin:10px 0 4px;padding:9px 10px;border:1px solid #dce5dd;border-radius:10px;background:#f7f9f7}
+.bakery-add-card h3 {margin:0 0 7px;color:var(--green);font-size:14px}
+.bakery-add-open {width:100%;padding:9px 10px;border:1px dashed #8cae94;border-radius:8px;background:#fff;color:#245b37;font-size:14px;font-weight:600;text-align:left}
+.bakery-dialog-select {width:100%;margin:5px 0 12px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#243129}
+#bakeryAddDialog textarea {width:100%;min-height:76px;margin:6px 0 12px;padding:11px;border:1px solid var(--line);border-radius:9px;font:inherit;resize:vertical}
+#bakeryAddDialog input[type=number] {width:100%;margin:5px 0 8px;padding:10px;border:2px solid #548b61;border-radius:9px;background:#f0f8f0;font-size:17px;font-weight:700}
+.bakery-add-shared {grid-template-columns:minmax(0,1.15fr) minmax(0,2fr) 76px auto;margin:16px 0}
+.bakery-add-shared select {min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#243129}
+@media(max-width:480px) {
+  .bakery-add-shared {grid-template-columns:minmax(0,1fr) 76px}
+  .bakery-add-shared select,.bakery-add-shared input:first-of-type {grid-column:1/-1}
+  .bakery-add-shared button {grid-column:1/-1}
+}
+</style>
+
+<style id="premium-preview">
+:root{--green:#292724;--green2:#48423a;--bg:#f1eee8;--white:#fffdf9;--line:#e4ddd1;--muted:#81796e}
+body{background:#f1eee8;color:#292724;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(145deg,#242321,#37332d);color:#f8f3e9;border-bottom:1px solid #aa8950;box-shadow:0 5px 18px rgba(38,32,24,.12)}
+.subtitle{color:#d5c6a5}
+button{background:#eee8dd;color:#39352e;border:1px solid #e1d7c6;box-shadow:0 1px 2px rgba(40,34,25,.04)}
+button.primary,.main-tab.active,.tab.active{background:#292724;color:#fffaf0;border-color:#a88b53;box-shadow:0 2px 7px rgba(40,34,25,.16)}
+button.danger{background:#f8eeea;color:#9a5146;border-color:#ead6cf}
+.stat,.panel{background:#fffdf9;border:1px solid #e4ddd1;box-shadow:0 3px 12px rgba(47,39,28,.055);border-radius:13px}
+.stat strong{color:#9a7941}
+.main-tabs{background:#e8e2d8;border-color:#ddd2c1}
+.main-tab{color:#655e53}
+h2{color:#302d28}
+.search,input,select{border-color:#ddd4c6;background:#fffefa;color:#302d28}
+.category-picker,.wine-disclosure{background:#f8f5ef;border-color:#e2d8c8}
+.category-picker summary,.wine-disclosure summary{color:#8e713f}
+.tab{background:#eee9e0;color:#514b42;border:1px solid #e4dccf}
+.product{background:#fffefa;border-color:#e5ded2;box-shadow:0 1px 3px rgba(43,36,26,.035)}
+.product.selected{background:#f4efe4;border-color:#b69a66}
+.product input{accent-color:#9b7a42}
+.catalog-quantity,.order-quantity{background:#f6f1e8;color:#51432e;border-color:#ded1bb}
+.order-item{border-color:#e9e1d5}
+.add-note-button{background:#f7f2e9;border-color:#d8c7a8}
+.add-note-icon{color:#9b7a42}
+.category-chevron{color:#a1834d}
+.count{background:#eee6d8;color:#826638}
+/* preview only: reveal the app behind its PIN gate */
+#pinGate{display:none!important}
+</style>
+<script>window.addEventListener('load',()=>{document.getElementById('pinGate')?.remove();document.getElementById('search').value='';});</script>
+
+</head>
+
+<body>
+
+<!-- Blocco iniziale con PIN -->
+<div id="pinGate" role="dialog" aria-modal="true" aria-label="Inserisci PIN">
+  <div class="pin-card">
+    <div class="pin-lock">●</div>
+    <h2>ORDINI RISTORANTE</h2>
+    <p>Inserisci il PIN per entrare</p>
+    <div id="pinDots" class="pin-dots" aria-label="PIN inserito">
+      <span></span><span></span><span></span>
+    </div>
+    <div id="pinError" class="pin-error" aria-live="polite"></div>
+    <div class="pin-keypad">
+      <button type="button" data-pin-key="1">1</button>
+      <button type="button" data-pin-key="2">2</button>
+      <button type="button" data-pin-key="3">3</button>
+      <button type="button" data-pin-key="4">4</button>
+      <button type="button" data-pin-key="5">5</button>
+      <button type="button" data-pin-key="6">6</button>
+      <button type="button" data-pin-key="7">7</button>
+      <button type="button" data-pin-key="8">8</button>
+      <button type="button" data-pin-key="9">9</button>
+      <button type="button" class="pin-function" data-pin-action="clear">Cancella</button>
+      <button type="button" data-pin-key="0">0</button>
+      <button type="button" class="pin-function" data-pin-action="back">⌫</button>
+    </div>
+    <button type="button" id="pinEnter" class="pin-enter" disabled>Entra</button>
+  </div>
+</div>
+
+<div class="auth-status">Accesso riservato ai collaboratori</div>
+  </form>
+</div>
+
+
+<header>
+<div class="header-inner">
+  <div>
+    <h1>✓ ORDINI RISTORANTE</h1>
+    <div class="subtitle">GESTIONE ORDINI E APPROVVIGIONAMENTO</div>
+  </div>
+  <div class="header-actions">
+    <button onclick="openHistory()">◷ Storico</button>
+    <button onclick="openManage()">＋ Prodotti</button>
+    <button onclick="downloadBackup()">⇩ Backup</button>
+    <button onclick="document.getElementById('backupFile').click()">⇧ Importa</button>
+    <input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)">
+  </div>
+</div>
+</header>
+
+<main>
+<div class="stats">
+  <div class="stat"><strong id="totalProducts">165</strong><span>Prodotti catalogo</span></div>
+  <div class="stat"><strong id="selectedProducts">0</strong><span>Prodotti selezionati</span></div>
+  <div class="stat"><strong id="totalCategories">15</strong><span>Categorie</span></div>
+</div>
+
+<div class="main-tabs" role="tablist" aria-label="Sezioni app">
+  <button type="button" class="main-tab active" id="createTabButton" role="tab" aria-selected="true" aria-controls="createTab" onclick="switchAppTab('create')">Crea ordine</button>
+  <button type="button" class="main-tab" id="orderTabButton" role="tab" aria-selected="false" aria-controls="orderTab" onclick="switchAppTab('order')">Il tuo ordine</button>
+  <button type="button" class="main-tab" id="bakeryTabButton" role="tab" aria-selected="false" aria-controls="bakeryTab" onclick="switchAppTab('bakery')">Forno</button>
+</div>
+
+<section class="tab-page active" id="createTab" role="tabpanel" aria-labelledby="createTabButton">
+<section class="panel">
+  <h2>Catalogo prodotti</h2>
+  <input class="search" id="search" placeholder="Cerca un alimento..." oninput="renderProducts()">
+  <details class="category-picker" id="categoryPicker">
+    <summary><span id="categoryPickerLabel">Categorie: Tutte</span><span class="category-chevron">⌄</span></summary>
+    <div class="tabs" id="tabs"></div>
+  </details>
+  <div class="products" id="products"></div>
+  <div id="wineDisclosure"></div>
+  <div class="order-buttons" style="margin-top:16px">
+    <button type="button" class="add-note-button" onclick="addManualNote()"><span class="add-note-icon">＋</span><span><strong>Aggiungi nota</strong><small>Inserisci un prodotto o una richiesta fuori catalogo</small></span></button>
+    <button type="button" onclick="resetOrder()">Azzera selezione</button>
+    <button type="button" class="primary" onclick="printOrder()">▤ Riepilogo ordine</button>
+  </div>
+</section>
+</section>
+
+<section class="tab-page" id="orderTab" role="tabpanel" aria-labelledby="orderTabButton">
+<aside class="panel order">
+  <div class="panel-heading">
+    <h2>Il tuo ordine</h2>
+    <span class="count" id="orderCount">0 prodotti</span>
+  </div>
+  <div class="order-body" id="orderBody">
+    <small class="muted" id="today"></small>
+    <div id="orderList" style="margin-top:12px"></div>
+    <button type="button" class="add-note-button" onclick="addManualNote()"><span class="add-note-icon">＋</span><span><strong>Aggiungi nota</strong><small>Inserisci un prodotto o una richiesta fuori catalogo</small></span></button>
+    <div class="order-buttons">
+      <button id="saveOrderButton" class="primary" onclick="saveOrder()">Registra nello storico</button>
+      <button type="button" onclick="printOrder()">▤ Stampa / Condividi</button>
+      <button type="button" onclick="resetOrder()">Azzera selezione</button>
+    </div>
+  </div>
+</aside>
+</section>
+
+<section class="tab-page" id="bakeryTab" role="tabpanel" aria-labelledby="bakeryTabButton">
+  <section class="panel">
+    <h2>Produzione cornetti e forno</h2>
+    <p class="muted" style="margin:0 0 14px">Compila i riquadri per creare la lista del forno</p>
+
+    <div class="bakery-window">
+      <h3>Cornetti rimasti</h3>
+      <div id="bakeryRemainList" class="bakery-list"></div>
+      <div id="bakeryRemainEmpty" class="empty">Nessun cornetto inserito.</div>
+    </div>
+
+    <div class="bakery-window">
+      <h3>Cornetti da fare</h3>
+      <div id="bakeryMakeList" class="bakery-list"></div>
+      <div id="bakeryMakeEmpty" class="empty">Nessun cornetto da preparare.</div>
+    </div>
+
+    <div class="bakery-window bakery-totals">
+      <button type="button" class="bakery-totals-toggle" id="bakeryTotalsToggle" aria-expanded="false" aria-controls="bakeryTotalsContent" onclick="toggleBakeryTotals()">
+        <span>Totale cornetti per tipologia</span><span class="bakery-toggle-symbol" id="bakeryTotalsSymbol">＋</span>
+      </button>
+      <div id="bakeryTotalsContent" hidden>
+        <div id="bakeryCroissantTotals" class="bakery-list"></div>
+        <div class="bakery-total-grand">Totale di tutti i cornetti <strong id="bakeryCroissantGrandTotal">0</strong></div>
+      </div>
+    </div>
+
+    <div class="bakery-window">
+      <h3>Pane da infornare</h3>
+      <div id="bakeryBreadList" class="bakery-list"></div>
+      <div id="bakeryBreadEmpty" class="empty">Nessun pane inserito.</div>
+    </div>
+
+    <div class="bakery-add-card">
+      <h3>Aggiungi prodotto</h3>
+      <button type="button" class="bakery-add-open" onclick="document.getElementById('bakeryAddDialog').showModal()">＋ Scrivi ciò che manca</button>
+    </div>
+
+    <div class="order-buttons">
+      <button type="button" class="primary" id="saveBakeryHistoryButton" onclick="saveBakeryHistory()">Registra nello storico</button>
+      <button type="button" onclick="shareBakeryList()">▤ Stampa / Condividi</button>
+      <button type="button" onclick="clearBakeryList()">Azzera selezione</button>
+    </div>
+  </section>
+</section>
+</main>
+
+<dialog id="bakeryPdfPreviewDialog" class="bakery-pdf-dialog">
+  <h2>Anteprima PDF</h2>
+  <p class="note-hint">Controlla la lista prima di condividerla.</p>
+  <iframe id="bakeryPdfFrame" title="Anteprima PDF della produzione" class="bakery-pdf-frame"></iframe>
+  <div class="dialog-actions">
+    <button type="button" onclick="closeBakeryPdfPreview()">Chiudi</button>
+    <button type="button" onclick="printBakeryList()">Stampa lista</button>
+    <button type="button" class="primary" onclick="shareBakeryPDF()">Condividi PDF</button>
+  </div>
+</dialog>
+
+<dialog id="bakeryAddDialog">
+  <h2>Aggiungi prodotto</h2>
+  <p class="note-hint">Scrivi il prodotto che manca e indica in quale lista inserirlo.</p>
+  <label for="bakeryTargetSection">Aggiungi a</label>
+  <select id="bakeryTargetSection" class="bakery-dialog-select">
+    <option value="remain">Cornetti rimasti</option>
+    <option value="make">Cornetti da fare</option>
+    <option value="bread">Pane da infornare</option>
+  </select>
+  <textarea id="bakerySharedName" maxlength="100" placeholder="Scrivi il prodotto che manca…" rows="3"></textarea>
+  <label for="bakerySharedQty">Quantità</label>
+  <input id="bakerySharedQty" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" value="0" aria-label="Quantità nuovo prodotto">
+  <div class="dialog-actions">
+    <button type="button" onclick="document.getElementById('bakeryAddDialog').close()">Annulla</button>
+    <button type="button" class="primary" onclick="addBakeryItem()">Aggiungi</button>
+  </div>
+</dialog>
+
+<div id="printArea">
+  <h1>ORDINE PRODOTTI SALA - HOTEL BELLEVUE</h1>
+  <p id="printDate"></p>
+  <table>
+    <thead><tr><th>Prodotto e quantità</th></tr></thead>
+    <tbody id="printRows"></tbody>
+  </table>
+</div>
+
+<dialog id="printPreviewDialog">
+  <h2>Riepilogo ordine</h2>
+  <div id="printPreviewContent"></div>
+  <div class="dialog-actions">
+    <button type="button" onclick="closeDialog('printPreviewDialog')">Chiudi</button>
+    <button type="button" class="primary" onclick="exportOrderPDF()">Crea PDF</button>
+  </div>
+</dialog>
+<dialog id="pdfReadyDialog">
+  <h2>PDF pronto</h2>
+  <p id="pdfReadyMessage">Il documento è stato preparato.</p>
+  <div class="dialog-actions">
+    <a id="openPdfLink" class="button primary" href="#" target="_blank" rel="noopener">Apri PDF</a>
+    <button type="button" onclick="shareOrderPDF()">Condividi</button>
+    <button type="button" onclick="closePdfDialog()">Chiudi</button>
+  </div>
+</dialog>
+
+<dialog id="manualNoteDialog">
+  <h2>Aggiungi nota</h2>
+  <p class="note-hint">Scrivi un prodotto fuori catalogo, una richiesta speciale o un’aggiunta da ricordare per questo ordine.</p>
+  <textarea id="manualNoteInput" maxlength="240" placeholder="Es. Pane senza glutine, 2 confezioni…"></textarea>
+  <div class="dialog-actions">
+    <button type="button" onclick="closeDialog('manualNoteDialog')">Annulla</button>
+    <button type="button" class="primary" onclick="confirmManualNote()">Aggiungi all’ordine</button>
+  </div>
+</dialog>
+
+<dialog id="productDialog">
+  <h2 id="formTitle">Aggiungi prodotto</h2>
+  <form id="productForm">
+    <input type="hidden" id="editId">
+    <div class="field">
+      <label>Nome prodotto</label>
+      <input id="newName" required maxlength="80">
+    </div>
+    <div class="field">
+      <label>Categoria</label>
+      <input id="newCategory" list="categoryOptions" required>
+      <datalist id="categoryOptions"></datalist>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" onclick="closeDialog('productDialog')">Annulla</button>
+      <button class="primary" type="submit">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="manageDialog">
+  <h2>Gestione prodotti</h2>
+  <button class="primary" onclick="addProduct()">＋ Aggiungi prodotto</button>
+  <div id="manageList" style="margin-top:12px;max-height:55vh;overflow:auto"></div>
+  <div class="dialog-actions">
+    <button onclick="closeDialog('manageDialog')">Chiudi</button>
+  </div>
+</dialog>
+
+<dialog id="deleteHistoryPasswordDialog">
+  <h2>Conferma eliminazione</h2>
+  <p>Per eliminare questa lista dallo storico, inserisci la password di conferma.</p>
+  <form id="deleteHistoryPasswordForm">
+    <input id="deleteHistoryPasswordInput" type="password" placeholder="Password di conferma" autocomplete="off" required>
+    <div id="deleteHistoryPasswordError" style="color:#a33c32;font-size:12px;min-height:18px;margin-top:7px"></div>
+    <div class="dialog-actions">
+      <button type="button" onclick="closeDialog('deleteHistoryPasswordDialog')">Annulla</button>
+      <button class="primary" type="submit">Conferma eliminazione</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="historyDialog">
+  <h2>Storico ordini</h2>
+  <div id="historyList"></div>
+  <div class="dialog-actions">
+    <button onclick="closeDialog('historyDialog')">Chiudi</button>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+/* Firebase: account tecnico condiviso. La password non viene salvata nel codice. */
+const firebaseConfig = {
+  apiKey: "AIzaSyBvr7QMTxUKzeivUygRA5UViNfocP4CJms",
+  authDomain: "ordini-ristorante-a4117.firebaseapp.com",
+  databaseURL: "https://ordini-ristorante-a4117-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "ordini-ristorante-a4117",
+  storageBucket: "ordini-ristorante-a4117.firebasestorage.app",
+  messagingSenderId: "866179744507",
+  appId: "1:866179744507:web:1cc9b58087c3577cdb665e"
+};
+let sharedDatabase = null, remoteReady = false, applyingRemote = false;
+let remoteWriteTimer = null;
+
+function startFirebase() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    sharedDatabase = firebase.database();
+    connectSharedData();
+  } catch (error) {
+    console.error("Firebase non disponibile:", error);
+    toast("Collegamento al database non riuscito.");
+  }
+}
+
+function connectSharedData() {
+  if (!sharedDatabase || remoteReady) return;
+  const sharedRef = sharedDatabase.ref("ordiniRistorante/sharedState");
+  sharedRef.on("value", snapshot => {
+    const remoteState = snapshot.val();
+    applyingRemote = true;
+    if (remoteState && Array.isArray(remoteState.products)) {
+      state = remoteState;
+      state.selected = state.selected || {};
+      state.history = Array.isArray(state.history) ? state.history : [];
+      state.bakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
+      state.notes = Array.isArray(state.notes) ? state.notes : [];
+      // Migrazione anche dei dati arrivati dal cloud: il vecchio nome categoria
+      // poteva essere reintrodotto dal listener Firebase dopo la migrazione locale.
+      const migrated = normalizeStoredCategories(state);
+      state.products.forEach(product => {
+        if (String(product.name || "").trim().toLocaleLowerCase("it") === "latte in polvere" && product.category !== "Latte e derivati") {
+          product.category = "Latte e derivati";
+          migrated = true;
+        }
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+      render();
+      if (migrated) {
+        sharedRef.set(state).catch(error => {
+          console.error(error);
+          toast("Non riesco ad aggiornare le categorie sincronizzate.");
+        });
+      }
+    } else {
+      sharedRef.set(state).catch(error => {
+        console.error(error);
+        toast("Non riesco a inizializzare i dati condivisi.");
+      });
+    }
+    applyingRemote = false;
+    remoteReady = true;
+  }, error => {
+    console.error(error);
+    toast("Errore di sincronizzazione: controlla le regole Firebase.");
+  });
+}
+
+function queueRemoteSave() {
+  if (!sharedDatabase || !remoteReady || applyingRemote) return;
+  clearTimeout(remoteWriteTimer);
+  remoteWriteTimer = setTimeout(() => {
+    sharedDatabase.ref("ordiniRistorante/sharedState").set(state).catch(error => {
+      console.error(error);
+      toast("Sincronizzazione non riuscita. Verifica la connessione.");
+    });
+  }, 350);
+}
+
+const DEFAULT = [
+["Acqua e bevande",[
+"Acqua naturale","Acqua frizzante",
+"Bottigliette acqua naturale","Bottigliette acqua frizzante",
+"Succo ACE","Succo arancia rossa","Succo ananas"]],
+["Latte e derivati",[
+"Latte","Latte senza lattosio","Latte di soia","Latte in polvere"]],
+["Marmellate",[
+"Marmellata fragola (vaso)","Marmellata albicocca (vaso)",
+"Marmellata fragola","Marmellata albicocca","Marmellata pesca",
+"Marmellata prugna","Marmellata arancia",
+"Marmellata ciliegia","Marmellata frutti di bosco",
+"Marmellata light"]],
+["Cereali, semi e biscotti",[
+"Cereali Cornflakes","Cereali riso al cioccolato",
+"Cereali riso bianco","Muesli frutta","Muesli cioccolato",
+"Frutta esotica (confezione)","Semi di lino",
+"Semi di girasole","Biscotti"]],
+["Yogurt e formaggi",[
+"Yogurt naturale (kg)","Yogurt naturale monoporzione",
+"Yogurt frutta (kg)","Yogurt frutta monoporzione",
+"Yogurt senza lattosio monoporzione","Ricottine",
+"Philadelphia monoporzione","Formaggini monoporzione"]],
+["Tè e infusi",[
+"Tè classico","Tè verde","Tè frutti rossi","Camomilla"]],
+["Creme e prodotti da colazione",[
+"Nutella Ferrero monoporzione","Nocciolata monoporzione",
+"Miele monoporzione","Burrini monoporzione",
+"Fette biscottate classiche","Fette biscottate integrali"]],
+["Pasticceria e prodotti da forno",[
+"Krapfen","Cornetti cioccolato","Cornetti crema",
+"Cornetti marmellata","Cornetti vuoti"]],
+["Pane",[
+"Filone nero","Pane crosta","Pane mix","Baguette","Pan bauletto"]],
+["Prodotti senza glutine",[
+"Cornetti celiaci","Pane celiaco","Torta per celiaci",
+"Merendine per celiaci","Biscotti celiaci"]],
+["Frutta fresca / in barattolo",[
+"Kiwi","Arance","Mandarini","Mele","Ananas","Melone","Macedonia","Pesche sciroppate"]],
+["Surgelati e dessert",[
+"Gelato vaschetta","Torta gelato"]],
+["Vini",[
+"1. Prosecco “Trevisano Dry”",
+"2. Prosecco DOCG “Valdobbiadene Brut”",
+"3. Trento DOC 36 mesi “Blanc de Blancs”",
+"4. Trento DOC “Alperegis”",
+"5. Trento DOC “Brut”"
+]]
+];
+
+const KEY = "ordiniRistorante_v2";
+const uid = () => Math.random().toString(36).slice(2,10);
+
+function initialProducts() {
+  return DEFAULT.flatMap(([category,names]) =>
+    names.map(name => ({id:uid(),name,category}))
+  );
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && Array.isArray(saved.products)) return saved;
+  } catch(e) {}
+  return {products:initialProducts(),selected:{},history:[],bakeryHistory:[]};
+}
+
+function normalizeCategoryName(category) {
+  const value = String(category ?? "").trim();
+  const legacy = value.toLocaleLowerCase("it");
+  return ["frutta fresca", "frutta fresca / un barattolo", "frutta fresca / in barattolo"]
+    .includes(legacy) ? "Frutta fresca / in barattolo" : value;
+}
+
+function normalizeStoredCategories(data) {
+  let changed = false;
+  const fixItems = items => {
+    if (!Array.isArray(items)) return;
+    items.forEach(item => {
+      if (item && typeof item === "object" && typeof item.category === "string") {
+        const normalized = normalizeCategoryName(item.category);
+        if (normalized !== item.category) { item.category = normalized; changed = true; }
+      }
+    });
+  };
+  fixItems(data.products);
+  // Aggiorna anche le copie dei prodotti nello storico senza toccare ordini o quantità.
+  const visit = value => {
+    if (!value || typeof value !== "object") return;
+    if (Array.isArray(value)) { value.forEach(visit); return; }
+    if (typeof value.category === "string") {
+      const normalized = normalizeCategoryName(value.category);
+      if (normalized !== value.category) { value.category = normalized; changed = true; }
+    }
+    Object.values(value).forEach(visit);
+  };
+  visit(data.history);
+  visit(data.bakeryHistory);
+  return changed;
+}
+
+const BACKUP_PRODUCTS = [{"id":"i2bb4zta","name":"Acqua naturale","category":"Acqua e bevande"},{"id":"c3h1qib8","name":"Acqua frizzante","category":"Acqua e bevande"},{"id":"zicdmenj","name":"Bottigliette acqua naturale","category":"Acqua e bevande"},{"id":"lzignc0o","name":"Bottigliette acqua frizzante","category":"Acqua e bevande"},{"id":"eg87ukhs","name":"Succo ACE","category":"Acqua e bevande"},{"id":"6uwk61n0","name":"Succo arancia rossa","category":"Acqua e bevande"},{"id":"u69lbpna","name":"Succo ananas","category":"Acqua e bevande"},{"id":"y36hl9qb","name":"Latte","category":"Latte e derivati"},{"id":"m9gnzb61","name":"Latte senza lattosio","category":"Latte e derivati"},{"id":"qnksjcw0","name":"Latte di soia","category":"Latte e derivati"},{"id":"azrl8d1y","name":"Marmellata fragola (vaso)","category":"Marmellate"},{"id":"1sipmzon","name":"Marmellata albicocca (vaso)","category":"Marmellate"},{"id":"7wn9djcy","name":"Marmellata fragola","category":"Marmellate"},{"id":"aatnuf54","name":"Marmellata albicocca","category":"Marmellate"},{"id":"k2nqiet3","name":"Marmellata pesca","category":"Marmellate"},{"id":"9tyj5nux","name":"Marmellata prugna","category":"Marmellate"},{"id":"kown4ez2","name":"Marmellata arancia","category":"Marmellate"},{"id":"znqa26m9","name":"Marmellata ciliegia","category":"Marmellate"},{"id":"1xpsykpe","name":"Marmellata frutti di bosco","category":"Marmellate"},{"id":"yfohsbur","name":"Marmellata light","category":"Marmellate"},{"id":"nmu53jno","name":"Cereali Cornflakes","category":"Cereali, semi e biscotti"},{"id":"7lth40kg","name":"Cereali riso al cioccolato","category":"Cereali, semi e biscotti"},{"id":"gscczos6","name":"Cereali riso bianco","category":"Cereali, semi e biscotti"},{"id":"y02a62v3","name":"Muesli frutta","category":"Cereali, semi e biscotti"},{"id":"gabaav5x","name":"Muesli cioccolato","category":"Cereali, semi e biscotti"},{"id":"lle29dii","name":"Frutta esotica (confezione)","category":"Cereali, semi e biscotti"},{"id":"kc1q9745","name":"Semi di lino","category":"Cereali, semi e biscotti"},{"id":"l1ufz2n1","name":"Semi di girasole","category":"Cereali, semi e biscotti"},{"id":"0ibs46q7","name":"Biscotti","category":"Cereali, semi e biscotti"},{"id":"f713t92n","name":"Yogurt naturale (kg)","category":"Yogurt e formaggi"},{"id":"17osuss1","name":"Yogurt naturale monoporzione","category":"Yogurt e formaggi"},{"id":"lsabtt1b","name":"Yogurt frutta (kg)","category":"Yogurt e formaggi"},{"id":"lq9f67ee","name":"Yogurt frutta monoporzione","category":"Yogurt e formaggi"},{"id":"6gaibaps","name":"Yogurt senza lattosio monoporzione","category":"Yogurt e formaggi"},{"id":"47jyguzf","name":"Ricottine","category":"Yogurt e formaggi"},{"id":"umydntgd","name":"Philadelphia monoporzione","category":"Yogurt e formaggi"},{"id":"1mfwshoz","name":"Formaggini monoporzione","category":"Yogurt e formaggi"},{"id":"ycou9k64","name":"Tè classico","category":"Tè e infusi"},{"id":"qks7bx0m","name":"Tè verde","category":"Tè e infusi"},{"id":"z6xotozz","name":"Tè frutti rossi","category":"Tè e infusi"},{"id":"d69m9hdv","name":"Camomilla","category":"Tè e infusi"},{"id":"to820562","name":"Nutella Ferrero monoporzione","category":"Creme e prodotti da colazione"},{"id":"ine8y5gf","name":"Nocciolata monoporzione","category":"Creme e prodotti da colazione"},{"id":"y0fkome8","name":"Miele monoporzione","category":"Creme e prodotti da colazione"},{"id":"oeacesus","name":"Burrini monoporzione","category":"Creme e prodotti da colazione"},{"id":"9br7oteu","name":"Fette biscottate classiche","category":"Creme e prodotti da colazione"},{"id":"l8rdxzt8","name":"Fette biscottate integrali","category":"Creme e prodotti da colazione"},{"id":"vabdu6gf","name":"Krapfen","category":"Pasticceria e prodotti da forno"},{"id":"oap1tlch","name":"Cornetti cioccolato","category":"Pasticceria e prodotti da forno"},{"id":"nkmbf1fr","name":"Cornetti crema","category":"Pasticceria e prodotti da forno"},{"id":"rkbjvpcr","name":"Cornetti marmellata","category":"Pasticceria e prodotti da forno"},{"id":"xz8asgfa","name":"Cornetti vuoti","category":"Pasticceria e prodotti da forno"},{"id":"jiq16jsb","name":"Filone nero","category":"Pane"},{"id":"s5svxjet","name":"Pane crosta","category":"Pane"},{"id":"bvhnexno","name":"Pane mix","category":"Pane"},{"id":"xu395abj","name":"Baguette","category":"Pane"},{"id":"azqbe4vj","name":"Pan bauletto","category":"Pane"},{"id":"r6gl7pfr","name":"Cornetti celiaci","category":"Prodotti senza glutine"},{"id":"8wc787xb","name":"Pane celiaco","category":"Prodotti senza glutine"},{"id":"5iru6zht","name":"Torta per celiaci","category":"Prodotti senza glutine"},{"id":"rdbvuj1n","name":"Merendine per celiaci","category":"Prodotti senza glutine"},{"id":"k0076c8o","name":"Biscotti celiaci","category":"Prodotti senza glutine"},{"id":"431afiyv","name":"Kiwi","category":"Frutta fresca / in barattolo"},{"id":"wlbnsxg5","name":"Arance","category":"Frutta fresca / in barattolo"},{"id":"c409bsvb","name":"Mandarini","category":"Frutta fresca / in barattolo"},{"id":"2ykemaw4","name":"Mele","category":"Frutta fresca / in barattolo"},{"id":"tmw8485e","name":"Ananas","category":"Frutta fresca / in barattolo"},{"id":"0ads4u0o","name":"Melone","category":"Frutta fresca / in barattolo"},{"id":"5mmjay3h","name":"Gelato vaschetta","category":"Surgelati e dessert"},{"id":"xndvfpe9","name":"Torta gelato","category":"Surgelati e dessert"},{"id":"fete8m5j","name":"1. Prosecco “Trevisano Dry”","category":"Vini","subtitle":"De Faveri, Veneto"},{"id":"bj0hh8lb","name":"2. Prosecco DOCG “Valdobbiadene Brut”","category":"Vini","subtitle":"De Faveri, Veneto"},{"id":"n1huf15s","name":"3. Trento DOC 36 mesi “Blanc de Blancs”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"j4n54xx7","name":"4. Trento DOC “Alperegis”","category":"Vini","subtitle":"Rotari, Trentino"},{"id":"7uzqfmpg","name":"5. Trento DOC “Brut”","category":"Vini","subtitle":"Revi, Trentino"},{"id":"gowydpg7","name":"6. Trento DOC “Dosaggio Zero”","category":"Vini","subtitle":"Revi, Trentino"},{"id":"ambrx9uv","name":"7. Trento DOC “Pinot Nero Rosé”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"m4b64y1r","name":"8. Trento DOC Blanc de Blancs “Maximum Brut”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"rr0933t6","name":"9. Trento DOC Perlè “60 Mesi”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"ynwehnwn","name":"10. Trento DOC Magnum 1,5 L “Maximum Brut”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"6ezzwtlw","name":"11. Champagne “Réserve Impériale”","category":"Vini","subtitle":"Maison Moët & Chandon, Francia"},{"id":"82vayehn","name":"12. Champagne Dom Pérignon “Vintage Brut”","category":"Vini","subtitle":"Maison Moët & Chandon, Francia"},{"id":"q9zi34eb","name":"13. Müller Thurgau frizzante","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"kwmwjhdb","name":"14. Müller Thurgau","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"6b041i4o","name":"15. Chardonnay “Caliz”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"k6i0uxq4","name":"16. Chardonnay","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"ie59maqh","name":"17. Chardonnay Riserva","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"is5xua4l","name":"18. Pinot Bianco","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"ptcjtoay","name":"19. Pinot Bianco","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"a0wufre9","name":"20. Pinot Grigio “Contessa Manci”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"5togq416","name":"21. Pinot Grigio","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"a5xajbsc","name":"22. Pinot Grigio Ramato","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"zjrgrmd6","name":"23. Sauvignon Blanc “Argent”","category":"Vini","subtitle":"Cantina di Trento, Trentino"},{"id":"h8hha2lt","name":"24. Sauvignon Blanc “Kofl”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"zr52xhdz","name":"25. Gewürztraminer","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"09r0fw4a","name":"26. Gewürztraminer","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"mh1marnp","name":"27. Gewürztraminer “Arenis”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"fpju6fu5","name":"28. Gewürztraminer","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"h5y6goi5","name":"29. Teroldego Rotaliano “Braide”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"jpiev8tp","name":"30. Teroldego Rotaliano","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"12yohbg7","name":"31. Teroldego Rotaliano","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"rttxxgr1","name":"32. Teroldego Rotaliano Riserva","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"4r0jxxr9","name":"33. Teroldego Rotaliano Riserva “Sangue di Drago”","category":"Vini","subtitle":"Marco Donati, Trentino"},{"id":"zazl5seb","name":"34. Marzemino “Mozart”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"xkc37qfk","name":"35. Marzemino","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"cibslpon","name":"36. Rebo","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"oynh265s","name":"37. Lagrein Dunkel","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"064zuns1","name":"38. Lagrein Dunkel","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"xlx9e3lv","name":"39. Lagrein Dunkel","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"nhrmzbyq","name":"40. Lagrein Dunkel Riserva","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"nvtilsjg","name":"41. Cabernet Sauvignon","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"c1nybtpc","name":"42. Cabernet Sauvignon","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"kuwz6bhf","name":"43. Merlot","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"dy7oihgm","name":"44. Merlot","category":"Vini","subtitle":"Simoncelli, Trentino"},{"id":"vqzzk5i1","name":"45. Merlot","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"fus6yra5","name":"46. Cabernet & Merlot “Curtis”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"kxvz27s2","name":"47. Cabernet & Merlot “Summo Laco”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"rr0jti4n","name":"48. Cabernet & Merlot “Mori Vecio”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"u4hu21pp","name":"49. Pinot Nero","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"z2gk8zlp","name":"50. Pinot Nero","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"88ezf95z","name":"51. Pinot Nero","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"4h5paons","name":"52. Pinot Nero “San Lorenz”","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"6dmqsqfg","name":"53. Pinot Nero Riserva “Glen”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"178a3s0c","name":"54. Teroldego Rosato “Rosé”","category":"Vini","subtitle":"Marco Donati, Trentino"},{"id":"1s8tcmdw","name":"55. Chianti Superiore DOCG “Poggio Spino”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"ft62cilt","name":"56. Chianti Riserva DOCG “Le Cerrine”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"6fv2h3sl","name":"57. Supertuscan Merlot/Cabernet “Le Favorite”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"lzg8gz4c","name":"58. Rosso di Montalcino","category":"Vini","subtitle":"Castello Banfi, Toscana"},{"id":"74b91ir2","name":"59. Brunello di Montalcino","category":"Vini","subtitle":"Castello Banfi, Toscana"},{"id":"kop3wvtx","name":"60. Valpolicella Ripasso","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"ckdejd7v","name":"61. Valpolicella Classico “Montegrandella”","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"m6egixlk","name":"62. Amarone della Valpolicella","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"smfqk2qa","name":"63. Barolo DOCG","category":"Vini","subtitle":"Ca' Bianca, Piemonte"},{"id":"mksor4gd","name":"64. Gocce di Sole 0,375 L IGT","category":"Vini","subtitle":"Azienda Agricola Zanini, Trentino"},{"id":"t1er6jfg","name":"Cioccolata colazioni","category":"Pasticceria e prodotti da forno"},{"id":"e76ygoyd","name":"Caffé solubile","category":"Creme e prodotti da colazione"},{"id":"7yqnn7ir","name":"Caffé colazione","category":"Creme e prodotti da colazione"},{"id":"nx5e9mfl","name":"Olio extravergine","category":"Condimenti"},{"id":"emt8ylxm","name":"Olio piccante","category":"Condimenti"},{"id":"8wz4wzzj","name":"Aceto","category":"Condimenti"},{"id":"b8o5zmvw","name":"Aceto balsamico","category":"Condimenti"},{"id":"qj65efut","name":"Biscotti Natale","category":"Pasticceria e prodotti da forno"},{"id":"k9yzvhzr","name":"Maionese monoporzione","category":"Condimenti"},{"id":"tkh41v7v","name":"Ketchup monoporzione","category":"Condimenti"},{"id":"qj5lu02z","name":"Latte in polvere","category":"Latte e derivati"},{"id":"w785p3nr","name":"Caffè in chicchi","category":"Creme e prodotti da colazione"},{"id":"yf18ul0y","name":"Anguria","category":"Frutta fresca / in barattolo"},{"id":"x1cryasg","name":"Fragole","category":"Frutta fresca / in barattolo"},{"id":"k1nr2777","name":"Gelato per celiaci","category":"Prodotti senza glutine"},{"id":"n8z1wpf3","name":"Vaschette in plastica","category":"Materiale e utensili"},{"id":"fy3tjxjf","name":"Pellicola trasparente","category":"Materiale e utensili"},{"id":"bj8s9egd","name":"Buste sacchetto colazione","category":"Materiale e utensili"},{"id":"pdnckjl2","name":"Bustine alimenti colazione","category":"Materiale e utensili"},{"id":"xtewvwpu","name":"Carta da forno","category":"Materiale e utensili"},{"id":"0xz052dm","name":"Forchette e coltelli plastica","category":"Materiale e utensili"},{"id":"8tccyaf1","name":"Buste alimenti trasparenti","category":"Materiale e utensili"},{"id":"svwe9g6i","name":"Calici vino","category":"Materiale e utensili"},{"id":"0vl7c4nj","name":"Calicini acqua","category":"Materiale e utensili"},{"id":"6dfbbxfh","name":"Bicchieri acqua colazione","category":"Materiale e utensili"},{"id":"36t0silw","name":"Bicchieri di plastica","category":"Materiale e utensili"},{"id":"1gdyre8i","name":"Tovaglioli colazione","category":"Materiale e utensili"},{"id":"4hg3zblr","name":"Tovaglioli cena","category":"Materiale e utensili"},{"id":"5u226msl","name":"Tovaglioli personale","category":"Materiale e utensili"},{"id":"3xcabg3v","name":"Tovaglioli zuppa","category":"Materiale e utensili"},{"id":"4jfqh42t","name":"Cavatappi","category":"Materiale e utensili"},{"id":"39d4ihdc","name":"Macedonia","category":"Frutta fresca / in barattolo"},{"id":"4dnthzfl","name":"Pesche sciroppate","category":"Frutta fresca / in barattolo"},{"id":"ucfm5abs","name":"Uva","category":"Frutta fresca / in barattolo"},{"id":"f18w51os","name":"Vino rosso - Convenzione","category":"Vini"},{"id":"swuru1mn","name":"Vino bianco - Convenzione","category":"Vini"},{"id":"va17haso","name":"Cornflakes senza glutine","category":"Prodotti senza glutine"},{"id":"o7odx90x","name":"Muslei monoporzione","category":"Prodotti senza glutine"},{"id":"f6qo92j9","name":"Topping cioccolato","category":"Creme e prodotti da colazione"},{"id":"yut9u7yb","name":"Topping fragola","category":"Creme e prodotti da colazione"},{"id":"cgamnlvj","name":"Topping caramello","category":"Creme e prodotti da colazione"}];
+
+let state = loadState();
+// Migrazione catalogo: rinomina la vecchia categoria senza perdere prodotti o selezioni.
+state.products.forEach(product => {
+  if (["Frutta fresca", "Frutta fresca / un barattolo"].includes(product.category)) product.category = "Frutta fresca / in barattolo";
+  if (String(product.name || "").trim().toLocaleLowerCase("it") === "latte in polvere") product.category = "Latte e derivati";
+});
+// Aggiunge i due prodotti richiesti solo se non sono già presenti.
+["Macedonia", "Pesche sciroppate"].forEach(name => {
+  if (!state.products.some(product => product.name.toLowerCase() === name.toLowerCase() && product.category === "Frutta fresca / in barattolo")) {
+    state.products.push({id:uid(), name, category:"Frutta fresca / in barattolo"});
+  }
+});
+state.bakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
+state.notes = Array.isArray(state.notes) ? state.notes : [];
+const WINE_SUBTITLES = {
+  "1. Prosecco “Trevisano Dry”":"De Faveri, Veneto",
+  "2. Prosecco DOCG “Valdobbiadene Brut”":"De Faveri, Veneto",
+  "3. Trento DOC 36 mesi “Blanc de Blancs”":"Madonna delle Vittorie, Trentino",
+  "4. Trento DOC “Alperegis”":"Rotari, Trentino",
+  "5. Trento DOC “Brut”":"Revi, Trentino",
+  "6. Trento DOC “Dosaggio Zero”":"Revi, Trentino",
+  "7. Trento DOC “Pinot Nero Rosé”":"Madonna delle Vittorie, Trentino",
+  "8. Trento DOC Blanc de Blancs “Maximum Brut”":"Ferrari, Trentino",
+  "9. Trento DOC Perlè “60 Mesi”":"Ferrari, Trentino",
+  "10. Trento DOC Magnum 1,5 L “Maximum Brut”":"Ferrari, Trentino",
+  "11. Champagne “Réserve Impériale”":"Maison Moët & Chandon, Francia",
+  "12. Champagne Dom Pérignon “Vintage Brut”":"Maison Moët & Chandon, Francia",
+  "13. Müller Thurgau frizzante":"Concilio, Trentino",
+  "14. Müller Thurgau":"Bellaveder, Trentino",
+  "15. Chardonnay “Caliz”":"Kurtatsch, Alto Adige",
+  "16. Chardonnay":"Bellaveder, Trentino",
+  "17. Chardonnay Riserva":"Castel Firmian, Trentino",
+  "18. Pinot Bianco":"Kurtatsch, Alto Adige",
+  "19. Pinot Bianco":"Fondazione Mach, Trentino",
+  "20. Pinot Grigio “Contessa Manci”":"Cantina Trento, Trentino",
+  "21. Pinot Grigio":"Fondazione Mach, Trentino",
+  "22. Pinot Grigio Ramato":"Monfort, Trentino",
+  "23. Sauvignon Blanc “Argent”":"Cantina di Trento, Trentino",
+  "24. Sauvignon Blanc “Kofl”":"Kurtatsch, Alto Adige",
+  "25. Gewürztraminer":"Concilio, Trentino",
+  "26. Gewürztraminer":"Fondazione Mach, Trentino",
+  "27. Gewürztraminer “Arenis”":"Kurtatsch, Alto Adige",
+  "28. Gewürztraminer":"Bellaveder, Trentino",
+  "29. Teroldego Rotaliano “Braide”":"Cantina Trento, Trentino",
+  "30. Teroldego Rotaliano":"Monfort, Trentino",
+  "31. Teroldego Rotaliano":"Fondazione Mach, Trentino",
+  "32. Teroldego Rotaliano Riserva":"Castel Firmian, Trentino",
+  "33. Teroldego Rotaliano Riserva “Sangue di Drago”":"Marco Donati, Trentino",
+  "34. Marzemino “Mozart”":"Cantina Trento, Trentino",
+  "35. Marzemino":"Fondazione Mach, Trentino",
+  "36. Rebo":"Fondazione Mach, Trentino",
+  "37. Lagrein Dunkel":"Kurtatsch, Alto Adige",
+  "38. Lagrein Dunkel":"Madonna delle Vittorie, Trentino",
+  "39. Lagrein Dunkel":"Bellaveder, Trentino",
+  "40. Lagrein Dunkel Riserva":"Kurtatsch, Alto Adige",
+  "41. Cabernet Sauvignon":"Castel Firmian, Trentino",
+  "42. Cabernet Sauvignon":"Fondazione Mach, Trentino",
+  "43. Merlot":"Concilio, Trentino",
+  "44. Merlot":"Simoncelli, Trentino",
+  "45. Merlot":"Fondazione Mach, Trentino",
+  "46. Cabernet & Merlot “Curtis”":"Kurtatsch, Alto Adige",
+  "47. Cabernet & Merlot “Summo Laco”":"Madonna delle Vittorie, Trentino",
+  "48. Cabernet & Merlot “Mori Vecio”":"Cantina Trento, Trentino",
+  "49. Pinot Nero":"Kurtatsch, Alto Adige",
+  "50. Pinot Nero":"Monfort, Trentino",
+  "51. Pinot Nero":"Fondazione Mach, Trentino",
+  "52. Pinot Nero “San Lorenz”":"Bellaveder, Trentino",
+  "53. Pinot Nero Riserva “Glen”":"Kurtatsch, Alto Adige",
+  "54. Teroldego Rosato “Rosé”":"Marco Donati, Trentino",
+  "55. Chianti Superiore DOCG “Poggio Spino”":"Cantina Gentili, Toscana",
+  "56. Chianti Riserva DOCG “Le Cerrine”":"Cantina Gentili, Toscana",
+  "57. Supertuscan Merlot/Cabernet “Le Favorite”":"Cantina Gentili, Toscana",
+  "58. Rosso di Montalcino":"Castello Banfi, Toscana",
+  "59. Brunello di Montalcino":"Castello Banfi, Toscana",
+  "60. Valpolicella Ripasso":"Santa Sofia, Veneto",
+  "61. Valpolicella Classico “Montegrandella”":"Santa Sofia, Veneto",
+  "62. Amarone della Valpolicella":"Santa Sofia, Veneto",
+  "63. Barolo DOCG":"Ca' Bianca, Piemonte",
+  "64. Gocce di Sole 0,375 L IGT":"Azienda Agricola Zanini, Trentino"
+};
+state.products.forEach(p => {
+  if (WINE_SUBTITLES[p.name]) p.subtitle = WINE_SUBTITLES[p.name];
+  const pluralNames = {
+    "Cornetto crema":"Cornetti crema",
+    "Cornetto marmellata":"Cornetti marmellata",
+    "Cornetto vuoto":"Cornetti vuoti"
+  };
+  if(pluralNames[p.name]) p.name = pluralNames[p.name];
+});
+if(!state.products.some(p=>p.name.toLocaleLowerCase("it")==="marmellata pesca".toLocaleLowerCase("it"))) {
+  state.products.push({id:uid(),name:"Marmellata pesca",category:"Marmellate"});
+}
+Object.entries(WINE_SUBTITLES).forEach(([name,subtitle]) => {
+  if (!state.products.some(p => p.name === name)) {
+    state.products.push({id:uid(),name,category:"Vini",subtitle});
+  }
+});
+
+// Aggiorna automaticamente il catalogo con i prodotti del backup senza cancellare
+// prodotti personalizzati, selezioni o storico già presenti sul dispositivo.
+const knownCatalogItems = new Set(state.products.map(p => `${p.name}\u0000${p.category}`));
+BACKUP_PRODUCTS.forEach(p => {
+  const category = normalizeCategoryName(p.category);
+  const key = `${p.name}\u0000${category}`;
+  if (!knownCatalogItems.has(key)) {
+    state.products.push({id:p.id || uid(), name:p.name, category, ...(p.subtitle ? {subtitle:p.subtitle} : {})});
+    knownCatalogItems.add(key);
+  } else {
+    const existing = state.products.find(x => x.name === p.name && x.category === category);
+    if (existing && p.subtitle && !existing.subtitle) existing.subtitle = p.subtitle;
+  }
+});
+// Normalizzazione finale dopo l'unione del catalogo incorporato: evita che il backup
+// reintroduca la vecchia categoria e lascia tutti i prodotti in un'unica categoria.
+state.products.forEach(product => { product.category = normalizeCategoryName(product.category); });
+let activeCategory = "Tutte";
+persist();
+
+function persist() {
+  localStorage.setItem(KEY,JSON.stringify(state));
+  queueRemoteSave();
+}
+
+function escapeHTML(s) {
+  return String(s ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function categories() {
+  // Difesa aggiuntiva: la lista visibile non deve mai mostrare categorie legacy,
+  // anche se arrivano da un backup o da dati sincronizzati non ancora migrati.
+  const all = [...new Set([
+    ...DEFAULT.map(([category])=>normalizeCategoryName(category)),
+    ...state.products.map(p=>normalizeCategoryName(p.category))
+  ].filter(Boolean))];
+  return all.filter(c=>c!=="Vini").sort((a,b)=>a.localeCompare(b,"it"))
+    .concat(all.includes("Vini") ? ["Vini"] : []);
+}
+
+function chosen() {
+  return state.products.filter(p=>state.selected[p.id]);
+}
+
+function switchAppTab(which) {
+  const tabs = ["create","order","bakery"];
+  tabs.forEach(tab => {
+    const active = tab === which;
+    const page = document.getElementById(tab === "create" ? "createTab" : tab === "order" ? "orderTab" : "bakeryTab");
+    const button = document.getElementById(tab === "create" ? "createTabButton" : tab === "order" ? "orderTabButton" : "bakeryTabButton");
+    page.classList.toggle("active", active);
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  });
+  if (which === "bakery") renderBakeryList();
+}
+
+function render() {
+  document.getElementById("totalProducts").textContent=state.products.length;
+  document.getElementById("selectedProducts").textContent=chosen().length;
+  document.getElementById("totalCategories").textContent=categories().length;
+  document.getElementById("today").textContent=
+    "Data: "+new Date().toLocaleDateString("it-IT");
+  renderTabs();
+  renderProducts();
+  renderOrder();
+}
+
+function renderTabs() {
+  const all=["Tutte",...categories()];
+  document.getElementById("tabs").innerHTML=all.map(c=>
+    `<button class="tab ${activeCategory===c?"active":""}"
+      onclick="setCategory('${escapeHTML(c)}')">${escapeHTML(c)}</button>`
+  ).join("");
+  const label=document.getElementById("categoryPickerLabel");
+  if(label) label.textContent="Categorie: "+activeCategory;
+}
+
+function setCategory(c) {
+  activeCategory=c;
+  renderTabs();
+  renderProducts();
+  document.getElementById("categoryPickerLabel").textContent=
+    "Categorie: "+c;
+  document.getElementById("categoryPicker").open=false;
+}
+
+function renderProducts() {
+  const q=document.getElementById("search").value.toLowerCase();
+  const list=state.products.filter(p=>
+    (activeCategory==="Tutte"||p.category===activeCategory) &&
+    (p.name.toLowerCase().includes(q)||(p.subtitle||"").toLowerCase().includes(q)||p.category.toLowerCase().includes(q))
+  ).sort((a,b)=>{
+    const categoryOrder = categories().indexOf(a.category)-categories().indexOf(b.category);
+    if (categoryOrder !== 0) return categoryOrder;
+    if (a.category === "Vini" && b.category === "Vini") {
+      const numberA = parseInt(a.name.match(/^\d+/)?.[0] || "0", 10);
+      const numberB = parseInt(b.name.match(/^\d+/)?.[0] || "0", 10);
+      return numberA-numberB;
+    }
+    return a.name.localeCompare(b.name,"it");
+  });
+
+  const cardHTML = p => `
+    <div class="product ${state.selected[p.id]?"selected":""}">
+      <label class="product-info">
+        <input type="checkbox" ${state.selected[p.id]?"checked":""}
+          onchange="toggleProduct('${p.id}',this.checked)">
+        <span>${escapeHTML(p.name)}
+          <small>${escapeHTML(p.subtitle || p.category)}</small>
+        </span>
+      </label>
+      <select class="catalog-quantity" aria-label="Quantità per ${escapeHTML(p.name)}"
+        ${state.selected[p.id]?"":"disabled"}
+        onchange="changeCatalogQuantity('${p.id}',this.value)">
+        ${["x1","x2","x3","x4"].map(q=>
+          `<option value="${q}" ${(state.selected[p.id]||"x1")===q?"selected":""}>${q}</option>`
+        ).join("")}
+      </select>
+    </div>`;
+
+  const separateWines = activeCategory === "Tutte";
+  const foods = separateWines ? list.filter(p=>p.category!=="Vini") : list;
+  const wines = separateWines ? list.filter(p=>p.category==="Vini") : [];
+  document.getElementById("products").innerHTML=foods.map(cardHTML).join("") ||
+    (separateWines ? '<div class="empty">Nessun prodotto trovato.</div>' : '<div class="empty">Nessun prodotto trovato.</div>');
+
+  const wineHost=document.getElementById("wineDisclosure");
+  if (separateWines && wines.length) {
+    const wasOpen=wineHost.querySelector("details")?.open || false;
+    wineHost.innerHTML=`<details class="wine-disclosure" ${wasOpen?"open":""}>
+      <summary><span>Vini (${wines.length})</span><span class="category-chevron">⌄</span></summary>
+      <div class="products">${wines.map(cardHTML).join("")}</div>
+    </details>`;
+  } else {
+    wineHost.innerHTML="";
+  }
+}
+
+function toggleProduct(id,checked) {
+  if(checked) state.selected[id]="x1";
+  else delete state.selected[id];
+  persist();
+  render();
+}
+
+function renderOrder() {
+  const list=chosen();
+  const totalLines=list.length+state.notes.length;
+  document.getElementById("orderCount").textContent=
+    totalLines+" voci";
+
+  const productRows=list.map(p=>`
+      <div class="order-item">
+        <div class="order-item-head">
+          <div class="order-name">${escapeHTML(p.name)}${p.subtitle?`<small class="muted" style="display:block">${escapeHTML(p.subtitle)}</small>`:""}</div>
+          <div class="order-item-actions">
+            <select class="order-quantity" aria-label="Quantità per ${escapeHTML(p.name)}"
+              onchange="changeQuantity('${p.id}',this.value)">
+              ${["x1","x2","x3","x4"].map(q=>
+                `<option value="${q}" ${state.selected[p.id]===q?"selected":""}>${q}</option>`
+              ).join("")}
+            </select>
+            <button type="button" class="remove" onclick="removeProduct('${p.id}')">Elimina</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+  const noteRows=state.notes.map((note,index)=>`
+      <div class="order-item manual-note">
+        <div class="order-item-head">
+          <div class="order-name">${escapeHTML(note)}</div>
+          <button type="button" class="remove" onclick="removeManualNote(${index})">Elimina</button>
+        </div>
+        <small class="muted">Aggiunta manuale</small>
+      </div>
+    `).join("");
+
+  document.getElementById("orderList").innerHTML=totalLines ?
+    productRows+noteRows :
+    '<div class="empty">Nessun prodotto selezionato.<br>Spunta un alimento dal catalogo oppure aggiungi una nota.</div>';
+}
+
+function addManualNote() {
+  const dialog=document.getElementById("manualNoteDialog");
+  const input=document.getElementById("manualNoteInput");
+  input.value="";
+  dialog.showModal();
+  setTimeout(()=>input.focus(),50);
+}
+
+function confirmManualNote() {
+  const input=document.getElementById("manualNoteInput");
+  const note=input.value.trim();
+  if(!note) { input.focus(); toast("Scrivi una nota prima di aggiungerla."); return; }
+  state.notes.push(note);
+  persist();
+  renderOrder();
+  closeDialog("manualNoteDialog");
+  toast("Nota aggiunta all’ordine.");
+}
+
+function removeManualNote(index) {
+  if(index<0||index>=state.notes.length)return;
+  state.notes.splice(index,1);
+  persist();
+  renderOrder();
+}
+
+function changeQuantity(id,value) {
+  if(["x1","x2","x3","x4"].includes(value)) {
+    state.selected[id]=value;
+    persist();
+    renderOrder();
+  }
+}
+
+function changeCatalogQuantity(id,value) {
+  if(!["x1","x2","x3","x4"].includes(value))return;
+  state.selected[id]=value;
+  persist();
+  render();
+}
+
+function removeProduct(id) {
+  delete state.selected[id];
+  persist();
+  render();
+}
+
+function resetOrder() {
+  if(!chosen().length&&!state.notes.length)return;
+  if(confirm("Vuoi azzerare tutte le selezioni e le aggiunte manuali?")) {
+    state.selected={};
+    state.notes=[];
+    persist();
+    render();
+    toast("Selezione azzerata");
+  }
+}
+
+function printOrder() {
+  activePdfOrderDate = new Date();
+  const list=chosen();
+  if(!list.length&&!state.notes.length){toast("Seleziona almeno un prodotto o aggiungi una nota.");return;}
+
+  let last="";
+  let rows="";
+  [...list].sort((a,b)=>a.category.localeCompare(b.category,"it")||
+    a.name.localeCompare(b.name,"it")).forEach(p=>{
+      if(last!==p.category) {
+        last=p.category;
+        rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
+      }
+      rows+=`<tr><td>${escapeHTML(p.name)}${p.category==="Vini" && p.subtitle?`<small class="pdf-subtitle">${escapeHTML(p.subtitle)}</small>`:""}</td><td class="qty-cell">${escapeHTML(state.selected[p.id])}</td></tr>`;
+    });
+  if(state.notes.length) {
+    rows+=`<tr class="category-row"><td colspan="2">Aggiunte manuali</td></tr>`;
+    state.notes.forEach(note=>{
+      rows+=`<tr><td>${escapeHTML(note)}</td></tr>`;
+    });
+  }
+
+  document.getElementById("printRows").innerHTML=rows;
+  document.getElementById("printDate").textContent=
+    "Data ordine: "+new Date().toLocaleDateString("it-IT");
+  showPrintPreview();
+}
+
+function showPrintPreview() {
+  const area=document.getElementById("printArea");
+  const preview=document.getElementById("printPreviewContent");
+  if(!area||!preview) {
+    toast("Impossibile preparare l'anteprima.");
+    return;
+  }
+  preview.innerHTML=area.innerHTML;
+  const dialog=document.getElementById("printPreviewDialog");
+  if(!dialog.open) dialog.showModal();
+}
+
+let activePdfOrderDate = null;
+let generatedOrderPDF = null;
+let generatedOrderPDFUrl = null;
+
+function pdfSafeText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E]/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
+
+function getOrderPdfFilename() {
+  const now = activePdfOrderDate || new Date();
+  const day = now.getDate();
+  const month = now.toLocaleDateString("it-IT", { month: "long" });
+  return `${day} ${month} - lista sala.pdf`;
+}
+
+function buildOrderPDF() {
+  const rowsEl = document.querySelector("#printArea #printRows");
+  if (!rowsEl || !rowsEl.children.length) throw new Error("Ordine vuoto.");
+
+  const orderDate = activePdfOrderDate || new Date();
+  const dateLabel = "Data ordine: " + orderDate.toLocaleDateString("it-IT");
+
+  // Mantiene le categorie e, per i vini, stampa numero, titolo e sottotitolo.
+  const entries = [];
+  let currentCategory = "";
+  const wineNames = Object.keys(WINE_SUBTITLES);
+  Array.from(rowsEl.children).forEach(tr => {
+    const cells = tr.querySelectorAll("td");
+    if (!cells.length) return;
+    if (tr.classList.contains("category-row")) {
+      currentCategory = cells[0].textContent.trim();
+      entries.push({type:"category", name:currentCategory});
+      return;
+    }
+    const nameEl = cells[0].querySelector(".pdf-title") || cells[0];
+    const small = cells[0].querySelector(".pdf-subtitle, small");
+    const name = (nameEl === cells[0] ? Array.from(cells[0].childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim() : nameEl.textContent.trim()) || cells[0].textContent.trim();
+    const isWine = currentCategory.toLocaleLowerCase("it") === "vini";
+    const wineIndex = isWine ? wineNames.indexOf(name) : -1;
+    const subtitle = isWine ? ((small && small.textContent.trim()) || WINE_SUBTITLES[name] || "") : "";
+    // I nomi dei primi vini contengono già il numero: non aggiungerlo una seconda volta.
+    // Se il dato contiene prefissi duplicati, conserva una sola numerazione iniziale.
+    let displayName = name.replace(/^(\s*\d+\.\s*)+/, (prefix) => {
+      const match = prefix.match(/\d+/);
+      return match ? `${match[0]}. ` : "";
+    });
+    if (isWine && !/^\s*\d+\.\s*/.test(displayName) && wineIndex >= 0) {
+      displayName = `${wineIndex+1}. ${displayName}`;
+    }
+    const quantity = cells[1] && cells[1].textContent.trim() !== "x1" ? cells[1].textContent.trim() : "";
+    entries.push({type:"item", name:displayName, subtitle, quantity, isWine});
+  });
+  if (!entries.length) throw new Error("Nessun alimento da esportare.");
+
+  // PDF A4: titolo e sottotitolo dei vini con la stessa dimensione tipografica.
+  const pageW = 595, pageH = 842;
+  const margin = 48;
+  const bottom = 54;
+  const pages = [];
+  let page = [];
+  let y = 735;
+  function wrapPdfLine(text, maxChars=78) {
+    const words = String(text || "").split(/\s+/);
+    const lines = []; let line = "";
+    words.forEach(word => {
+      const test = line ? line + " " + word : word;
+      if (test.length > maxChars && line) { lines.push(line); line = word; }
+      else line = test;
+    });
+    if (line) lines.push(line);
+    return lines.length ? lines : [""];
+  }
+  function newPage(first) {
+    if (page.length) pages.push(page);
+    page = []; y = 735;
+    if (first) {
+      page.push({ kind: "title", y: 790, text: "ORDINE PRODOTTI SALA - HOTEL BELLEVUE" });
+      page.push({ kind: "date", y: 766, text: dateLabel });
+      page.push({ kind: "rule", y: 748 });
+      page.push({ kind: "tableHeader", y: 728 });
+      y = 700;
+    } else {
+      page.push({ kind: "continued", y: 790, text: "ORDINE PRODOTTI SALA - HOTEL BELLEVUE" });
+      page.push({ kind: "rule", y: 772 });
+    }
+  }
+  function itemLayout(entry) {
+    if (entry.isWine) {
+      const wineLine = entry.subtitle ? `${entry.name} - ${entry.subtitle}` : entry.name;
+      return { height:25, titleLines:[wineLine], subtitleLines:[], isWine:true };
+    }
+    const titleLines = wrapPdfLine(entry.name, 76);
+    const subtitleLines = entry.subtitle ? wrapPdfLine(entry.subtitle, 76) : [];
+    const lineStep = 16;
+    const subtitleGap = subtitleLines.length ? 9 : 0;
+    const height = Math.max(23, titleLines.length * lineStep + subtitleGap + subtitleLines.length * lineStep + 8);
+    return { height, titleLines, subtitleLines, isWine:false };
+  }
+
+  newPage(true);
+  for (let i=0; i<entries.length; i++) {
+    const entry = entries[i];
+    if (entry.type === "category") {
+      // Evita di lasciare il titolo di una nuova categoria in fondo alla pagina:
+      // riserva spazio per il titolo e per i primi 2-3 prodotti (o tutti se sono meno).
+      let firstItemsHeight = 0;
+      let firstItemsCount = 0;
+      for (let j=i+1; j<entries.length && entries[j].type === "item" && firstItemsCount<3; j++) {
+        firstItemsHeight += itemLayout(entries[j]).height;
+        firstItemsCount++;
+      }
+      const categoryStartHeight = 29 + firstItemsHeight;
+      if (y - categoryStartHeight < bottom) newPage(false);
+      page.push({kind:"category", y, name:entry.name});
+      y -= 29;
+    } else {
+      // Una categoria già avviata può proseguire nella pagina successiva.
+      const layout = itemLayout(entry);
+      if (y - layout.height < bottom) newPage(false);
+      page.push({
+        kind:"item", y,
+        titleLines:layout.titleLines,
+        subtitleLines:layout.subtitleLines,
+        quantity:entry.quantity,
+        isWine:layout.isWine
+      });
+      y -= layout.height;
+    }
+  }
+  if (page.length) pages.push(page);
+
+  const objects = [];
+  const reserve = () => { objects.push(""); return objects.length; };
+  const add = value => { objects.push(value); return objects.length; };
+  const catalogId = reserve();
+  const pagesId = reserve();
+  const fontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const boldFontId = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+  const pageIds = [];
+
+  pages.forEach(pageContent => {
+    let stream = "";
+    pageContent.forEach(row => {
+      if (row.kind === "title") {
+        stream += `0.08 0.23 0.18 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      } else if (row.kind === "date") {
+        stream += `0.35 0.39 0.36 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      } else if (row.kind === "continued") {
+        stream += `0.08 0.23 0.18 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      } else if (row.kind === "rule") {
+        stream += `0.72 0.76 0.73 RG 0.8 w ${margin} ${row.y} m ${pageW-margin} ${row.y} l S\n`;
+      } else if (row.kind === "tableHeader") {
+        stream += `0.89 0.94 0.90 rg ${margin} ${row.y-7} ${pageW-2*margin} 23 re f\n`;
+        stream += `0.78 0.82 0.79 RG 0.7 w ${margin} ${row.y-7} ${pageW-2*margin} 23 re S\n`;
+        stream += `0.12 0.16 0.14 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (Prodotto e quantita) Tj ET\n`;
+      } else if (row.kind === "category") {
+        const catH = 22;
+        stream += `0.84 0.90 0.85 rg ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re f\n`;
+        stream += `0.78 0.84 0.80 RG 0.6 w ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re S\n`;
+        stream += `0.08 0.23 0.18 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\n`;
+      } else if (row.kind === "item") {
+        stream += `0.16 0.19 0.17 rg\n`;
+        const qtyText = row.quantity ? pdfSafeText(row.quantity) : "";
+        const textX = margin + 7;
+        if (row.isWine) {
+          const line = `${row.titleLines[0] || ""}${qtyText ? "  " + qtyText : ""}`;
+          const availableWidth = pageW - margin - 16 - textX;
+          const estimatedWidth = line.length * 5.15;
+          const horizontalScale = Math.min(100, Math.max(62, (availableWidth / Math.max(1, estimatedWidth)) * 100));
+          stream += `BT /F1 10 Tf ${horizontalScale.toFixed(2)} Tz ${textX} ${row.y} Td (${pdfSafeText(line)}) Tj ET\n`;
+        } else {
+          let textY = row.y;
+          row.titleLines.forEach((line, index) => {
+            const lineWithQuantity = index === 0 && qtyText ? `${line}  ${qtyText}` : line;
+            stream += `BT /F1 10 Tf ${textX} ${textY} Td (${pdfSafeText(lineWithQuantity)}) Tj ET\n`;
+            textY -= 16;
+          });
+          if (row.subtitleLines.length) {
+            textY -= 9;
+            row.subtitleLines.forEach(line => {
+              stream += `BT /F1 10 Tf ${textX} ${textY} Td (${pdfSafeText(line)}) Tj ET\n`;
+              textY -= 16;
+            });
+          }
+        }
+        const boxHeight = row.isWine ? 17 : Math.max(23, row.titleLines.length * 16 + (row.subtitleLines.length ? 9 + row.subtitleLines.length * 16 : 0) + 8);
+        stream += `0.78 0.82 0.79 RG 0.6 w ${margin} ${row.y-9} ${pageW-2*margin} ${boxHeight} re S\n`;
+      }
+    });
+    const streamId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    const pageId = add(
+      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+      `/Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldFontId} 0 R >> >> ` +
+      `/Contents ${streamId} 0 R >>`
+    );
+    pageIds.push(pageId);
+  });
+
+  objects[catalogId-1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId-1] = `<< /Type /Pages /Kids [${pageIds.map(id=>`${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  objects.forEach((obj, index) => {
+    offsets.push(pdf.length);
+    pdf += `${index+1} 0 obj\n${obj}\nendobj\n`;
+  });
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach(offset => {
+    pdf += `${String(offset).padStart(10,"0")} 00000 n \n`;
+  });
+  pdf += `trailer\n<< /Size ${objects.length+1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  return new Blob([pdf], { type: "application/pdf" });
+}
+
+function exportOrderPDF() {
+  try {
+    const blob = buildOrderPDF();
+    const pdfFilename = getOrderPdfFilename();
+    generatedOrderPDF = new File([blob], pdfFilename, { type: "application/pdf" });
+    if (generatedOrderPDFUrl) URL.revokeObjectURL(generatedOrderPDFUrl);
+    generatedOrderPDFUrl = URL.createObjectURL(blob);
+    document.getElementById("openPdfLink").href = generatedOrderPDFUrl;
+
+    const preview = document.getElementById("printPreviewDialog");
+    if (preview && preview.open) preview.close();
+    document.getElementById("pdfReadyMessage").textContent =
+      "PDF creato. Tocca Condividi e scegli Salva su File, oppure Apri PDF.";
+    document.getElementById("pdfReadyDialog").showModal();
+  } catch (error) {
+    console.error("Creazione PDF fallita:", error);
+    toast("Errore nella creazione del PDF. Riprova.");
+  }
+}
+
+async function shareOrderPDF() {
+  if (!generatedOrderPDF) {
+    toast("Prima crea il PDF.");
+    return;
+  }
+  try {
+    if (navigator.share && navigator.canShare &&
+        navigator.canShare({ files: [generatedOrderPDF] })) {
+      await navigator.share({
+        files: [generatedOrderPDF],
+        title: getOrderPdfFilename().replace(/\.pdf$/i, "")
+      });
+    } else {
+      document.getElementById("pdfReadyMessage").textContent =
+        "Condivisione file non disponibile qui. Tocca Apri PDF, poi Condividi > Salva su File.";
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      document.getElementById("pdfReadyMessage").textContent =
+        "Condivisione non riuscita. Tocca Apri PDF e usa il menu Condividi di iPhone.";
+    }
+  }
+}
+
+function closePdfDialog() {
+  const dialog = document.getElementById("pdfReadyDialog");
+  if (dialog && dialog.open) dialog.close();
+}
+
+let editingHistoryId = null;
+
+function saveOrder() {
+  const list=chosen();
+  if(!list.length&&!state.notes.length){toast("Nessun prodotto o aggiunta da salvare.");return;}
+  const items=list.map(p=>({
+    name:p.name,
+    category:p.category,
+    quantity:state.selected[p.id]
+  }));
+  state.notes.forEach(note=>items.push({
+    name:note,
+    category:"Aggiunte manuali",
+    quantity:""
+  }));
+  const previousHistory = state.history.slice();
+  if (editingHistoryId) {
+    const index = state.history.findIndex(o => o.id === editingHistoryId);
+    if (index >= 0) state.history[index] = {
+      ...state.history[index],
+      items
+    };
+    else state.history.unshift({id:uid(),date:new Date().toISOString(),items});
+    editingHistoryId = null;
+    const saveButton = document.getElementById("saveOrderButton");
+    if (saveButton) saveButton.textContent = "Registra nello storico";
+  } else {
+    state.history.unshift({id:uid(),date:new Date().toISOString(),items});
+    state.history=state.history.slice(0,100);
+  }
+  try {
+    persist();
+    toast("Ordine salvato nello storico.");
+  } catch(error) {
+    state.history = previousHistory;
+    toast("Salvataggio non riuscito: controlla lo spazio disponibile nel browser.");
+  }
+}
+
+function openHistory() {
+  const el=document.getElementById("historyList");
+  const entries = [
+    ...(state.history || []).map(o => ({type:"order", id:o.id, date:o.date, count:(o.items || []).length, data:o})),
+    ...(state.bakeryHistory || []).map(o => ({type:"bakery", id:o.id, date:o.date, count:Object.values(o.lists || {}).reduce((n,items)=>n+(Array.isArray(items)?items.length:0),0), data:o}))
+  ].sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+  // Raggruppa le registrazioni per giorno locale, mantenendo separate le due liste.
+  const days = new Map();
+  entries.forEach(entry => {
+    const date = new Date(entry.date);
+    const dayKey = Number.isNaN(date.getTime()) ? String(entry.date) :
+      `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+    if (!days.has(dayKey)) days.set(dayKey, {date, entries:[]});
+    days.get(dayKey).entries.push(entry);
+  });
+
+  const renderEntry = entry => `
+    <div class="history-day-list-row">
+      <div class="history-day-list-info">
+        <strong>${entry.type === "order" ? "Lista Ordine" : "Lista Forno"}</strong>
+        <span>${entry.count} voci</span>
+      </div>
+      <div class="history-day-list-actions">
+        <button onclick="${entry.type === "order" ? `printHistory('${entry.id}')` : `printBakeryHistory('${entry.id}')`}">Ristampa</button>
+        <button onclick="${entry.type === "order" ? `editHistory('${entry.id}')` : `editBakeryHistory('${entry.id}')`}">Modifica</button>
+        <button class="danger" onclick="${entry.type === "order" ? `deleteHistory('${entry.id}')` : `deleteBakeryHistory('${entry.id}')`}">Elimina</button>
+      </div>
+    </div>`;
+
+  el.innerHTML = days.size ? [...days.values()].map(day => `
+    <section class="history-day-card">
+      <div class="history-day-date">${day.date.toLocaleDateString("it-IT", {weekday:"long", day:"numeric", month:"long", year:"numeric"})}</div>
+      <div class="history-day-lists">${day.entries.map(renderEntry).join("")}</div>
+    </section>
+  `).join("") : '<div class="empty">Nessuna lista salvata.</div>';
+  document.getElementById("historyDialog").showModal();
+}
+
+let pendingHistoryDeleteId = null;
+let pendingHistoryAction = "delete";
+let pendingHistoryType = "order";
+let pendingBakeryHistoryId = null;
+
+function saveBakeryHistory() {
+  const snapshot = {
+    id: bakeryEditingHistoryId || uid(),
+    date: bakeryEditingHistoryId ? ((state.bakeryHistory || []).find(x => x.id === bakeryEditingHistoryId)?.date || new Date().toISOString()) : new Date().toISOString(),
+    lists: JSON.parse(JSON.stringify(bakeryLists))
+  };
+  state.bakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
+  const index = state.bakeryHistory.findIndex(item => item.id === snapshot.id);
+  if (index >= 0) state.bakeryHistory[index] = snapshot;
+  else state.bakeryHistory.unshift(snapshot);
+  state.bakeryHistory = state.bakeryHistory.slice(0,200);
+  persist();
+  bakeryEditingHistoryId = null;
+  const button = document.getElementById("saveBakeryHistoryButton");
+  if (button) button.textContent = "Registra nello storico";
+  toast(index >= 0 ? "Lista Forno aggiornata nello storico." : "Lista Forno salvata nello storico.");
+}
+function requestBakeryHistoryPassword(id, action) {
+  if (!(state.bakeryHistory || []).some(item => item.id === id)) return;
+  pendingBakeryHistoryId = id;
+  pendingHistoryType = "bakery";
+  pendingHistoryAction = action;
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = action === "edit" ? "Conferma modifica" : "Conferma eliminazione";
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = action === "edit"
+    ? "Per modificare questa lista Forno, inserisci la password di conferma."
+    : "Per eliminare questa lista Forno dallo storico, inserisci la password di conferma.";
+  document.getElementById("deleteHistoryPasswordInput").value = "";
+  document.getElementById("deleteHistoryPasswordError").textContent = "";
+  document.getElementById("historyDialog").close();
+  document.getElementById("deleteHistoryPasswordDialog").showModal();
+  setTimeout(() => document.getElementById("deleteHistoryPasswordInput").focus(), 80);
+}
+function editBakeryHistory(id) { requestBakeryHistoryPassword(id, "edit"); }
+function deleteBakeryHistory(id) { requestBakeryHistoryPassword(id, "delete"); }
+function printBakeryHistory(id) {
+  const record = (state.bakeryHistory || []).find(item => item.id === id);
+  if (!record) return;
+  const lists = record.lists || {};
+  const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
+    const visible = (Array.isArray(lists[key]) ? lists[key] : []).filter(item => (Number(item.qty)||0) > 0);
+    if (!visible.length) return "";
+    const rows = visible.map(item => `<div class="print-item"><span>${escapeHTML(item.name)}</span><strong>x ${Number(item.qty)||0}</strong></div>`).join("");
+    const content = key === "remain" ? `<div class="remain-layout"><div>${rows}</div><p class="remain-note">Ricordati che i cornetti rimasti li trovi nella cella frigo della sala e vanno riscaldati!</p></div>` : rows;
+    return `<h2>${escapeHTML(config.name)}</h2>${content}`;
+  }).join("");
+  const dateLabel = new Date(record.date).toLocaleDateString("it-IT");
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lista Forno ${dateLabel}</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f3f6f3}.toolbar{display:flex;gap:10px;padding:12px;background:#183c32;border-radius:0 0 14px 14px;margin:-18px -18px 22px}.toolbar button{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;flex:1}.printbtn{background:#dcebdd;color:#183c32}.closebtn{background:#fff;color:#183c32}.sheet{background:#fff;border-radius:12px;padding:22px;max-width:760px;margin:0 auto}h1{font-size:21px;color:#183c32;margin:0 0 6px}h2{font-size:16px;color:#183c32;background:#e6eee8;padding:9px;border-radius:6px;margin:22px 0 8px}p{color:#66756d;margin:0 0 20px}.print-item{display:flex;align-items:baseline;gap:10px;padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}.print-item strong{color:#183c32;background:#edf3ee;border-radius:5px;padding:2px 7px}.remain-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.remain-note{padding:10px;background:#e5f0e6;border-radius:7px;font-size:12px}@media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{padding:0}}</style>
+<style id="premium-preview">
+:root{--green:#292724;--green2:#48423a;--bg:#f1eee8;--white:#fffdf9;--line:#e4ddd1;--muted:#81796e}
+body{background:#f1eee8;color:#292724;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(145deg,#242321,#37332d);color:#f8f3e9;border-bottom:1px solid #aa8950;box-shadow:0 5px 18px rgba(38,32,24,.12)}
+.subtitle{color:#d5c6a5}
+button{background:#eee8dd;color:#39352e;border:1px solid #e1d7c6;box-shadow:0 1px 2px rgba(40,34,25,.04)}
+button.primary,.main-tab.active,.tab.active{background:#292724;color:#fffaf0;border-color:#a88b53;box-shadow:0 2px 7px rgba(40,34,25,.16)}
+button.danger{background:#f8eeea;color:#9a5146;border-color:#ead6cf}
+.stat,.panel{background:#fffdf9;border:1px solid #e4ddd1;box-shadow:0 3px 12px rgba(47,39,28,.055);border-radius:13px}
+.stat strong{color:#9a7941}
+.main-tabs{background:#e8e2d8;border-color:#ddd2c1}
+.main-tab{color:#655e53}
+h2{color:#302d28}
+.search,input,select{border-color:#ddd4c6;background:#fffefa;color:#302d28}
+.category-picker,.wine-disclosure{background:#f8f5ef;border-color:#e2d8c8}
+.category-picker summary,.wine-disclosure summary{color:#8e713f}
+.tab{background:#eee9e0;color:#514b42;border:1px solid #e4dccf}
+.product{background:#fffefa;border-color:#e5ded2;box-shadow:0 1px 3px rgba(43,36,26,.035)}
+.product.selected{background:#f4efe4;border-color:#b69a66}
+.product input{accent-color:#9b7a42}
+.catalog-quantity,.order-quantity{background:#f6f1e8;color:#51432e;border-color:#ded1bb}
+.order-item{border-color:#e9e1d5}
+.add-note-button{background:#f7f2e9;border-color:#d8c7a8}
+.add-note-icon{color:#9b7a42}
+.category-chevron{color:#a1834d}
+.count{background:#eee6d8;color:#826638}
+/* preview only: reveal the app behind its PIN gate */
+#pinGate{display:none!important}
+</style>
+<script>window.addEventListener('load',()=>{document.getElementById('pinGate')?.remove();document.getElementById('search').value='';});</script>
+
+</head><body><div class="toolbar"><button class="printbtn" onclick="window.print()">Stampa</button><button class="closebtn" onclick="window.close()">Chiudi finestra</button></div><main class="sheet"><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${dateLabel}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</main></body></html>`;
+  const win = window.open("", "_blank");
+  if (!win) { alert("Consenti l'apertura della finestra per ristampare la lista."); return; }
+  win.document.open(); win.document.write(html); win.document.close();
+  setTimeout(() => { try { win.focus(); win.print(); } catch(e) {} }, 500);
+}
+
+function deleteHistory(id) {
+  const order = state.history.find(o => o.id === id);
+  if (!order) return;
+  pendingHistoryDeleteId = id;
+  pendingHistoryType = "order";
+  pendingHistoryAction = "delete";
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = "Conferma eliminazione";
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = "Per eliminare questa lista dallo storico, inserisci la password di conferma.";
+  document.getElementById("deleteHistoryPasswordInput").value = "";
+  document.getElementById("deleteHistoryPasswordError").textContent = "";
+  document.getElementById("historyDialog").close();
+  document.getElementById("deleteHistoryPasswordDialog").showModal();
+  setTimeout(() => document.getElementById("deleteHistoryPasswordInput").focus(), 80);
+}
+
+document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const password = document.getElementById("deleteHistoryPasswordInput").value;
+  if (password !== "bellevue") {
+    document.getElementById("deleteHistoryPasswordError").textContent = "Password non corretta. Operazione non eseguita.";
+    document.getElementById("deleteHistoryPasswordInput").select();
+    return;
+  }
+  if (pendingHistoryType === "bakery") {
+    const bakeryId = pendingBakeryHistoryId;
+    const record = (state.bakeryHistory || []).find(item => item.id === bakeryId);
+    if (!record) {
+      closeDialog("deleteHistoryPasswordDialog");
+      pendingBakeryHistoryId = null;
+      openHistory();
+      return;
+    }
+    if (pendingHistoryAction === "edit") {
+      bakeryLists = JSON.parse(JSON.stringify(record.lists || {remain:[],make:[],bread:[]}));
+      ["remain","make","bread"].forEach(section => { if (!Array.isArray(bakeryLists[section])) bakeryLists[section] = []; });
+      saveBakeryList();
+      renderBakeryList();
+      renderBakeryTotals();
+      bakeryEditingHistoryId = bakeryId;
+      const saveButton = document.getElementById("saveBakeryHistoryButton");
+      if (saveButton) saveButton.textContent = "Aggiorna nello storico";
+      pendingBakeryHistoryId = null;
+      closeDialog("deleteHistoryPasswordDialog");
+      closeDialog("historyDialog");
+      switchAppTab("bakery");
+      toast("Lista Forno caricata: modifica e salva nello storico.");
+      return;
+    }
+    state.bakeryHistory = state.bakeryHistory.filter(item => item.id !== bakeryId);
+    persist();
+    pendingBakeryHistoryId = null;
+    closeDialog("deleteHistoryPasswordDialog");
+    openHistory();
+    toast("Lista Forno eliminata dallo storico.");
+    return;
+  }
+  const id = pendingHistoryDeleteId;
+  if (pendingHistoryAction === "edit") {
+    pendingHistoryDeleteId = null;
+    pendingHistoryAction = "delete";
+    closeDialog("deleteHistoryPasswordDialog");
+    proceedEditHistory(id);
+    return;
+  }
+  const order = state.history.find(o => o.id === id);
+  if (!order) {
+    closeDialog("deleteHistoryPasswordDialog");
+    pendingHistoryDeleteId = null;
+    openHistory();
+    return;
+  }
+  state.history = state.history.filter(o => o.id !== id);
+  persist();
+  pendingHistoryDeleteId = null;
+  closeDialog("deleteHistoryPasswordDialog");
+  openHistory();
+  toast("Lista eliminata dallo storico.");
+});
+
+function editHistory(id) {
+  const order = state.history.find(o => o.id === id);
+  if (!order) return;
+  pendingHistoryDeleteId = id;
+  pendingHistoryType = "order";
+  pendingHistoryAction = "edit";
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = "Conferma modifica";
+  document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = "Per modificare questa lista dello storico, inserisci la password di conferma.";
+  document.getElementById("deleteHistoryPasswordInput").value = "";
+  document.getElementById("deleteHistoryPasswordError").textContent = "";
+  document.getElementById("historyDialog").close();
+  document.getElementById("deleteHistoryPasswordDialog").showModal();
+  setTimeout(() => document.getElementById("deleteHistoryPasswordInput").focus(), 80);
+}
+
+function proceedEditHistory(id) {
+  const order = state.history.find(o => o.id === id);
+  if (!order) return;
+  state.selected = {};
+  state.notes = [];
+  order.items.forEach(item => {
+    const product = state.products.find(p => p.name === item.name);
+    if (product && item.category !== "Aggiunte manuali") {
+      state.selected[product.id] = item.quantity || "x1";
+    } else {
+      state.notes.push(item.name);
+    }
+  });
+  editingHistoryId = id;
+  const saveButton = document.getElementById("saveOrderButton");
+  if (saveButton) saveButton.textContent = "Aggiorna ordine";
+  persist();
+  render();
+  document.getElementById("historyDialog").close();
+  toast("Lista caricata: modifica prodotti e quantità, poi tocca Aggiorna ordine.");
+}
+
+function printHistory(id) {
+  const o=state.history.find(x=>x.id===id);
+  if(!o)return;
+  activePdfOrderDate = new Date(o.date);
+  let last="",rows="";
+  [...o.items].sort((a,b)=>a.category.localeCompare(b.category,"it")||
+    a.name.localeCompare(b.name,"it")).forEach(p=>{
+      if(last!==p.category) {
+        last=p.category;
+        rows+=`<tr class="category-row"><td colspan="2">${escapeHTML(last)}</td></tr>`;
+      }
+      rows+=`<tr><td>${escapeHTML(p.name)}${p.category==="Vini"?`<small class="pdf-subtitle">${escapeHTML(p.subtitle || WINE_SUBTITLES[p.name] || "")}</small>`:""}</td><td class="qty-cell">${escapeHTML(p.quantity || "")}</td></tr>`;
+    });
+  document.getElementById("printRows").innerHTML=rows;
+  document.getElementById("printDate").textContent=
+    "Data ordine: "+new Date(o.date).toLocaleString("it-IT");
+  document.getElementById("historyDialog").close();
+  showPrintPreview();
+}
+
+function openManage() {
+  renderManage();
+  document.getElementById("manageDialog").showModal();
+}
+
+function renderManage() {
+  document.getElementById("manageList").innerHTML=
+    state.products.slice().sort((a,b)=>a.category.localeCompare(b.category,"it")||
+      a.name.localeCompare(b.name,"it")).map(p=>`
+      <div class="manage-row">
+        <span>${escapeHTML(p.name)}<br>
+          <small>${escapeHTML(p.subtitle || p.category)}</small>
+        </span>
+        <span style="display:flex;gap:5px">
+          <button onclick="editProduct('${p.id}')">Modifica</button>
+          <button class="danger" onclick="deleteProduct('${p.id}')">Elimina</button>
+        </span>
+      </div>
+    `).join("");
+}
+
+function addProduct() {
+  document.getElementById("productForm").reset();
+  document.getElementById("editId").value="";
+  document.getElementById("formTitle").textContent="Aggiungi prodotto";
+  document.getElementById("categoryOptions").innerHTML=
+    categories().map(c=>`<option value="${escapeHTML(c)}">`).join("");
+  document.getElementById("manageDialog").close();
+  document.getElementById("productDialog").showModal();
+}
+
+function editProduct(id) {
+  const p=state.products.find(x=>x.id===id);
+  if(!p)return;
+  document.getElementById("editId").value=id;
+  document.getElementById("newName").value=p.name;
+  document.getElementById("newCategory").value=p.category;
+  document.getElementById("formTitle").textContent="Modifica prodotto";
+  document.getElementById("manageDialog").close();
+  document.getElementById("productDialog").showModal();
+}
+
+document.getElementById("productForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const id=document.getElementById("editId").value;
+  const name=document.getElementById("newName").value.trim();
+  const category=document.getElementById("newCategory").value.trim();
+  if(!name||!category)return;
+  if(id) {
+    const p=state.products.find(x=>x.id===id);
+    if(p){p.name=name;p.category=category;}
+  } else {
+    state.products.push({id:uid(),name,category});
+  }
+  persist();
+  document.getElementById("productDialog").close();
+  render();
+  toast("Prodotto salvato.");
+});
+
+function deleteProduct(id) {
+  const p=state.products.find(x=>x.id===id);
+  if(!p||!confirm("Eliminare "+p.name+"?"))return;
+  state.products=state.products.filter(x=>x.id!==id);
+  delete state.selected[id];
+  persist();
+  render();
+  renderManage();
+}
+
+function downloadBackup() {
+  const backupData = {...state, bakeryHistory:Array.isArray(state.bakeryHistory)?state.bakeryHistory:[], bakeryLists:JSON.parse(JSON.stringify(typeof bakeryLists !== "undefined" ? bakeryLists : {remain:[],make:[],bread:[]}))};
+  const blob=new Blob([JSON.stringify(backupData,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="backup-ordini-ristorante.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function applyCatalogMigrations() {
+  if (!Array.isArray(state.products)) state.products = [];
+  state.products.forEach(product => {
+    if (["Frutta fresca", "Frutta fresca / un barattolo"].includes(product.category)) product.category = "Frutta fresca / in barattolo";
+    if (String(product.name || "").trim().toLocaleLowerCase("it") === "latte in polvere") product.category = "Latte e derivati";
+  });
+  if (Array.isArray(state.history)) {
+    state.history.forEach(order => (order.items || []).forEach(item => {
+      if (["Frutta fresca", "Frutta fresca / un barattolo"].includes(item.category)) item.category = "Frutta fresca / in barattolo";
+    }));
+  }
+  const known = new Set(state.products.map(p => p.name.trim().toLowerCase()));
+  BACKUP_PRODUCTS.forEach(p => {
+    if (!known.has(p.name.trim().toLowerCase())) {
+      state.products.push({id:p.id || uid(), name:p.name, category:normalizeCategoryName(p.category), ...(p.subtitle ? {subtitle:p.subtitle} : {})});
+      known.add(p.name.trim().toLowerCase());
+    }
+  });
+}
+
+function importBackup(event) {
+  const file=event.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try {
+      const data=JSON.parse(reader.result);
+      if(!Array.isArray(data.products)||!Array.isArray(data.history))
+        throw new Error();
+      if(confirm("Importare il backup? I dati attuali verranno sostituiti.")) {
+        const restoredBakeryLists = data.bakeryLists;
+        delete data.bakeryLists;
+        state=data;
+        state.bakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
+        applyCatalogMigrations();
+        persist();
+        if (restoredBakeryLists && typeof restoredBakeryLists === "object") {
+          bakeryLists = {
+            remain:Array.isArray(restoredBakeryLists.remain)?restoredBakeryLists.remain:[],
+            make:Array.isArray(restoredBakeryLists.make)?restoredBakeryLists.make:[],
+            bread:Array.isArray(restoredBakeryLists.bread)?restoredBakeryLists.bread:[]
+          };
+          saveBakeryList();
+          renderBakeryList();
+          renderBakeryTotals();
+        }
+        render();
+        toast("Backup completo importato: ordini e forno.");
+      }
+    } catch(e) {
+      alert("File di backup non valido.");
+    }
+  };
+  reader.readAsText(file);
+  event.target.value="";
+}
+
+function closeDialog(id) {
+  document.getElementById(id).close();
+}
+
+function toast(message) {
+  const el=document.getElementById("toast");
+  el.textContent=message;
+  el.style.display="block";
+  setTimeout(()=>el.style.display="none",2200);
+}
+
+// Blocca lo zoom con pinch e doppio tocco nell'app, mantenendo lo scorrimento normale.
+document.addEventListener("gesturestart", event => event.preventDefault(), {passive:false});
+document.addEventListener("gesturechange", event => event.preventDefault(), {passive:false});
+document.addEventListener("gestureend", event => event.preventDefault(), {passive:false});
+document.addEventListener("touchmove", event => {
+  if (event.touches && event.touches.length > 1) event.preventDefault();
+}, {passive:false});
+
+render();
+startFirebase();
+
+if("serviceWorker" in navigator &&
+   (location.protocol==="https:"||location.hostname==="localhost")) {
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
+  });
+}
+</script>
+
+<script>
+(() => {
+  const gate = document.getElementById("pinGate");
+  const dots = [...document.querySelectorAll("#pinDots span")];
+  const error = document.getElementById("pinError");
+  const enter = document.getElementById("pinEnter");
+  let entered = "";
+
+  function refreshPin() {
+    dots.forEach((dot, i) => dot.classList.toggle("filled", i < entered.length));
+    enter.disabled = entered.length !== 3;
+  }
+  function addDigit(digit) {
+    if (entered.length >= 3) return;
+    entered += digit;
+    error.textContent = "";
+    refreshPin();
+  }
+  function clearPin() {
+    entered = "";
+    error.textContent = "";
+    refreshPin();
+  }
+  function checkPin() {
+    if (entered === "555") {
+      gate.hidden = true;
+      document.body.classList.remove("pin-locked");
+    } else {
+      error.textContent = "PIN non corretto. Riprova.";
+      entered = "";
+      refreshPin();
+    }
+  }
+  document.querySelectorAll("[data-pin-key]").forEach(button => {
+    button.addEventListener("click", () => addDigit(button.dataset.pinKey));
+  });
+  document.querySelector('[data-pin-action="clear"]').addEventListener("click", clearPin);
+  document.querySelector('[data-pin-action="back"]').addEventListener("click", () => {
+    entered = entered.slice(0, -1);
+    error.textContent = "";
+    refreshPin();
+  });
+  enter.addEventListener("click", checkPin);
+  document.addEventListener("keydown", event => {
+    if (gate.hidden) return;
+    if (/^[0-9]$/.test(event.key)) addDigit(event.key);
+    else if (event.key === "Backspace") {
+      entered = entered.slice(0, -1);
+      refreshPin();
+    } else if (event.key === "Enter" && entered.length === 3) checkPin();
+  });
+  document.body.classList.add("pin-locked");
+  refreshPin();
+})();
+</script>
+
+<script>
+const BAKERY_STORAGE_KEY = "ordiniRistoranteBakeryLists_v3";
+let bakeryEditingHistoryId = null;
+const BAKERY_DEFAULT_CORNETTI = ["Vuoto","Marmellata","Crema","Cioccolato"];
+const BAKERY_DEFAULT_BREAD = ["Pane mix","Baguette","Filoni neri"];
+const BAKERY_SECTIONS = {
+  remain: {name:"Cornetti rimasti", list:"bakeryRemainList", empty:"bakeryRemainEmpty"},
+  make: {name:"Cornetti da fare", list:"bakeryMakeList", empty:"bakeryMakeEmpty"},
+  bread: {name:"Pane da infornare", list:"bakeryBreadList", empty:"bakeryBreadEmpty"}
+};
+let bakeryLists = {remain:[], make:[], bread:[]};
+try {
+  const saved = JSON.parse(localStorage.getItem(BAKERY_STORAGE_KEY) || "null");
+  if (saved && typeof saved === "object") {
+    Object.keys(BAKERY_SECTIONS).forEach(key => { if (Array.isArray(saved[key])) bakeryLists[key] = saved[key]; });
+  } else {
+    const old = JSON.parse(localStorage.getItem("ordiniRistoranteBakeryLists_v2") || "null");
+    if (old && typeof old === "object") {
+      Object.keys(BAKERY_SECTIONS).forEach(key => { if (Array.isArray(old[key])) bakeryLists[key] = old[key]; });
+    } else {
+      const legacy = JSON.parse(localStorage.getItem("ordiniRistoranteBakeryList_v1") || "[]");
+      if (Array.isArray(legacy)) bakeryLists.make = legacy;
+    }
+  }
+} catch (_) {}
+// Inserisce i quattro gusti predefiniti senza azzerare eventuali quantità già salvate.
+["remain","make"].forEach(section => {
+  BAKERY_DEFAULT_CORNETTI.forEach(name => {
+    if (!bakeryLists[section].some(item => item.name.toLowerCase() === name.toLowerCase())) {
+      bakeryLists[section].push({name, qty:0, fixed:true});
+    }
+  });
+  bakeryLists[section].forEach(item => { if (item.qty === undefined || item.qty === null) item.qty = 0; });
+});
+BAKERY_DEFAULT_BREAD.forEach(name => {
+  if (!bakeryLists.bread.some(item => item.name.toLowerCase() === name.toLowerCase())) {
+    bakeryLists.bread.push({name, qty:0, fixed:true});
+  }
+});
+bakeryLists.bread.forEach(item => { if (item.qty === undefined || item.qty === null) item.qty = 0; });
+
+// Sincronizzazione cloud indipendente per la scheda Forno.
+let bakeryRemoteReady = false;
+let applyingBakeryRemote = false;
+let bakerySaveTimer = null;
+
+function connectBakerySync() {
+  if (!sharedDatabase || bakeryRemoteReady) return;
+
+  const bakeryRef = sharedDatabase.ref("ordiniRistorante/bakeryState");
+
+  bakeryRef.on("value", snapshot => {
+    const remoteBakery = snapshot.val();
+
+    if (remoteBakery && typeof remoteBakery === "object") {
+      applyingBakeryRemote = true;
+      ["remain", "make", "bread"].forEach(section => {
+        if (Array.isArray(remoteBakery[section])) {
+          bakeryLists[section] = remoteBakery[section].map(item => ({
+            name: String(item.name || ""),
+            qty: Math.max(0, Math.min(999, Number(item.qty) || 0)),
+            ...(item.fixed ? {fixed:true} : {})
+          }));
+        }
+      });
+      try {
+        localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
+      } catch (error) {
+        console.error("Salvataggio locale Forno non riuscito:", error);
+      }
+      renderBakeryList();
+      renderBakeryTotals();
+      applyingBakeryRemote = false;
+      bakeryRemoteReady = true;
+    } else {
+      // Primo avvio cloud: importa le liste già presenti su questo dispositivo.
+      bakeryRef.set(bakeryLists).then(() => {
+        bakeryRemoteReady = true;
+      }).catch(error => {
+        console.error("Inizializzazione cloud Forno non riuscita:", error);
+        toast("Sincronizzazione Forno non riuscita.");
+      });
+    }
+  }, error => {
+    console.error("Lettura cloud Forno non riuscita:", error);
+    toast("Impossibile leggere la lista Forno da Firebase.");
+  });
+}
+
+function queueBakeryRemoteSave() {
+  if (!sharedDatabase || !bakeryRemoteReady || applyingBakeryRemote) return;
+  clearTimeout(bakerySaveTimer);
+  bakerySaveTimer = setTimeout(() => {
+    sharedDatabase.ref("ordiniRistorante/bakeryState").set(bakeryLists).catch(error => {
+      console.error("Scrittura cloud Forno non riuscita:", error);
+      toast("Sincronizzazione Forno non riuscita. Verifica la connessione.");
+    });
+  }, 350);
+}
+
+function saveBakeryList() {
+  localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
+  queueBakeryRemoteSave();
+}
+function toggleBakeryTotals() {
+  const content = document.getElementById("bakeryTotalsContent");
+  const button = document.getElementById("bakeryTotalsToggle");
+  const symbol = document.getElementById("bakeryTotalsSymbol");
+  if (!content || !button) return;
+  const expanded = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(expanded));
+  content.hidden = !expanded;
+  if (symbol) symbol.textContent = expanded ? "−" : "＋";
+}
+function renderBakeryTotals() {
+  const totals = new Map();
+  ["remain","make"].forEach(section => {
+    bakeryLists[section].forEach(item => {
+      const name = String(item.name || "").trim();
+      if (!name) return;
+      totals.set(name, (totals.get(name) || 0) + (Number(item.qty) || 0));
+    });
+  });
+  const container = document.getElementById("bakeryCroissantTotals");
+  if (container) {
+    container.innerHTML = Array.from(totals.entries()).map(([name,qty]) =>
+      `<div class="bakery-total-row"><span>${escapeHTML(name)}</span><strong>${qty}</strong></div>`
+    ).join("") || '<div class="empty">Nessuna tipologia inserita.</div>';
+  }
+  const grand = Array.from(totals.values()).reduce((sum,qty) => sum + qty, 0);
+  const grandNode = document.getElementById("bakeryCroissantGrandTotal");
+  if (grandNode) grandNode.textContent = grand;
+}
+function renderBakeryList() {
+  Object.entries(BAKERY_SECTIONS).forEach(([key, config]) => {
+    const list = document.getElementById(config.list);
+    const empty = document.getElementById(config.empty);
+    if (!list || !empty) return;
+    const items = bakeryLists[key];
+    empty.style.display = items.length ? "none" : "block";
+    list.innerHTML = items.map((item,index) => `
+      <div class="bakery-row">
+        <div class="bakery-row-name">${escapeHTML(item.name)}</div>
+        <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" step="1" value="${Number(item.qty)||0}" aria-label="Quantità ${escapeHTML(item.name)}" onfocus="if(this.value==='0')this.value=''" onblur="if(this.value===''){this.value='0';updateBakeryQty('${key}',${index},'0')}" onchange="updateBakeryQty('${key}',${index},this.value)">
+        ${item.fixed ? '<span class="bakery-fixed-mark"></span>' : `<button type="button" class="danger" onclick="removeBakeryItem('${key}',${index})">Elimina</button>`}
+      </div>`).join("");
+  });
+  renderBakeryTotals();
+}
+function addBakeryItem() {
+  const section = document.getElementById("bakeryTargetSection").value;
+  const nameInput = document.getElementById("bakerySharedName");
+  const qtyInput = document.getElementById("bakerySharedQty");
+  const name = nameInput.value.trim();
+  const qty = Math.max(0, Math.min(999, parseInt(qtyInput.value,10)||0));
+  if (!name) { nameInput.focus(); return; }
+  bakeryLists[section].push({name,qty});
+  saveBakeryList();
+  nameInput.value = "";
+  qtyInput.value = "0";
+  renderBakeryList();
+  document.getElementById("bakeryAddDialog").close();
+}
+function updateBakeryQty(section,index,value) {
+  if (!bakeryLists[section] || !bakeryLists[section][index]) return;
+  bakeryLists[section][index].qty = Math.max(0,Math.min(999,parseInt(value,10)||0));
+  saveBakeryList();
+  renderBakeryTotals();
+}
+function removeBakeryItem(section,index) {
+  if (!bakeryLists[section]) return;
+  bakeryLists[section].splice(index,1); saveBakeryList(); renderBakeryList();
+}
+function clearBakeryList() {
+  if (!confirm("Vuoi azzerare tutte e tre le liste del forno?")) return;
+  bakeryLists = {remain:[],make:[],bread:[]};
+  ["remain","make"].forEach(section => BAKERY_DEFAULT_CORNETTI.forEach(name => bakeryLists[section].push({name,qty:0,fixed:true})));
+  BAKERY_DEFAULT_BREAD.forEach(name => bakeryLists.bread.push({name,qty:0,fixed:true}));
+  saveBakeryList(); renderBakeryList();
+}
+function buildBakeryPDF() {
+  const pageW = 595, pageH = 842, margin = 48;
+  const pages = [];
+  let page = [], y = 770;
+  function addPage() {
+    if (page.length) pages.push(page);
+    page = [{kind:"title", y:790, text:"PRODUZIONE CORNETTI E FORNO"},
+            {kind:"date", y:766, text:"Data: " + new Date().toLocaleDateString("it-IT")}];
+    y = 735;
+  }
+  addPage();
+  let hasVisibleBakeryItems = false;
+  Object.entries(BAKERY_SECTIONS).forEach(([key,config]) => {
+    const visible = bakeryLists[key].filter(item => (Number(item.qty)||0) > 0);
+    if (!visible.length) return;
+    hasVisibleBakeryItems = true;
+    if (y < 105) addPage();
+    page.push({kind:"category", y, name:config.name.toUpperCase()}); y -= 28;
+    if (key === "remain") {
+      const noteText = "Ricordati che i cornetti rimasti li trovi nella cella frigo della sala e vanno riscaldati!";
+      const noteLines = ["Ricordati che i cornetti","rimasti li trovi nella cella","frigo della sala e vanno","riscaldati!"];
+      const noteHeight = 76;
+      page.push({kind:"note", x:315, y:y-2, width:232, height:noteHeight, lines:noteLines});
+      let itemY = y;
+      visible.forEach(item => {
+        const lines = String(item.name).match(/.{1,34}(?:\\s|$)/g) || [item.name];
+        const h = Math.max(24, lines.length*14+8);
+        if (itemY-h < 48) addPage();
+        page.push({kind:"item", x:margin+8, width:245, y:itemY, lines, qty:String(Number(item.qty)||0), h});
+        itemY -= h;
+      });
+      y = Math.min(y-noteHeight, itemY) - 10;
+    } else {
+      visible.forEach(item => {
+        const lines = String(item.name).match(/.{1,76}(?:\\s|$)/g) || [item.name];
+        const h = Math.max(24, lines.length*14+8);
+        if (y-h < 48) addPage();
+        page.push({kind:"item", x:margin+8, width:pageW-2*margin-16, y, lines, qty:String(Number(item.qty)||0), h});
+        y -= h;
+      });
+      y -= 10;
+    }
+  });
+  if (!hasVisibleBakeryItems) page.push({kind:"empty",y:720,text:"Nessun alimento con quantità maggiore di zero."});
+  if (page.length) pages.push(page);
+  const objects=[], reserve=()=>{objects.push("");return objects.length;}, add=v=>{objects.push(v);return objects.length;};
+  const catalogId=reserve(), pagesId=reserve();
+  const fontId=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const boldId=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+  const pageIds=[];
+  pages.forEach(rows=>{
+    let stream="";
+    rows.forEach(row=>{
+      if(row.kind==="title") stream+=`0.08 0.23 0.18 rg\nBT /F2 18 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      if(row.kind==="date") stream+=`0.35 0.39 0.36 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      if(row.kind==="category") stream+=`0.98 0.88 0.74 rg ${margin} ${row.y-6} ${pageW-2*margin} 22 re f\n0.55 0.30 0.10 rg\nBT /F2 10 Tf ${margin+8} ${row.y+1} Td (${pdfSafeText(row.name)}) Tj ET\n`;
+      if(row.kind==="note"){
+        stream+=`0.90 0.95 0.90 rg ${row.x} ${row.y-row.height+9} ${row.width} ${row.height} re f\n`;
+        stream+=`0.66 0.78 0.68 RG 0.8 w ${row.x} ${row.y-row.height+9} ${row.width} ${row.height} re S\n`;
+        stream+=`0.16 0.30 0.20 rg\n`;
+        row.lines.forEach((line,i)=>stream+=`BT /F1 9 Tf ${row.x+10} ${row.y-12-i*13} Td (${pdfSafeText(line)}) Tj ET\n`);
+      }
+      if(row.kind==="item"){
+        const itemX = row.x ?? margin+8;
+        const itemWidth = row.width ?? pageW-2*margin-16;
+        stream+=`0.16 0.19 0.17 rg\n`;
+        row.lines.forEach((line,i)=>stream+=`BT /F1 10 Tf ${itemX} ${row.y-i*14} Td (${pdfSafeText(line)}) Tj ET\n`);
+        const lastLine = row.lines[row.lines.length-1] || "";
+        const qtyX = Math.min(itemX+itemWidth-24, itemX+lastLine.length*5.2+9);
+        stream+=`BT /F2 10 Tf ${qtyX} ${row.y-(row.lines.length-1)*14} Td (x ${row.qty}) Tj ET\n`;
+        stream+=`0.86 0.88 0.86 RG 0.5 w ${itemX-8} ${row.y-6} ${itemWidth+8} ${row.h} re S\n`;
+      }
+      if(row.kind==="empty") stream+=`0.35 0.39 0.36 rg\nBT /F1 11 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+    });
+    const streamBytes = new TextEncoder().encode(stream);
+    const streamId=add(`<< /Length ${streamBytes.length} >>\nstream\n${stream}\nendstream`);
+    pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldId} 0 R >> >> /Contents ${streamId} 0 R >>`));
+  });
+  objects[catalogId-1]=`<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId-1]=`<< /Type /Pages /Kids [${pageIds.map(id=>id+" 0 R").join(" ")}] /Count ${pageIds.length} >>`;
+  let pdf="%PDF-1.4\n"; const offsets=[0];
+  objects.forEach((obj,i)=>{
+    offsets.push(new TextEncoder().encode(pdf).length);
+    pdf+=`${i+1} 0 obj\n${obj}\nendobj\n`;
+  });
+  const xref=new TextEncoder().encode(pdf).length;
+  pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach(o=>pdf+=`${String(o).padStart(10,"0")} 00000 n \n`);
+  pdf+=`trailer\n<< /Size ${objects.length+1} /Root ${catalogId} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new Blob([new TextEncoder().encode(pdf)],{type:"application/pdf"});
+}
+let bakeryPDFFile=null, bakeryPDFBlob=null, bakeryPDFUrl=null, bakeryPDFFileName="";
+function getBakeryPDFFilename(date=new Date()) {
+  const day=date.getDate();
+  const month=date.toLocaleDateString("it-IT",{month:"long"});
+  const capitalizedMonth=month.charAt(0).toLocaleUpperCase("it-IT")+month.slice(1);
+  return `${day} ${capitalizedMonth} - Lista Forno.pdf`;
+}
+function buildBakeryPreviewHTML() {
+  const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
+    const visible = bakeryLists[key].filter(item => (Number(item.qty)||0) > 0);
+    if (!visible.length) return "";
+    const items = visible.map(item => `<div class="item"><span>${escapeHTML(item.name)}</span><strong>x ${Number(item.qty)||0}</strong></div>`).join("");
+    const content = key === "remain"
+      ? `<div class="remain-layout"><div class="items">${items}</div><p class="remain-note">Ricordati che i cornetti rimasti li trovi nella cella frigo della sala e vanno riscaldati!</p></div>`
+      : `<div class="items">${items}</div>`;
+    return `<section><h2>${escapeHTML(config.name.toUpperCase())}</h2>${content}</section>`;
+  }).join("");
+  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    *{box-sizing:border-box}body{margin:0;padding:14px;background:#e9eeea;font-family:Arial,sans-serif;color:#26352c}
+    .paper{max-width:595px;min-height:760px;margin:0 auto;padding:34px 30px;background:#fff;box-shadow:0 2px 12px #20352a20}
+    h1{font-size:19px;color:#183c32;margin:0 0 7px}.date{font-size:11px;color:#66756d;margin:0 0 25px}
+    section{margin:0 0 20px;break-inside:avoid}h2{font-size:12px;letter-spacing:.3px;color:#87420d;background:#fbe7cf;padding:9px;margin:0 0 5px}
+    .remain-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;align-items:start}
+    .item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:9px 7px;border-bottom:1px solid #dfe7e1;font-size:13px;line-height:1.45}.item span{min-width:0}.item strong{flex:0 0 auto;color:#183c32;font-size:13px;background:#edf3ee;border-radius:5px;padding:2px 6px}
+    .remain-note{margin:8px 0 0;padding:11px 12px;border:1px solid #a9c5ad;border-left:4px solid #527d5c;border-radius:7px;background:#e5f0e6;color:#294c32;font-size:11px;line-height:1.5}
+    .empty{font-size:13px;color:#66756d;margin-top:22px}
+    @media(max-width:480px){.paper{padding:24px 18px}.remain-layout{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:8px}.item{font-size:11px;padding:7px 4px}.item strong{font-size:11px}.remain-note{font-size:10px;padding:8px}}
+  </style>
+<style id="premium-preview">
+:root{--green:#292724;--green2:#48423a;--bg:#f1eee8;--white:#fffdf9;--line:#e4ddd1;--muted:#81796e}
+body{background:#f1eee8;color:#292724;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(145deg,#242321,#37332d);color:#f8f3e9;border-bottom:1px solid #aa8950;box-shadow:0 5px 18px rgba(38,32,24,.12)}
+.subtitle{color:#d5c6a5}
+button{background:#eee8dd;color:#39352e;border:1px solid #e1d7c6;box-shadow:0 1px 2px rgba(40,34,25,.04)}
+button.primary,.main-tab.active,.tab.active{background:#292724;color:#fffaf0;border-color:#a88b53;box-shadow:0 2px 7px rgba(40,34,25,.16)}
+button.danger{background:#f8eeea;color:#9a5146;border-color:#ead6cf}
+.stat,.panel{background:#fffdf9;border:1px solid #e4ddd1;box-shadow:0 3px 12px rgba(47,39,28,.055);border-radius:13px}
+.stat strong{color:#9a7941}
+.main-tabs{background:#e8e2d8;border-color:#ddd2c1}
+.main-tab{color:#655e53}
+h2{color:#302d28}
+.search,input,select{border-color:#ddd4c6;background:#fffefa;color:#302d28}
+.category-picker,.wine-disclosure{background:#f8f5ef;border-color:#e2d8c8}
+.category-picker summary,.wine-disclosure summary{color:#8e713f}
+.tab{background:#eee9e0;color:#514b42;border:1px solid #e4dccf}
+.product{background:#fffefa;border-color:#e5ded2;box-shadow:0 1px 3px rgba(43,36,26,.035)}
+.product.selected{background:#f4efe4;border-color:#b69a66}
+.product input{accent-color:#9b7a42}
+.catalog-quantity,.order-quantity{background:#f6f1e8;color:#51432e;border-color:#ded1bb}
+.order-item{border-color:#e9e1d5}
+.add-note-button{background:#f7f2e9;border-color:#d8c7a8}
+.add-note-icon{color:#9b7a42}
+.category-chevron{color:#a1834d}
+.count{background:#eee6d8;color:#826638}
+/* preview only: reveal the app behind its PIN gate */
+#pinGate{display:none!important}
+</style>
+<script>window.addEventListener('load',()=>{document.getElementById('pinGate')?.remove();document.getElementById('search').value='';});</script>
+
+</head><body><main class="paper"><h1>PRODUZIONE CORNETTI E FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;
+}
+function shareBakeryList() {
+  try {
+    const blob=buildBakeryPDF();
+    if (!blob || blob.size < 300 || blob.type !== "application/pdf") throw new Error("PDF non valido o vuoto.");
+    bakeryPDFBlob=blob;
+    bakeryPDFFileName=getBakeryPDFFilename(new Date());
+    bakeryPDFFile=new File([blob],bakeryPDFFileName,{type:"application/pdf",lastModified:Date.now()});
+    if(bakeryPDFUrl) URL.revokeObjectURL(bakeryPDFUrl);
+    bakeryPDFUrl=URL.createObjectURL(blob);
+    document.getElementById("bakeryPdfFrame").srcdoc=buildBakeryPreviewHTML();
+    document.getElementById("bakeryPdfPreviewDialog").showModal();
+  } catch(error) {
+    console.error("Creazione PDF forno fallita:",error);
+    alert("Non è stato possibile creare l'anteprima PDF. Riprova.");
+  }
+}
+function closeBakeryPdfPreview() {
+  const dialog=document.getElementById("bakeryPdfPreviewDialog");
+  if(dialog && dialog.open) dialog.close();
+  const frame=document.getElementById("bakeryPdfFrame");
+  if(frame) frame.srcdoc="";
+}
+async function shareBakeryPDF() {
+  try {
+    // Il nome viene calcolato al momento esatto in cui si condivide.
+    bakeryPDFFileName = getBakeryPDFFilename(new Date());
+    bakeryPDFBlob = buildBakeryPDF();
+    bakeryPDFFile = new File([bakeryPDFBlob], bakeryPDFFileName, {
+      type: "application/pdf", lastModified: Date.now()
+    });
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[bakeryPDFFile]})) {
+      await navigator.share({
+        files:[bakeryPDFFile],
+        title:"Produzione cornetti e forno",
+        text:"Lista di produzione del forno in PDF"
+      });
+      return;
+    }
+    downloadBakeryPDF();
+  } catch(error) {
+    if (error && error.name === "AbortError") return;
+    console.error("Condivisione PDF forno non riuscita:", error);
+    try { downloadBakeryPDF(); }
+    catch(downloadError) {
+      console.error("Download PDF forno non riuscito:", downloadError);
+      alert("Non riesco a condividere il PDF. Prova con «Stampa lista».");
+    }
+  }
+}
+function downloadBakeryPDF() {
+  if (!bakeryPDFBlob) throw new Error("PDF non disponibile.");
+  if (!bakeryPDFUrl) bakeryPDFUrl = URL.createObjectURL(bakeryPDFBlob);
+  const link=document.createElement("a");
+  link.href=bakeryPDFUrl;
+  link.download=bakeryPDFFileName || getBakeryPDFFilename(new Date());
+  link.type="application/pdf";
+  link.target="_blank";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  alert("PDF pronto: se non si apre automaticamente, controlla i file scaricati e condividilo da lì.");
+}
+function printBakeryList() {
+  const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
+    const visibleItems = bakeryLists[key].filter(item => (Number(item.qty) || 0) > 0);
+    if (!visibleItems.length) return "";
+    const rows = visibleItems.map(item => `<div class="print-item"><span>${escapeHTML(item.name)}</span><strong>x ${Number(item.qty)||0}</strong></div>`).join("");
+    return `<h2>${config.name}</h2><div class="print-items">${rows}</div>`;
+  }).join("");
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Produzione cornetti e forno</title>
+  <style>
+  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f3f6f3}
+  .toolbar{position:sticky;top:0;display:flex;gap:10px;padding:12px;background:#183c32;border-radius:0 0 14px 14px;margin:-18px -18px 22px;z-index:2}
+  .toolbar button{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;flex:1}
+  .printbtn{background:#dcebdd;color:#183c32}.closebtn{background:#fff;color:#183c32}
+  .sheet{background:#fff;border-radius:12px;padding:22px;max-width:760px;margin:0 auto}
+  h1{font-size:21px;color:#183c32;margin:0 0 6px}h2{font-size:16px;color:#183c32;background:#e6eee8;padding:9px;border-radius:6px;margin:22px 0 8px}
+  p{color:#66756d;margin:0 0 20px}table{width:100%;border-collapse:collapse}td{padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}
+  .print-item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}.print-item strong{font-weight:bold;color:#183c32;background:#edf3ee;border-radius:5px;padding:2px 7px}
+  @media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{padding:0;border-radius:0}}
+  </style>
+<style id="premium-preview">
+:root{--green:#292724;--green2:#48423a;--bg:#f1eee8;--white:#fffdf9;--line:#e4ddd1;--muted:#81796e}
+body{background:#f1eee8;color:#292724;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(145deg,#242321,#37332d);color:#f8f3e9;border-bottom:1px solid #aa8950;box-shadow:0 5px 18px rgba(38,32,24,.12)}
+.subtitle{color:#d5c6a5}
+button{background:#eee8dd;color:#39352e;border:1px solid #e1d7c6;box-shadow:0 1px 2px rgba(40,34,25,.04)}
+button.primary,.main-tab.active,.tab.active{background:#292724;color:#fffaf0;border-color:#a88b53;box-shadow:0 2px 7px rgba(40,34,25,.16)}
+button.danger{background:#f8eeea;color:#9a5146;border-color:#ead6cf}
+.stat,.panel{background:#fffdf9;border:1px solid #e4ddd1;box-shadow:0 3px 12px rgba(47,39,28,.055);border-radius:13px}
+.stat strong{color:#9a7941}
+.main-tabs{background:#e8e2d8;border-color:#ddd2c1}
+.main-tab{color:#655e53}
+h2{color:#302d28}
+.search,input,select{border-color:#ddd4c6;background:#fffefa;color:#302d28}
+.category-picker,.wine-disclosure{background:#f8f5ef;border-color:#e2d8c8}
+.category-picker summary,.wine-disclosure summary{color:#8e713f}
+.tab{background:#eee9e0;color:#514b42;border:1px solid #e4dccf}
+.product{background:#fffefa;border-color:#e5ded2;box-shadow:0 1px 3px rgba(43,36,26,.035)}
+.product.selected{background:#f4efe4;border-color:#b69a66}
+.product input{accent-color:#9b7a42}
+.catalog-quantity,.order-quantity{background:#f6f1e8;color:#51432e;border-color:#ded1bb}
+.order-item{border-color:#e9e1d5}
+.add-note-button{background:#f7f2e9;border-color:#d8c7a8}
+.add-note-icon{color:#9b7a42}
+.category-chevron{color:#a1834d}
+.count{background:#eee6d8;color:#826638}
+/* preview only: reveal the app behind its PIN gate */
+#pinGate{display:none!important}
+</style>
+<script>window.addEventListener('load',()=>{document.getElementById('pinGate')?.remove();document.getElementById('search').value='';});</script>
+
+</head>
+  <body><div class="toolbar"><button class="printbtn" onclick="window.print()">Stampa</button><button class="closebtn" onclick="window.close()">Chiudi finestra</button></div>
+  <main class="sheet"><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</main>
+  </body></html>`;
+  const win = window.open("", "_blank");
+  if (!win) { alert("Consenti l'apertura della finestra per stampare la lista."); return; }
+  win.document.open(); win.document.write(html); win.document.close();
+  // Su iPhone l'utente può scegliere Stampa e poi Chiudi finestra.
+  setTimeout(() => { try { win.focus(); win.print(); } catch(e) {} }, 500);
+}
+
+saveBakeryList();
+renderBakeryList();
+connectBakerySync();
+</script>
+<script>
+// Blocca lo scorrimento della pagina principale mentre una finestra modale è aperta.
+// La finestra stessa continua a scorrere; la posizione della pagina viene ripristinata alla chiusura.
+(() => {
+  let savedScrollY = 0;
+  let locked = false;
+  const syncModalScroll = () => {
+    const modalOpen = !!document.querySelector("dialog[open]");
+    if (modalOpen && !locked) {
+      savedScrollY = window.scrollY || window.pageYOffset || 0;
+      document.body.style.top = `-${savedScrollY}px`;
+      document.body.classList.add("modal-scroll-locked");
+      locked = true;
+    } else if (!modalOpen && locked) {
+      document.body.classList.remove("modal-scroll-locked");
+      document.body.style.top = "";
+      locked = false;
+      window.scrollTo(0, savedScrollY);
+    }
+  };
+  const observer = new MutationObserver(syncModalScroll);
+  observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:["open"]});
+  syncModalScroll();
+})();
+</script>
+<script>
+(() => {
+  const order = ["create","order","bakery"];
+  const surface = document.querySelector("main");
+  if (!surface) return;
+  let startX = 0, startY = 0;
+  surface.addEventListener("touchstart", event => {
+    if (!event.touches || event.touches.length !== 1) return;
+    startX = event.touches[0].clientX;
+    startY = event.touches[0].clientY;
+  }, {passive:true});
+  surface.addEventListener("touchend", event => {
+    if (!event.changedTouches || event.changedTouches.length !== 1) return;
+    const dx = event.changedTouches[0].clientX - startX;
+    const dy = event.changedTouches[0].clientY - startY;
+    if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    const active = order.find(key => document.getElementById(key === "create" ? "createTab" : key === "order" ? "orderTab" : "bakeryTab").classList.contains("active"));
+    const index = order.indexOf(active);
+    const next = dx < 0 ? Math.min(order.length - 1,index + 1) : Math.max(0,index - 1);
+    if (next !== index) switchAppTab(order[next]);
+  }, {passive:true});
+})();
+</script>
+
+</body>
+</html>

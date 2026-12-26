@@ -66,7 +66,7 @@ button.danger {background:#fff0ed;color:#a33c32}
 }
 .stat strong {display:block;font-size:23px;color:var(--green)}
 .stat span {font-size:11px;color:var(--muted)}
-.main-tabs {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px;padding:5px;background:#e8eee9;border:1px solid var(--line);border-radius:12px}
+.main-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:5px;background:#e8eee9;border:1px solid var(--line);border-radius:12px}
 .main-tab {min-height:44px;background:transparent;color:#53645a;border-radius:9px;font-size:13px}
 .main-tab.active {background:var(--green);color:#fff;box-shadow:0 2px 6px #183c3220}
 .tab-page {display:none}
@@ -420,6 +420,43 @@ dialog .empty {
 }
 .pin-enter:disabled {opacity:.42;cursor:default}
 body.pin-locked {overflow:hidden}
+
+.bakery-add {display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:8px;margin:12px 0 16px}
+.bakery-add input {min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.bakery-list {display:grid;gap:8px}
+.bakery-row {display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:8px;padding:10px;border:1px solid #dfe7e1;border-radius:10px;background:#fff}
+.bakery-row-name {font-weight:600;overflow-wrap:anywhere}
+.bakery-row input {width:100%;min-width:0;min-height:44px;padding:9px 6px;text-align:center;border:2px solid #548b61;border-radius:9px;background:#f0f8f0;color:#183c32;font-size:17px;font-weight:700;box-shadow:0 1px 3px rgba(24,60,50,.14);cursor:pointer;appearance:textfield}
+.bakery-row input:focus {outline:3px solid rgba(84,139,97,.24);border-color:#245b37;background:#fff}
+.bakery-row input::-webkit-inner-spin-button,.bakery-row input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+.bakery-row button {padding:9px 10px}.bakery-fixed-mark {width:1px;height:1px}
+.bakery-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.bakery-actions button {flex:1 1 130px}
+@media(max-width:480px) {
+  .bakery-add {grid-template-columns:minmax(0,1fr) 66px}
+  .bakery-add button {grid-column:1/-1}
+  .bakery-row {grid-template-columns:minmax(0,1fr) 66px}
+}
+
+.bakery-window {margin-top:15px;padding:13px;border:1px solid #c9dfcc;border-radius:12px;background:#e6f2e7}
+.bakery-window h3 {margin:0 0 10px;color:var(--green);font-size:15px}
+.bakery-totals {background:#dceedd;border-color:#bdd8bf}
+.bakery-totals-toggle {width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0;border:0;background:transparent;color:var(--green);font-size:15px;font-weight:700;text-align:left;cursor:pointer}
+.bakery-toggle-symbol {display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;border:1px solid #9fc5a3;border-radius:8px;background:#f0f8f0;font-size:22px;line-height:1}
+#bakeryTotalsContent {padding-top:12px}
+#bakeryTotalsContent[hidden] {display:none}
+.bakery-total-row {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 8px;border-bottom:1px solid #c6ddc8;background:#fff;border-radius:7px;margin:4px 0}
+.bakery-total-grand {display:flex;justify-content:space-between;gap:12px;margin-top:10px;padding:10px;background:#c9e3cb;border-radius:8px;font-weight:700;color:#183c32}
+.bakery-total-grand strong {font-size:18px;min-width:48px;text-align:center;padding:5px 9px;border:2px solid #548b61;border-radius:8px;background:#f0f8f0}
+.bakery-window .empty {padding:8px 0}
+
+.bakery-add-shared {grid-template-columns:minmax(0,1.15fr) minmax(0,2fr) 76px auto;margin:16px 0}
+.bakery-add-shared select {min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#243129}
+@media(max-width:480px) {
+  .bakery-add-shared {grid-template-columns:minmax(0,1fr) 76px}
+  .bakery-add-shared select,.bakery-add-shared input:first-of-type {grid-column:1/-1}
+  .bakery-add-shared button {grid-column:1/-1}
+}
 </style>
 </head>
 
@@ -481,9 +518,10 @@ body.pin-locked {overflow:hidden}
   <div class="stat"><strong id="totalCategories">15</strong><span>Categorie</span></div>
 </div>
 
-<div class="main-tabs" role="tablist" aria-label="Sezioni ordine">
+<div class="main-tabs" role="tablist" aria-label="Sezioni app">
   <button type="button" class="main-tab active" id="createTabButton" role="tab" aria-selected="true" aria-controls="createTab" onclick="switchAppTab('create')">Crea ordine</button>
   <button type="button" class="main-tab" id="orderTabButton" role="tab" aria-selected="false" aria-controls="orderTab" onclick="switchAppTab('order')">Il tuo ordine</button>
+  <button type="button" class="main-tab" id="bakeryTabButton" role="tab" aria-selected="false" aria-controls="bakeryTab" onclick="switchAppTab('bakery')">Forno</button>
 </div>
 
 <section class="tab-page active" id="createTab" role="tabpanel" aria-labelledby="createTabButton">
@@ -524,6 +562,58 @@ body.pin-locked {overflow:hidden}
     </div>
   </div>
 </aside>
+</section>
+
+<section class="tab-page" id="bakeryTab" role="tabpanel" aria-labelledby="bakeryTabButton">
+  <section class="panel">
+    <h2>Produzione cornetti e forno</h2>
+    <p class="muted" style="margin:0 0 14px">Tre liste indipendenti, separate dall'ordine della sala.</p>
+
+    <div class="bakery-window">
+      <h3>Cornetti rimasti</h3>
+      <div id="bakeryRemainList" class="bakery-list"></div>
+      <div id="bakeryRemainEmpty" class="empty">Nessun cornetto inserito.</div>
+    </div>
+
+    <div class="bakery-window">
+      <h3>Cornetti da fare</h3>
+      <div id="bakeryMakeList" class="bakery-list"></div>
+      <div id="bakeryMakeEmpty" class="empty">Nessun cornetto da preparare.</div>
+    </div>
+
+    <div class="bakery-window bakery-totals">
+      <button type="button" class="bakery-totals-toggle" id="bakeryTotalsToggle" aria-expanded="false" aria-controls="bakeryTotalsContent" onclick="toggleBakeryTotals()">
+        <span>Totale cornetti per tipologia</span><span class="bakery-toggle-symbol" id="bakeryTotalsSymbol">＋</span>
+      </button>
+      <div id="bakeryTotalsContent" hidden>
+        <div id="bakeryCroissantTotals" class="bakery-list"></div>
+        <div class="bakery-total-grand">Totale di tutti i cornetti <strong id="bakeryCroissantGrandTotal">0</strong></div>
+      </div>
+    </div>
+
+    <div class="bakery-window">
+      <h3>Pane da infornare</h3>
+      <div id="bakeryBreadList" class="bakery-list"></div>
+      <div id="bakeryBreadEmpty" class="empty">Nessun pane inserito.</div>
+    </div>
+
+    <div class="bakery-add bakery-add-shared">
+      <select id="bakeryTargetSection" aria-label="Sezione in cui aggiungere il prodotto">
+        <option value="remain">Cornetti rimasti</option>
+        <option value="make">Cornetti da fare</option>
+        <option value="bread">Pane da infornare</option>
+      </select>
+      <input id="bakerySharedName" type="text" maxlength="100" placeholder="Nome prodotto">
+      <input id="bakerySharedQty" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" value="0" aria-label="Quantità nuovo prodotto">
+      <button type="button" class="primary" onclick="addBakeryItem()">Aggiungi</button>
+    </div>
+
+    <div class="bakery-actions">
+      <button type="button" onclick="shareBakeryList()">Condividi lista</button>
+      <button type="button" class="primary" onclick="printBakeryList()">Stampa lista</button>
+      <button type="button" class="danger" onclick="clearBakeryList()">Azzera tutte le liste</button>
+    </div>
+  </section>
 </section>
 </main>
 
@@ -878,13 +968,16 @@ function chosen() {
 }
 
 function switchAppTab(which) {
-  const create = which === "create";
-  document.getElementById("createTab").classList.toggle("active", create);
-  document.getElementById("orderTab").classList.toggle("active", !create);
-  document.getElementById("createTabButton").classList.toggle("active", create);
-  document.getElementById("orderTabButton").classList.toggle("active", !create);
-  document.getElementById("createTabButton").setAttribute("aria-selected", String(create));
-  document.getElementById("orderTabButton").setAttribute("aria-selected", String(!create));
+  const tabs = ["create","order","bakery"];
+  tabs.forEach(tab => {
+    const active = tab === which;
+    const page = document.getElementById(tab === "create" ? "createTab" : tab === "order" ? "orderTab" : "bakeryTab");
+    const button = document.getElementById(tab === "create" ? "createTabButton" : tab === "order" ? "orderTabButton" : "bakeryTabButton");
+    page.classList.toggle("active", active);
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  });
+  if (which === "bakery") renderBakeryList();
 }
 
 function render() {
@@ -1740,5 +1833,187 @@ if("serviceWorker" in navigator &&
   refreshPin();
 })();
 </script>
+
+<script>
+const BAKERY_STORAGE_KEY = "ordiniRistoranteBakeryLists_v3";
+const BAKERY_DEFAULT_CORNETTI = ["Vuoto","Marmellata","Crema","Cioccolato"];
+const BAKERY_DEFAULT_BREAD = ["Pane mix","Baguette","Filoni neri"];
+const BAKERY_SECTIONS = {
+  remain: {name:"Cornetti rimasti", list:"bakeryRemainList", empty:"bakeryRemainEmpty"},
+  make: {name:"Cornetti da fare", list:"bakeryMakeList", empty:"bakeryMakeEmpty"},
+  bread: {name:"Pane da infornare", list:"bakeryBreadList", empty:"bakeryBreadEmpty"}
+};
+let bakeryLists = {remain:[], make:[], bread:[]};
+try {
+  const saved = JSON.parse(localStorage.getItem(BAKERY_STORAGE_KEY) || "null");
+  if (saved && typeof saved === "object") {
+    Object.keys(BAKERY_SECTIONS).forEach(key => { if (Array.isArray(saved[key])) bakeryLists[key] = saved[key]; });
+  } else {
+    const old = JSON.parse(localStorage.getItem("ordiniRistoranteBakeryLists_v2") || "null");
+    if (old && typeof old === "object") {
+      Object.keys(BAKERY_SECTIONS).forEach(key => { if (Array.isArray(old[key])) bakeryLists[key] = old[key]; });
+    } else {
+      const legacy = JSON.parse(localStorage.getItem("ordiniRistoranteBakeryList_v1") || "[]");
+      if (Array.isArray(legacy)) bakeryLists.make = legacy;
+    }
+  }
+} catch (_) {}
+// Inserisce i quattro gusti predefiniti senza azzerare eventuali quantità già salvate.
+["remain","make"].forEach(section => {
+  BAKERY_DEFAULT_CORNETTI.forEach(name => {
+    if (!bakeryLists[section].some(item => item.name.toLowerCase() === name.toLowerCase())) {
+      bakeryLists[section].push({name, qty:0, fixed:true});
+    }
+  });
+  bakeryLists[section].forEach(item => { if (item.qty === undefined || item.qty === null) item.qty = 0; });
+});
+BAKERY_DEFAULT_BREAD.forEach(name => {
+  if (!bakeryLists.bread.some(item => item.name.toLowerCase() === name.toLowerCase())) {
+    bakeryLists.bread.push({name, qty:0, fixed:true});
+  }
+});
+bakeryLists.bread.forEach(item => { if (item.qty === undefined || item.qty === null) item.qty = 0; });
+function saveBakeryList() {
+  localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
+}
+function toggleBakeryTotals() {
+  const content = document.getElementById("bakeryTotalsContent");
+  const button = document.getElementById("bakeryTotalsToggle");
+  const symbol = document.getElementById("bakeryTotalsSymbol");
+  if (!content || !button) return;
+  const expanded = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(expanded));
+  content.hidden = !expanded;
+  if (symbol) symbol.textContent = expanded ? "−" : "＋";
+}
+function renderBakeryTotals() {
+  const totals = new Map();
+  ["remain","make"].forEach(section => {
+    bakeryLists[section].forEach(item => {
+      const name = String(item.name || "").trim();
+      if (!name) return;
+      totals.set(name, (totals.get(name) || 0) + (Number(item.qty) || 0));
+    });
+  });
+  const container = document.getElementById("bakeryCroissantTotals");
+  if (container) {
+    container.innerHTML = Array.from(totals.entries()).map(([name,qty]) =>
+      `<div class="bakery-total-row"><span>${escapeHTML(name)}</span><strong>${qty}</strong></div>`
+    ).join("") || '<div class="empty">Nessuna tipologia inserita.</div>';
+  }
+  const grand = Array.from(totals.values()).reduce((sum,qty) => sum + qty, 0);
+  const grandNode = document.getElementById("bakeryCroissantGrandTotal");
+  if (grandNode) grandNode.textContent = grand;
+}
+function renderBakeryList() {
+  Object.entries(BAKERY_SECTIONS).forEach(([key, config]) => {
+    const list = document.getElementById(config.list);
+    const empty = document.getElementById(config.empty);
+    if (!list || !empty) return;
+    const items = bakeryLists[key];
+    empty.style.display = items.length ? "none" : "block";
+    list.innerHTML = items.map((item,index) => `
+      <div class="bakery-row">
+        <div class="bakery-row-name">${escapeHTML(item.name)}</div>
+        <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" step="1" value="${Number(item.qty)||0}" aria-label="Quantità ${escapeHTML(item.name)}" onchange="updateBakeryQty('${key}',${index},this.value)">
+        ${item.fixed ? '<span class="bakery-fixed-mark"></span>' : `<button type="button" class="danger" onclick="removeBakeryItem('${key}',${index})">Elimina</button>`}
+      </div>`).join("");
+  });
+  renderBakeryTotals();
+}
+function addBakeryItem() {
+  const section = document.getElementById("bakeryTargetSection").value;
+  const nameInput = document.getElementById("bakerySharedName");
+  const qtyInput = document.getElementById("bakerySharedQty");
+  const name = nameInput.value.trim();
+  const qty = Math.max(0, Math.min(999, parseInt(qtyInput.value,10)||0));
+  if (!name) { nameInput.focus(); return; }
+  bakeryLists[section].push({name,qty});
+  saveBakeryList();
+  nameInput.value = "";
+  qtyInput.value = "0";
+  renderBakeryList();
+  nameInput.focus();
+}
+function updateBakeryQty(section,index,value) {
+  if (!bakeryLists[section] || !bakeryLists[section][index]) return;
+  bakeryLists[section][index].qty = Math.max(0,Math.min(999,parseInt(value,10)||0));
+  saveBakeryList();
+  renderBakeryTotals();
+}
+function removeBakeryItem(section,index) {
+  if (!bakeryLists[section]) return;
+  bakeryLists[section].splice(index,1); saveBakeryList(); renderBakeryList();
+}
+function clearBakeryList() {
+  if (!confirm("Vuoi azzerare tutte e tre le liste del forno?")) return;
+  bakeryLists = {remain:[],make:[],bread:[]};
+  ["remain","make"].forEach(section => BAKERY_DEFAULT_CORNETTI.forEach(name => bakeryLists[section].push({name,qty:0,fixed:true})));
+  BAKERY_DEFAULT_BREAD.forEach(name => bakeryLists.bread.push({name,qty:0,fixed:true}));
+  saveBakeryList(); renderBakeryList();
+}
+function bakeryShareText() {
+  const date = new Date().toLocaleDateString("it-IT");
+  let text = "PRODUZIONE CORNETTI E FORNO\\nData: " + date;
+  Object.entries(BAKERY_SECTIONS).forEach(([key,config]) => {
+    text += "\\n\\n" + config.name.toUpperCase();
+    text += bakeryLists[key].length ? "\\n" + bakeryLists[key].map(item => item.name + " — " + (Number(item.qty)||0)).join("\\n") : "\\nNessuna voce";
+  });
+  return text;
+}
+async function shareBakeryList() {
+  const text = bakeryShareText();
+  if (navigator.share) {
+    try { await navigator.share({title:"Produzione cornetti e forno",text}); }
+    catch (error) { if (error.name !== "AbortError") alert("Condivisione non disponibile. Puoi usare Stampa lista."); }
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(text); alert("Lista copiata. Ora puoi incollarla dove vuoi."); }
+    catch (_) { alert(text); }
+  } else alert(text);
+}
+function printBakeryList() {
+  const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
+    const visibleItems = bakeryLists[key].filter(item => (Number(item.qty) || 0) > 0);
+    if (!visibleItems.length) return "";
+    const rows = visibleItems.map(item => `<tr><td>${escapeHTML(item.name)}</td><td class="qty">${Number(item.qty)||0}</td></tr>`).join("");
+    return `<h2>${config.name}</h2><table>${rows}</table>`;
+  }).join("");
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Produzione cornetti e forno</title>
+  <style>body{font-family:Arial,sans-serif;color:#243129;padding:24px}h1{font-size:21px;color:#183c32;margin-bottom:6px}h2{font-size:16px;color:#183c32;background:#e6eee8;padding:9px;border-radius:6px;margin:22px 0 8px}p{color:#66756d;margin:0 0 20px}table{width:100%;border-collapse:collapse}td{padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}td.qty{text-align:right;font-weight:bold;width:90px;background:#edf3ee}@media print{body{padding:0}}</style></head>
+  <body><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</body></html>`;
+  const win = window.open("", "_blank");
+  if (!win) { alert("Consenti l'apertura della finestra per stampare la lista."); return; }
+  win.document.open(); win.document.write(html); win.document.close(); setTimeout(() => win.print(),400);
+}
+document.getElementById("bakerySharedName")?.addEventListener("keydown",event => {
+  if (event.key === "Enter") addBakeryItem();
+});
+saveBakeryList();
+renderBakeryList();
+</script>
+<script>
+(() => {
+  const order = ["create","order","bakery"];
+  const surface = document.querySelector("main");
+  if (!surface) return;
+  let startX = 0, startY = 0;
+  surface.addEventListener("touchstart", event => {
+    if (!event.touches || event.touches.length !== 1) return;
+    startX = event.touches[0].clientX;
+    startY = event.touches[0].clientY;
+  }, {passive:true});
+  surface.addEventListener("touchend", event => {
+    if (!event.changedTouches || event.changedTouches.length !== 1) return;
+    const dx = event.changedTouches[0].clientX - startX;
+    const dy = event.changedTouches[0].clientY - startY;
+    if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    const active = order.find(key => document.getElementById(key === "create" ? "createTab" : key === "order" ? "orderTab" : "bakeryTab").classList.contains("active"));
+    const index = order.indexOf(active);
+    const next = dx < 0 ? Math.min(order.length - 1,index + 1) : Math.max(0,index - 1);
+    if (next !== index) switchAppTab(order[next]);
+  }, {passive:true});
+})();
+</script>
+
 </body>
 </html>

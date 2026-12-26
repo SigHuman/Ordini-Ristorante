@@ -2011,6 +2011,10 @@ function buildBakeryPDF() {
     hasVisibleBakeryItems = true;
     if (y < 105) addPage();
     page.push({kind:"category", y, name:config.name.toUpperCase()}); y -= 28;
+    if (key === "remain") {
+      page.push({kind:"note", y, text:"Ricordati che i cornetti rimasti li trovi nella cella frigo della sala e vanno riscaldati!"});
+      y -= 30;
+    }
     visible.forEach(item => {
       const lines = String(item.name).match(/.{1,76}(?:\\s|$)/g) || [item.name];
       const h = Math.max(24, lines.length*14+8);
@@ -2033,6 +2037,9 @@ function buildBakeryPDF() {
       if(row.kind==="title") stream+=`0.08 0.23 0.18 rg\nBT /F2 18 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
       if(row.kind==="date") stream+=`0.35 0.39 0.36 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
       if(row.kind==="category") stream+=`0.98 0.88 0.74 rg ${margin} ${row.y-6} ${pageW-2*margin} 22 re f\n0.55 0.30 0.10 rg\nBT /F2 10 Tf ${margin+8} ${row.y+1} Td (${pdfSafeText(row.name)}) Tj ET\n`;
+      if(row.kind==="note"){
+        stream+=`0.12 0.30 0.22 rg\nBT /F1 9 Tf ${margin+8} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      }
       if(row.kind==="item"){
         stream+=`0.16 0.19 0.17 rg\n`;
         row.lines.forEach((line,i)=>stream+=`BT /F1 10 Tf ${margin+8} ${row.y-i*14} Td (${pdfSafeText(line)}) Tj ET\n`);
@@ -2071,7 +2078,8 @@ function buildBakeryPreviewHTML() {
   const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
     const visible = bakeryLists[key].filter(item => (Number(item.qty)||0) > 0);
     if (!visible.length) return "";
-    return `<section><h2>${escapeHTML(config.name.toUpperCase())}</h2><div class="items">${visible.map(item => `<div class="item"><span>${escapeHTML(item.name)}</span><strong>x ${Number(item.qty)||0}</strong></div>`).join("")}</div></section>`;
+    const reminder = key === "remain" ? `<p class="remain-note">Ricordati che i cornetti rimasti li trovi nella cella frigo della sala e vanno riscaldati!</p>` : "";
+    return `<section><h2>${escapeHTML(config.name.toUpperCase())}</h2>${reminder}<div class="items">${visible.map(item => `<div class="item"><span>${escapeHTML(item.name)}</span><strong>x ${Number(item.qty)||0}</strong></div>`).join("")}</div></section>`;
   }).join("");
   return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
     *{box-sizing:border-box}body{margin:0;padding:14px;background:#e9eeea;font-family:Arial,sans-serif;color:#26352c}
@@ -2079,6 +2087,7 @@ function buildBakeryPreviewHTML() {
     h1{font-size:19px;color:#183c32;margin:0 0 7px} .date{font-size:11px;color:#66756d;margin:0 0 25px}
     section{margin:0 0 20px;break-inside:avoid}h2{font-size:12px;letter-spacing:.3px;color:#87420d;background:#fbe7cf;padding:9px;margin:0 0 5px}
     .item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:9px 7px;border-bottom:1px solid #dfe7e1;font-size:13px;line-height:1.45}.item span{min-width:0}.item strong{flex:0 0 auto;color:#183c32;font-size:13px;background:#edf3ee;border-radius:5px;padding:2px 6px}
+    .remain-note{margin:8px 7px 5px;padding:8px 10px;border-left:3px solid #527d5c;background:#eef5ef;color:#294c32;font-size:11px;line-height:1.45}
     .empty{font-size:13px;color:#66756d;margin-top:22px}
     @media(max-width:480px){body{padding:8px}.paper{padding:24px 18px;min-height:100%}}
   </style></head><body><main class="paper"><h1>PRODUZIONE CORNETTI E FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;

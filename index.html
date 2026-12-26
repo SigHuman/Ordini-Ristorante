@@ -213,6 +213,8 @@ dialog {
   max-width:94vw;
   max-height:88vh;
   overflow:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
   padding:22px;
   color:#243129;
   background:#ffffff;
@@ -463,6 +465,15 @@ dialog .empty {
 }
 .pin-enter:disabled {opacity:.42;cursor:default}
 body.pin-locked {overflow:hidden}
+/* Blocca lo scroll della pagina sottostante quando un dialog è aperto (incluso Safari iOS). */
+body.modal-scroll-locked {
+  position:fixed;
+  left:0; right:0;
+  width:100%;
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+dialog[open] { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
 
 .bakery-add {display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:8px;margin:12px 0 16px}
 .bakery-add input {min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff}
@@ -2439,6 +2450,31 @@ function printBakeryList() {
 saveBakeryList();
 renderBakeryList();
 connectBakerySync();
+</script>
+<script>
+// Blocca lo scorrimento della pagina principale mentre una finestra modale è aperta.
+// La finestra stessa continua a scorrere; la posizione della pagina viene ripristinata alla chiusura.
+(() => {
+  let savedScrollY = 0;
+  let locked = false;
+  const syncModalScroll = () => {
+    const modalOpen = !!document.querySelector("dialog[open]");
+    if (modalOpen && !locked) {
+      savedScrollY = window.scrollY || window.pageYOffset || 0;
+      document.body.style.top = `-${savedScrollY}px`;
+      document.body.classList.add("modal-scroll-locked");
+      locked = true;
+    } else if (!modalOpen && locked) {
+      document.body.classList.remove("modal-scroll-locked");
+      document.body.style.top = "";
+      locked = false;
+      window.scrollTo(0, savedScrollY);
+    }
+  };
+  const observer = new MutationObserver(syncModalScroll);
+  observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:["open"]});
+  syncModalScroll();
+})();
 </script>
 <script>
 (() => {

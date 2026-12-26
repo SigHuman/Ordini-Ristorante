@@ -2041,19 +2041,24 @@ function buildBakeryPDF() {
       }
       if(row.kind==="empty") stream+=`0.35 0.39 0.36 rg\\nBT /F1 11 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\\n`;
     });
-    const streamId=add(`<< /Length ${stream.length} >>\\nstream\\n${stream}\\nendstream`);
+    const streamBytes = new TextEncoder().encode(stream);
+    const streamId=add(`<< /Length ${streamBytes.length} >>\\nstream\\n${stream}\\nendstream`);
     pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldId} 0 R >> >> /Contents ${streamId} 0 R >>`));
   });
   objects[catalogId-1]=`<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
   objects[pagesId-1]=`<< /Type /Pages /Kids [${pageIds.map(id=>id+" 0 R").join(" ")}] /Count ${pageIds.length} >>`;
   let pdf="%PDF-1.4\\n"; const offsets=[0];
-  objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=`${i+1} 0 obj\\n${obj}\\nendobj\\n`;});
-  const xref=pdf.length; pdf+=`xref\\n0 ${objects.length+1}\\n0000000000 65535 f \\n`;
+  objects.forEach((obj,i)=>{
+    offsets.push(new TextEncoder().encode(pdf).length);
+    pdf+=`${i+1} 0 obj\\n${obj}\\nendobj\\n`;
+  });
+  const xref=new TextEncoder().encode(pdf).length;
+  pdf+=`xref\\n0 ${objects.length+1}\\n0000000000 65535 f \\n`;
   offsets.slice(1).forEach(o=>pdf+=`${String(o).padStart(10,"0")} 00000 n \\n`);
   pdf+=`trailer\\n<< /Size ${objects.length+1} /Root ${catalogId} 0 R >>\\nstartxref\\n${xref}\\n%%EOF`;
-  return new Blob([pdf],{type:"application/pdf"});
+  return new Blob([new TextEncoder().encode(pdf)],{type:"application/pdf"});
 }
-let bakeryPDFFile=null, bakeryPDFUrl=null;
+let bakeryPDFFile=null, bakeryPDFBlob=null, bakeryPDFUrl=null;
 function buildBakeryPreviewHTML() {
   const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
     const visible = bakeryLists[key].filter(item => (Number(item.qty)||0) > 0);
@@ -2073,7 +2078,9 @@ function buildBakeryPreviewHTML() {
 function shareBakeryList() {
   try {
     const blob=buildBakeryPDF();
-    bakeryPDFFile=new File([blob],"produzione-cornetti-forno.pdf",{type:"application/pdf"});
+    if (!blob || blob.size < 300 || blob.type !== "application/pdf") throw new Error("PDF non valido o vuoto.");
+    bakeryPDFBlob=blob;
+    bakeryPDFFile=new File([blob],"produzione-cornetti-forno.pdf",{type:"application/pdf",lastModified:Date.now()});
     if(bakeryPDFUrl) URL.revokeObjectURL(bakeryPDFUrl);
     bakeryPDFUrl=URL.createObjectURL(blob);
     document.getElementById("bakeryPdfFrame").srcdoc=buildBakeryPreviewHTML();
@@ -2090,19 +2097,42 @@ function closeBakeryPdfPreview() {
   if(frame) frame.srcdoc="";
 }
 async function shareBakeryPDF() {
-  if(!bakeryPDFFile) return;
   try {
-    if(navigator.share && navigator.canShare && navigator.canShare({files:[bakeryPDFFile]})) {
-      await navigator.share({files:[bakeryPDFFile],title:"Produzione cornetti e forno"});
-    } else {
-      const link=document.createElement("a");
-      link.href=bakeryPDFUrl; link.download="produzione-cornetti-forno.pdf";
-      document.body.appendChild(link); link.click(); link.remove();
-      alert("PDF scaricato. Ora puoi condividerlo dal dispositivo.");
+    if (!bakeryPDFBlob) bakeryPDFBlob = buildBakeryPDF();
+    bakeryPDFFile = new File([bakeryPDFBlob], "produzione-cornetti-forno.pdf", {
+      type: "application/pdf", lastModified: Date.now()
+    });
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[bakeryPDFFile]})) {
+      await navigator.share({
+        files:[bakeryPDFFile],
+        title:"Produzione cornetti e forno",
+        text:"Lista di produzione del forno in PDF"
+      });
+      return;
     }
+    downloadBakeryPDF();
   } catch(error) {
-    if(error.name!=="AbortError") alert("Condivisione non disponibile. Puoi aprire il PDF dall'anteprima.");
+    if (error && error.name === "AbortError") return;
+    console.error("Condivisione PDF forno non riuscita:", error);
+    try { downloadBakeryPDF(); }
+    catch(downloadError) {
+      console.error("Download PDF forno non riuscito:", downloadError);
+      alert("Non riesco a condividere il PDF. Prova con «Stampa lista».");
+    }
   }
+}
+function downloadBakeryPDF() {
+  if (!bakeryPDFBlob) throw new Error("PDF non disponibile.");
+  if (!bakeryPDFUrl) bakeryPDFUrl = URL.createObjectURL(bakeryPDFBlob);
+  const link=document.createElement("a");
+  link.href=bakeryPDFUrl;
+  link.download="produzione-cornetti-forno.pdf";
+  link.type="application/pdf";
+  link.target="_blank";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  alert("PDF pronto: se non si apre automaticamente, controlla i file scaricati e condividilo da lì.");
 }
 function printBakeryList() {
   const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
@@ -2112,11 +2142,25 @@ function printBakeryList() {
     return `<h2>${config.name}</h2><table>${rows}</table>`;
   }).join("");
   const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Produzione cornetti e forno</title>
-  <style>body{font-family:Arial,sans-serif;color:#243129;padding:24px}h1{font-size:21px;color:#183c32;margin-bottom:6px}h2{font-size:16px;color:#183c32;background:#e6eee8;padding:9px;border-radius:6px;margin:22px 0 8px}p{color:#66756d;margin:0 0 20px}table{width:100%;border-collapse:collapse}td{padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}td.qty{text-align:right;font-weight:bold;width:90px;background:#edf3ee}@media print{body{padding:0}}</style></head>
-  <body><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</body></html>`;
+  <style>
+  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f3f6f3}
+  .toolbar{position:sticky;top:0;display:flex;gap:10px;padding:12px;background:#183c32;border-radius:0 0 14px 14px;margin:-18px -18px 22px;z-index:2}
+  .toolbar button{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;flex:1}
+  .printbtn{background:#dcebdd;color:#183c32}.closebtn{background:#fff;color:#183c32}
+  .sheet{background:#fff;border-radius:12px;padding:22px;max-width:760px;margin:0 auto}
+  h1{font-size:21px;color:#183c32;margin:0 0 6px}h2{font-size:16px;color:#183c32;background:#e6eee8;padding:9px;border-radius:6px;margin:22px 0 8px}
+  p{color:#66756d;margin:0 0 20px}table{width:100%;border-collapse:collapse}td{padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}
+  td.qty{text-align:right;font-weight:bold;width:90px;background:#edf3ee}
+  @media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{padding:0;border-radius:0}}
+  </style></head>
+  <body><div class="toolbar"><button class="printbtn" onclick="window.print()">Stampa</button><button class="closebtn" onclick="window.close()">Chiudi finestra</button></div>
+  <main class="sheet"><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</main>
+  </body></html>`;
   const win = window.open("", "_blank");
   if (!win) { alert("Consenti l'apertura della finestra per stampare la lista."); return; }
-  win.document.open(); win.document.write(html); win.document.close(); setTimeout(() => win.print(),400);
+  win.document.open(); win.document.write(html); win.document.close();
+  // Su iPhone l'utente può scegliere Stampa e poi Chiudi finestra.
+  setTimeout(() => { try { win.focus(); win.print(); } catch(e) {} }, 500);
 }
 
 saveBakeryList();

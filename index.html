@@ -112,6 +112,8 @@ h2 {font-size:17px;margin:0 0 12px}
 .products {
   display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
 }
+.products.wine-list {grid-template-columns:1fr}
+.wine-disclosure .products {grid-template-columns:1fr}
 .wine-disclosure {
   margin-top:12px;border:1px solid var(--line);border-radius:11px;
   background:#f8faf8;overflow:hidden;
@@ -1371,6 +1373,8 @@ function renderProducts() {
         ).join("")}
       </select>
     </div>`;
+
+  document.getElementById("products").classList.toggle("wine-list", activeCategory === "Vini");
 
   const separateWines = activeCategory === "Tutte";
   const foods = separateWines ? list.filter(p=>p.category!=="Vini") : list;

@@ -667,6 +667,36 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 #printPreviewContent .category-row td {background:#eee5d7}
 @media print {body{background:#fff}}
 
+
+/* MOBILE v89: header actions on one line + compact two-column catalog */
+@media (max-width:760px) {
+  .header-inner {align-items:stretch;flex-direction:column;gap:12px}
+  .header-inner > div:first-child {width:100%}
+  .header-actions {
+    width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;flex-wrap:nowrap;
+  }
+  .header-actions button {
+    min-width:0;width:100%;min-height:38px;padding:7px 2px;
+    border-radius:8px;font-size:clamp(9px,2.7vw,11px);
+    line-height:1.1;white-space:nowrap;
+  }
+  .products {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .product {min-width:0;gap:5px;padding:7px 6px;border-radius:10px}
+  .product-info {flex:1 1 0;min-width:0;gap:5px}
+  .product-info input[type="checkbox"] {flex:0 0 16px;width:16px;height:16px;margin:0}
+  .product span {min-width:0;font-size:11px;line-height:1.18;overflow-wrap:anywhere}
+  .catalog-quantity {flex:0 0 45px;width:45px;min-width:45px;min-height:34px;padding:4px 1px;font-size:11px}
+}
+@media (max-width:360px) {
+  .header-actions {gap:4px}
+  .header-actions button {font-size:9px;padding-left:1px;padding-right:1px}
+  .products {gap:5px}
+  .product {gap:4px;padding:6px 4px}
+  .product span {font-size:10px}
+  .catalog-quantity {flex-basis:42px;width:42px;min-width:42px;font-size:10px}
+}
+
 </style>
 </head>
 

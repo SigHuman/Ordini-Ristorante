@@ -383,10 +383,76 @@ dialog .empty {
   padding:13px 12px;
   font-size:16px;
 }
+
+#pinGate {
+  position:fixed;inset:0;z-index:99999;display:flex;align-items:center;
+  justify-content:center;padding:22px;background:#183c32;
+  padding-top:max(22px,env(safe-area-inset-top));
+  padding-bottom:max(22px,env(safe-area-inset-bottom));
+}
+#pinGate[hidden] {display:none}
+.pin-card {
+  width:100%;max-width:340px;padding:27px 22px 22px;background:#f7f9f7;
+  border-radius:22px;text-align:center;box-shadow:0 18px 55px #0003;
+}
+.pin-lock {
+  width:48px;height:48px;margin:0 auto 13px;border-radius:50%;
+  display:grid;place-items:center;background:#e2ebe5;color:#183c32;
+  font-size:18px;border:2px solid #c8d8ce;
+}
+.pin-card h2 {margin:0 0 7px;color:#183c32;font-size:18px}
+.pin-card p {margin:0;color:#718078;font-size:13px}
+.pin-dots {display:flex;justify-content:center;gap:15px;margin:22px 0 8px}
+.pin-dots span {width:13px;height:13px;border:1.8px solid #789086;border-radius:50%;background:transparent}
+.pin-dots span.filled {background:#183c32;border-color:#183c32}
+.pin-error {height:19px;color:#a33c32;font-size:12px;margin-bottom:8px}
+.pin-keypad {display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pin-keypad button {
+  min-height:53px;border-radius:12px;background:#e8efea;color:#183c32;
+  font-size:21px;font-weight:600;padding:8px;
+  -webkit-tap-highlight-color:transparent;
+}
+.pin-keypad button:active {background:#d3e1d8}
+.pin-keypad button.pin-function {font-size:12px;background:#f0f2f0}
+.pin-enter {
+  width:100%;min-height:48px;margin-top:13px;border-radius:12px;
+  background:#183c32;color:#fff;font-size:15px;
+}
+.pin-enter:disabled {opacity:.42;cursor:default}
+body.pin-locked {overflow:hidden}
 </style>
 </head>
 
 <body>
+
+<!-- Blocco iniziale con PIN -->
+<div id="pinGate" role="dialog" aria-modal="true" aria-label="Inserisci PIN">
+  <div class="pin-card">
+    <div class="pin-lock">●</div>
+    <h2>ORDINI RISTORANTE</h2>
+    <p>Inserisci il PIN per entrare</p>
+    <div id="pinDots" class="pin-dots" aria-label="PIN inserito">
+      <span></span><span></span><span></span>
+    </div>
+    <div id="pinError" class="pin-error" aria-live="polite"></div>
+    <div class="pin-keypad">
+      <button type="button" data-pin-key="1">1</button>
+      <button type="button" data-pin-key="2">2</button>
+      <button type="button" data-pin-key="3">3</button>
+      <button type="button" data-pin-key="4">4</button>
+      <button type="button" data-pin-key="5">5</button>
+      <button type="button" data-pin-key="6">6</button>
+      <button type="button" data-pin-key="7">7</button>
+      <button type="button" data-pin-key="8">8</button>
+      <button type="button" data-pin-key="9">9</button>
+      <button type="button" class="pin-function" data-pin-action="clear">Cancella</button>
+      <button type="button" data-pin-key="0">0</button>
+      <button type="button" class="pin-function" data-pin-action="back">⌫</button>
+    </div>
+    <button type="button" id="pinEnter" class="pin-enter" disabled>Entra</button>
+  </div>
+</div>
+
 <div class="auth-status">Accesso riservato ai collaboratori</div>
   </form>
 </div>
@@ -1617,6 +1683,62 @@ if("serviceWorker" in navigator &&
     navigator.serviceWorker.register("./sw.js").catch(console.error);
   });
 }
+</script>
+
+<script>
+(() => {
+  const gate = document.getElementById("pinGate");
+  const dots = [...document.querySelectorAll("#pinDots span")];
+  const error = document.getElementById("pinError");
+  const enter = document.getElementById("pinEnter");
+  let entered = "";
+
+  function refreshPin() {
+    dots.forEach((dot, i) => dot.classList.toggle("filled", i < entered.length));
+    enter.disabled = entered.length !== 3;
+  }
+  function addDigit(digit) {
+    if (entered.length >= 3) return;
+    entered += digit;
+    error.textContent = "";
+    refreshPin();
+  }
+  function clearPin() {
+    entered = "";
+    error.textContent = "";
+    refreshPin();
+  }
+  function checkPin() {
+    if (entered === "555") {
+      gate.hidden = true;
+      document.body.classList.remove("pin-locked");
+    } else {
+      error.textContent = "PIN non corretto. Riprova.";
+      entered = "";
+      refreshPin();
+    }
+  }
+  document.querySelectorAll("[data-pin-key]").forEach(button => {
+    button.addEventListener("click", () => addDigit(button.dataset.pinKey));
+  });
+  document.querySelector('[data-pin-action="clear"]').addEventListener("click", clearPin);
+  document.querySelector('[data-pin-action="back"]').addEventListener("click", () => {
+    entered = entered.slice(0, -1);
+    error.textContent = "";
+    refreshPin();
+  });
+  enter.addEventListener("click", checkPin);
+  document.addEventListener("keydown", event => {
+    if (gate.hidden) return;
+    if (/^[0-9]$/.test(event.key)) addDigit(event.key);
+    else if (event.key === "Backspace") {
+      entered = entered.slice(0, -1);
+      refreshPin();
+    } else if (event.key === "Enter" && entered.length === 3) checkPin();
+  });
+  document.body.classList.add("pin-locked");
+  refreshPin();
+})();
 </script>
 </body>
 </html>

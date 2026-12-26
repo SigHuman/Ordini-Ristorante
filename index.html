@@ -454,8 +454,13 @@ body.pin-locked {overflow:hidden}
 .bakery-total-grand strong {font-size:18px;min-width:48px;text-align:center;padding:4px 8px;border:2px solid #d98932;border-radius:8px;background:#fff2df}
 .bakery-window .empty {padding:8px 0}
 
-.bakery-pdf-dialog {width:min(720px,96vw);height:min(88vh,900px);display:flex;flex-direction:column;gap:8px}
+.bakery-pdf-dialog {width:min(720px,96vw);height:min(88vh,900px);flex-direction:column;gap:8px;display:none}
+.bakery-pdf-dialog[open] {display:flex}
 .bakery-pdf-dialog h2 {flex:0 0 auto}
+@media(max-width:600px) {
+  .bakery-pdf-dialog {width:calc(100vw - 20px);height:calc(100dvh - 24px);max-width:none;max-height:none;padding:14px}
+  .bakery-pdf-frame {min-height:0}
+}
 .bakery-pdf-frame {width:100%;flex:1 1 auto;min-height:220px;border:1px solid #d5e1d9;border-radius:10px;background:#eef2ee}
 .bakery-pdf-dialog .dialog-actions {flex:0 0 auto}
 .bakery-add-card {margin:10px 0 4px;padding:9px 10px;border:1px solid #dce5dd;border-radius:10px;background:#f7f9f7}
@@ -2049,13 +2054,29 @@ function buildBakeryPDF() {
   return new Blob([pdf],{type:"application/pdf"});
 }
 let bakeryPDFFile=null, bakeryPDFUrl=null;
+function buildBakeryPreviewHTML() {
+  const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
+    const visible = bakeryLists[key].filter(item => (Number(item.qty)||0) > 0);
+    if (!visible.length) return "";
+    return `<section><h2>${escapeHTML(config.name.toUpperCase())}</h2><table>${visible.map(item => `<tr><td>${escapeHTML(item.name)}</td><td>${Number(item.qty)||0}</td></tr>`).join("")}</table></section>`;
+  }).join("");
+  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    *{box-sizing:border-box}body{margin:0;padding:14px;background:#e9eeea;font-family:Arial,sans-serif;color:#26352c}
+    .paper{max-width:595px;min-height:760px;margin:0 auto;padding:34px 30px;background:#fff;box-shadow:0 2px 12px #20352a20}
+    h1{font-size:19px;color:#183c32;margin:0 0 7px} .date{font-size:11px;color:#66756d;margin:0 0 25px}
+    section{margin:0 0 20px;break-inside:avoid}h2{font-size:12px;letter-spacing:.3px;color:#87420d;background:#fbe7cf;padding:9px;margin:0 0 5px}
+    table{width:100%;border-collapse:collapse}td{padding:9px 7px;border-bottom:1px solid #dfe7e1;font-size:13px}td:last-child{text-align:right;font-weight:bold;width:65px}
+    .empty{font-size:13px;color:#66756d;margin-top:22px}
+    @media(max-width:480px){body{padding:8px}.paper{padding:24px 18px;min-height:100%}}
+  </style></head><body><main class="paper"><h1>PRODUZIONE CORNETTI E FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;
+}
 function shareBakeryList() {
   try {
     const blob=buildBakeryPDF();
     bakeryPDFFile=new File([blob],"produzione-cornetti-forno.pdf",{type:"application/pdf"});
     if(bakeryPDFUrl) URL.revokeObjectURL(bakeryPDFUrl);
     bakeryPDFUrl=URL.createObjectURL(blob);
-    document.getElementById("bakeryPdfFrame").src=bakeryPDFUrl;
+    document.getElementById("bakeryPdfFrame").srcdoc=buildBakeryPreviewHTML();
     document.getElementById("bakeryPdfPreviewDialog").showModal();
   } catch(error) {
     console.error("Creazione PDF forno fallita:",error);
@@ -2065,6 +2086,8 @@ function shareBakeryList() {
 function closeBakeryPdfPreview() {
   const dialog=document.getElementById("bakeryPdfPreviewDialog");
   if(dialog && dialog.open) dialog.close();
+  const frame=document.getElementById("bakeryPdfFrame");
+  if(frame) frame.srcdoc="";
 }
 async function shareBakeryPDF() {
   if(!bakeryPDFFile) return;

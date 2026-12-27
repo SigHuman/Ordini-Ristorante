@@ -1,5 +1,5 @@
-const CACHE_NAME = "ordini-ristorante-v100";
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png"];
+const CACHE_NAME = "ordini-ristorante-v101";
+const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./planimetria-sala-approvata.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(

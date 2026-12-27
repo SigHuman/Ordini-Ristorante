@@ -1000,12 +1000,14 @@ const firebaseConfig = {
 let sharedDatabase = null, remoteReady = false, applyingRemote = false;
 let remoteWriteTimer = null;
 let localStateDirty = false;
+let historyRemoteReady = false, historyLocalDirty = false, historyWriteTimer = null;
 
 function startFirebase() {
   try {
     firebase.initializeApp(firebaseConfig);
     sharedDatabase = firebase.database();
     connectSharedData();
+    connectHistorySync();
   } catch (error) {
     console.error("Firebase non disponibile:", error);
     toast("Collegamento al database non riuscito.");
@@ -1031,10 +1033,14 @@ function connectSharedData() {
     }
     applyingRemote = true;
     if (remoteState && Array.isArray(remoteState.products)) {
+      const currentHistory = Array.isArray(state.history) ? state.history : [];
+      const currentBakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
       state = remoteState;
       state.selected = state.selected || {};
-      state.history = Array.isArray(state.history) ? state.history : [];
-      state.bakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
+      // Lo storico ha un nodo Firebase dedicato: non deve essere sovrascritto
+      // da copie eventualmente più vecchie contenute nello stato generale.
+      state.history = currentHistory;
+      state.bakeryHistory = currentBakeryHistory;
       state.notes = Array.isArray(state.notes) ? state.notes : [];
       // Migrazione anche dei dati arrivati dal cloud: il vecchio nome categoria
       // poteva essere reintrodotto dal listener Firebase dopo la migrazione locale.
@@ -1066,6 +1072,59 @@ function connectSharedData() {
     console.error(error);
     toast("Errore di sincronizzazione: controlla le regole Firebase.");
   });
+}
+
+function connectHistorySync() {
+  if (!sharedDatabase || historyRemoteReady) return;
+  const historyRef = sharedDatabase.ref("ordiniRistorante/historyState");
+  historyRef.on("value", snapshot => {
+    const remoteHistory = snapshot.val();
+    if (!historyRemoteReady && historyLocalDirty) {
+      historyRef.set({
+        history: Array.isArray(state.history) ? state.history : [],
+        bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
+      }).then(() => {
+        historyRemoteReady = true;
+        historyLocalDirty = false;
+      }).catch(error => {
+        console.error("Prima sincronizzazione storico non riuscita:", error);
+        toast("Storico salvato sul dispositivo; sincronizzazione da riprovare.");
+      });
+      return;
+    }
+    if (remoteHistory && typeof remoteHistory === "object") {
+      state.history = Array.isArray(remoteHistory.history) ? remoteHistory.history : [];
+      state.bakeryHistory = Array.isArray(remoteHistory.bakeryHistory) ? remoteHistory.bakeryHistory : [];
+    } else {
+      historyRef.set({
+        history: Array.isArray(state.history) ? state.history : [],
+        bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
+      }).catch(error => console.error("Inizializzazione storico cloud non riuscita:", error));
+    }
+    historyRemoteReady = true;
+    historyLocalDirty = false;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (error) {}
+    const dialog = document.getElementById("historyDialog");
+    if (dialog && dialog.open) openHistory();
+  }, error => {
+    console.error("Lettura storico cloud non riuscita:", error);
+    toast("Impossibile aggiornare lo storico condiviso.");
+  });
+}
+
+function queueHistorySync() {
+  historyLocalDirty = true;
+  if (!sharedDatabase || !historyRemoteReady) return;
+  clearTimeout(historyWriteTimer);
+  historyWriteTimer = setTimeout(() => {
+    sharedDatabase.ref("ordiniRistorante/historyState").set({
+      history: Array.isArray(state.history) ? state.history : [],
+      bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
+    }).then(() => { historyLocalDirty = false; }).catch(error => {
+      console.error("Scrittura storico cloud non riuscita:", error);
+      toast("Modifica salvata sul dispositivo, ma lo storico non è stato sincronizzato.");
+    });
+  }, 200);
 }
 
 function queueRemoteSave() {
@@ -1298,7 +1357,7 @@ BACKUP_PRODUCTS.forEach(p => {
 // reintroduca la vecchia categoria e lascia tutti i prodotti in un'unica categoria.
 state.products.forEach(product => { product.category = normalizeCategoryName(product.category); });
 let activeCategory = "Tutte";
-persist();
+try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (error) {}
 
 function persist() {
   localStorage.setItem(KEY,JSON.stringify(state));
@@ -1881,6 +1940,7 @@ function saveOrder() {
   }
   try {
     persist();
+    queueHistorySync();
     toast("Ordine salvato nello storico.");
   } catch(error) {
     state.history = previousHistory;
@@ -1924,7 +1984,8 @@ function openHistory() {
       <div class="history-day-lists">${day.entries.map(renderEntry).join("")}</div>
     </section>
   `).join("") : '<div class="empty">Nessuna lista salvata.</div>';
-  document.getElementById("historyDialog").showModal();
+  const historyDialog = document.getElementById("historyDialog");
+  if (!historyDialog.open) historyDialog.showModal();
 }
 
 let pendingHistoryDeleteId = null;
@@ -1947,6 +2008,7 @@ async function saveBakeryHistory() {
   // Salva subito sul dispositivo e non dipende dal timer di sincronizzazione.
   localStorage.setItem(KEY, JSON.stringify(state));
   localStateDirty = true;
+  queueHistorySync();
   clearTimeout(remoteWriteTimer);
 
   const button = document.getElementById("saveBakeryHistoryButton");
@@ -2054,6 +2116,7 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
     }
     state.bakeryHistory = state.bakeryHistory.filter(item => item.id !== bakeryId);
     persist();
+    queueHistorySync();
     pendingBakeryHistoryId = null;
     closeDialog("deleteHistoryPasswordDialog");
     openHistory();
@@ -2077,6 +2140,7 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
   }
   state.history = state.history.filter(o => o.id !== id);
   persist();
+  queueHistorySync();
   pendingHistoryDeleteId = null;
   closeDialog("deleteHistoryPasswordDialog");
   openHistory();
@@ -2256,6 +2320,7 @@ function importBackup(event) {
         state.bakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
         applyCatalogMigrations();
         persist();
+        queueHistorySync();
         if (restoredBakeryLists && typeof restoredBakeryLists === "object") {
           bakeryLists = {
             remain:Array.isArray(restoredBakeryLists.remain)?restoredBakeryLists.remain:[],

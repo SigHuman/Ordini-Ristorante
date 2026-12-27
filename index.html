@@ -2804,7 +2804,13 @@ function printBakeryList() {
   setTimeout(() => { try { win.focus(); win.print(); } catch(e) {} }, 500);
 }
 
-saveBakeryList();
+// Persistenza iniziale silenziosa: non deve essere interpretata come una modifica
+// dell'utente, altrimenti il primo listener Firebase può sovrascrivere la lista condivisa.
+try {
+  localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
+} catch (error) {
+  console.error("Salvataggio iniziale locale Forno non riuscito:", error);
+}
 renderBakeryList();
 connectBakerySync();
 </script>

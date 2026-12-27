@@ -1685,6 +1685,7 @@ function buildOrderPDF() {
 
   pages.forEach(pageContent => {
     let stream = "";
+    let itemStripe = 0;
     pageContent.forEach(row => {
       if (row.kind === "title") {
         stream += `0.16 0.15 0.14 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
@@ -1705,7 +1706,8 @@ function buildOrderPDF() {
         stream += `0.20 0.18 0.16 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\n`;
       } else if (row.kind === "item") {
         const rowBoxHeight = row.isWine ? 17 : Math.max(23, row.titleLines.length * 16 + (row.subtitleLines.length ? 9 + row.subtitleLines.length * 16 : 0) + 8);
-        stream += `0.985 0.978 0.958 rg ${margin} ${row.y-9} ${pageW-2*margin} ${rowBoxHeight} re f\n`;
+        const rowFill = (itemStripe++ % 2 === 0) ? "0.985 0.978 0.958" : "1 1 1";
+        stream += `${rowFill} rg ${margin} ${row.y-9} ${pageW-2*margin} ${rowBoxHeight} re f\n`;
         stream += `0.16 0.15 0.14 rg\n`;
         const qtyText = row.quantity ? pdfSafeText(row.quantity) : "";
         const textX = margin + 7;
@@ -2498,9 +2500,10 @@ function buildBakeryPDF() {
   let page = [], y = 770;
   function addPage() {
     if (page.length) pages.push(page);
-    page = [{kind:"title", y:790, text:"PRODUZIONE CORNETTI E FORNO"},
-            {kind:"date", y:766, text:"Data: " + new Date().toLocaleDateString("it-IT")}];
-    y = 735;
+    page = [{kind:"title", y:790, text:"LISTA FORNO"},
+            {kind:"date", y:766, text:"Data: " + new Date().toLocaleDateString("it-IT")},
+            {kind:"rule", y:748}];
+    y = 728;
   }
   addPage();
   let hasVisibleBakeryItems = false;
@@ -2544,10 +2547,12 @@ function buildBakeryPDF() {
   const pageIds=[];
   pages.forEach(rows=>{
     let stream="";
+    let bakeryStripe=0;
     rows.forEach(row=>{
-      if(row.kind==="title") stream+=`0.16 0.15 0.14 rg\nBT /F2 18 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      if(row.kind==="title") stream+=`0.16 0.15 0.14 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
       if(row.kind==="date") stream+=`0.40 0.37 0.33 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
-      if(row.kind==="category") stream+=`0.94 0.90 0.82 rg ${margin} ${row.y-6} ${pageW-2*margin} 22 re f\n0.22 0.19 0.16 rg\nBT /F2 10 Tf ${margin+8} ${row.y+1} Td (${pdfSafeText(row.name)}) Tj ET\n`;
+      if(row.kind==="rule") stream+=`0.72 0.57 0.32 RG 1.1 w ${margin} ${row.y} m ${pageW-margin} ${row.y} l S\n`;
+      if(row.kind==="category") stream+=`0.91 0.86 0.76 rg ${margin} ${row.y-6} ${pageW-2*margin} 22 re f\n0.72 0.57 0.32 RG 0.7 w ${margin} ${row.y-6} ${pageW-2*margin} 22 re S\n0.22 0.19 0.16 rg\nBT /F2 10 Tf ${margin+8} ${row.y+1} Td (${pdfSafeText(row.name)}) Tj ET\n`;
       if(row.kind==="note"){
         stream+=`0.96 0.94 0.90 rg ${row.x} ${row.y-row.height+9} ${row.width} ${row.height} re f\n`;
         stream+=`0.72 0.57 0.32 RG 0.8 w ${row.x} ${row.y-row.height+9} ${row.width} ${row.height} re S\n`;
@@ -2558,7 +2563,8 @@ function buildBakeryPDF() {
         const itemX = row.x ?? margin+8;
         const itemWidth = row.width ?? pageW-2*margin-16;
         stream+=`0.12 0.11 0.10 rg\n`;
-        stream+=`0.985 0.978 0.958 rg ${itemX-8} ${row.y-6} ${itemWidth+8} ${row.h} re f\n`;
+        const rowFill=(bakeryStripe++%2===0)?"0.985 0.978 0.958":"1 1 1";
+        stream+=`${rowFill} rg ${itemX-8} ${row.y-6} ${itemWidth+8} ${row.h} re f\n`;
         row.lines.forEach((line,i)=>stream+=`BT /F1 10 Tf ${itemX} ${row.y-i*14} Td (${pdfSafeText(line)}) Tj ET\n`);
         const lastLine = row.lines[row.lines.length-1] || "";
         const qtyX = Math.min(itemX+itemWidth-30, itemX+lastLine.length*5.2+9);
@@ -2604,14 +2610,14 @@ function buildBakeryPreviewHTML() {
   return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
     *{box-sizing:border-box}body{margin:0;padding:14px;background:#eee8df;font-family:Arial,sans-serif;color:#292622}
     .paper{max-width:595px;min-height:760px;margin:0 auto;padding:34px 30px;background:#fff;box-shadow:0 2px 12px #352b1f18}
-    h1{font-size:19px;color:#292622;margin:0 0 7px}.date{font-size:11px;color:#66756d;margin:0 0 25px}
-    section{margin:0 0 20px;break-inside:avoid}h2{font-size:12px;letter-spacing:.3px;color:#87420d;background:#eee5d7;padding:9px;margin:0 0 5px}
+    h1{font-size:20px;letter-spacing:.2px;color:#292622;margin:0 0 7px}.date{font-size:11px;color:#756b5b;margin:0 0 17px;padding-bottom:14px;border-bottom:1px solid #b89459}
+    section{margin:0 0 20px;break-inside:avoid}h2{font-size:12px;letter-spacing:.3px;color:#292622;background:#e8decc;border:1px solid #b89459;border-radius:4px;padding:9px;margin:0 0 5px}
     .remain-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;align-items:start}
-    .item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:9px 7px;border-bottom:1px solid #dfe7e1;font-size:13px;line-height:1.45}.item span{min-width:0}.item strong{flex:0 0 auto;color:#292622;font-size:13px;background:#f4ead8;border-radius:5px;padding:2px 6px}
+    .item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:9px 7px;border-bottom:1px solid #e8e1d5;font-size:13px;line-height:1.45}.item span{min-width:0}.item strong{flex:0 0 auto;color:#171717;font-size:13px;background:#eee5d7;border-radius:5px;padding:2px 6px}
     .remain-note{margin:8px 0 0;padding:11px 12px;border:1px solid #c5a66b;border-left:4px solid #a9874d;border-radius:7px;background:#f4ead8;color:#5d4728;font-size:11px;line-height:1.5}
     .empty{font-size:13px;color:#66756d;margin-top:22px}
     @media(max-width:480px){.paper{padding:24px 18px}.remain-layout{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:8px}.item{font-size:11px;padding:7px 4px}.item strong{font-size:11px}.remain-note{font-size:10px;padding:8px}}
-  </style></head><body><main class="paper"><h1>PRODUZIONE CORNETTI E FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;
+  </style></head><body><main class="paper"><h1>LISTA FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;
 }
 function shareBakeryList() {
   try {
@@ -2646,7 +2652,7 @@ async function shareBakeryPDF() {
     if (navigator.share && navigator.canShare && navigator.canShare({files:[bakeryPDFFile]})) {
       await navigator.share({
         files:[bakeryPDFFile],
-        title:"Produzione cornetti e forno",
+        title:"Lista Forno",
         text:"Lista di produzione del forno in PDF"
       });
       return;

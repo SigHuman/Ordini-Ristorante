@@ -1,4 +1,4 @@
-const CACHE_NAME = "ordini-ristorante-v90";
+const CACHE_NAME = "ordini-ristorante-v93";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {

@@ -880,7 +880,7 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 </dialog>
 
 <div id="printArea">
-  <h1>ORDINE PRODOTTI SALA - HOTEL BELLEVUE</h1>
+  <h1>ORDINE PRODOTTI SALA</h1>
   <p id="printDate"></p>
   <table>
     <thead><tr><th>Prodotto e quantità</th></tr></thead>
@@ -1619,13 +1619,13 @@ function buildOrderPDF() {
     if (page.length) pages.push(page);
     page = []; y = 735;
     if (first) {
-      page.push({ kind: "title", y: 790, text: "ORDINE PRODOTTI SALA - HOTEL BELLEVUE" });
+      page.push({ kind: "title", y: 790, text: "ORDINE PRODOTTI SALA" });
       page.push({ kind: "date", y: 766, text: dateLabel });
       page.push({ kind: "rule", y: 748 });
       page.push({ kind: "tableHeader", y: 728 });
       y = 700;
     } else {
-      page.push({ kind: "continued", y: 790, text: "ORDINE PRODOTTI SALA - HOTEL BELLEVUE" });
+      page.push({ kind: "continued", y: 790, text: "ORDINE PRODOTTI SALA" });
       page.push({ kind: "rule", y: 772 });
     }
   }
@@ -1687,37 +1687,46 @@ function buildOrderPDF() {
     let stream = "";
     pageContent.forEach(row => {
       if (row.kind === "title") {
-        stream += `0.08 0.23 0.18 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+        stream += `0.16 0.15 0.14 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
       } else if (row.kind === "date") {
-        stream += `0.35 0.39 0.36 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+        stream += `0.40 0.37 0.33 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
       } else if (row.kind === "continued") {
-        stream += `0.08 0.23 0.18 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+        stream += `0.16 0.15 0.14 rg\nBT /F2 20 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
       } else if (row.kind === "rule") {
-        stream += `0.72 0.76 0.73 RG 0.8 w ${margin} ${row.y} m ${pageW-margin} ${row.y} l S\n`;
+        stream += `0.72 0.57 0.32 RG 1.1 w ${margin} ${row.y} m ${pageW-margin} ${row.y} l S\n`;
       } else if (row.kind === "tableHeader") {
-        stream += `0.89 0.94 0.90 rg ${margin} ${row.y-7} ${pageW-2*margin} 23 re f\n`;
-        stream += `0.78 0.82 0.79 RG 0.7 w ${margin} ${row.y-7} ${pageW-2*margin} 23 re S\n`;
-        stream += `0.12 0.16 0.14 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (Prodotto e quantita) Tj ET\n`;
+        stream += `0.96 0.94 0.90 rg ${margin} ${row.y-7} ${pageW-2*margin} 23 re f\n`;
+        stream += `0.78 0.69 0.54 RG 0.7 w ${margin} ${row.y-7} ${pageW-2*margin} 23 re S\n`;
+        stream += `0.16 0.15 0.14 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (Prodotto e quantita) Tj ET\n`;
       } else if (row.kind === "category") {
         const catH = 22;
-        stream += `0.84 0.90 0.85 rg ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re f\n`;
-        stream += `0.78 0.84 0.80 RG 0.6 w ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re S\n`;
-        stream += `0.08 0.23 0.18 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\n`;
+        stream += `0.94 0.90 0.82 rg ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re f\n`;
+        stream += `0.72 0.57 0.32 RG 0.8 w ${margin} ${row.y-6} ${pageW-2*margin} ${catH} re S\n`;
+        stream += `0.20 0.18 0.16 rg\nBT /F2 10 Tf ${margin+9} ${row.y+1} Td (${pdfSafeText(row.name.toUpperCase())}) Tj ET\n`;
       } else if (row.kind === "item") {
-        stream += `0.16 0.19 0.17 rg\n`;
+        const rowBoxHeight = row.isWine ? 17 : Math.max(23, row.titleLines.length * 16 + (row.subtitleLines.length ? 9 + row.subtitleLines.length * 16 : 0) + 8);
+        stream += `0.985 0.978 0.958 rg ${margin} ${row.y-9} ${pageW-2*margin} ${rowBoxHeight} re f\n`;
+        stream += `0.16 0.15 0.14 rg\n`;
         const qtyText = row.quantity ? pdfSafeText(row.quantity) : "";
         const textX = margin + 7;
         if (row.isWine) {
-          const line = `${row.titleLines[0] || ""}${qtyText ? "  " + qtyText : ""}`;
+          const line = row.titleLines[0] || "";
           const availableWidth = pageW - margin - 16 - textX;
           const estimatedWidth = line.length * 5.15;
-          const horizontalScale = Math.min(100, Math.max(62, (availableWidth / Math.max(1, estimatedWidth)) * 100));
+          const horizontalScale = Math.min(100, Math.max(62, (availableWidth / Math.max(1, estimatedWidth + (qtyText ? 34 : 0))) * 100));
           stream += `BT /F1 10 Tf ${horizontalScale.toFixed(2)} Tz ${textX} ${row.y} Td (${pdfSafeText(line)}) Tj ET\n`;
+          if (qtyText) {
+            const qtyX = textX + estimatedWidth * horizontalScale / 100 + 8;
+            stream += `0 0 0 rg\nBT /F2 10 Tf ${qtyX.toFixed(2)} ${row.y} Td (${qtyText}) Tj ET\n`;
+          }
         } else {
           let textY = row.y;
           row.titleLines.forEach((line, index) => {
-            const lineWithQuantity = index === 0 && qtyText ? `${line}  ${qtyText}` : line;
-            stream += `BT /F1 10 Tf ${textX} ${textY} Td (${pdfSafeText(lineWithQuantity)}) Tj ET\n`;
+            stream += `BT /F1 10 Tf ${textX} ${textY} Td (${pdfSafeText(line)}) Tj ET\n`;
+            if (index === 0 && qtyText) {
+              const qtyX = textX + line.length * 5.2 + 8;
+              stream += `0 0 0 rg\nBT /F2 10 Tf ${qtyX.toFixed(2)} ${textY} Td (${qtyText}) Tj ET\n`;
+            }
             textY -= 16;
           });
           if (row.subtitleLines.length) {
@@ -1729,7 +1738,7 @@ function buildOrderPDF() {
           }
         }
         const boxHeight = row.isWine ? 17 : Math.max(23, row.titleLines.length * 16 + (row.subtitleLines.length ? 9 + row.subtitleLines.length * 16 : 0) + 8);
-        stream += `0.78 0.82 0.79 RG 0.6 w ${margin} ${row.y-9} ${pageW-2*margin} ${boxHeight} re S\n`;
+        stream += `0.82 0.75 0.63 RG 0.65 w ${margin} ${row.y-9} ${pageW-2*margin} ${boxHeight} re S\n`;
       }
     });
     const streamId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
@@ -2536,24 +2545,25 @@ function buildBakeryPDF() {
   pages.forEach(rows=>{
     let stream="";
     rows.forEach(row=>{
-      if(row.kind==="title") stream+=`0.08 0.23 0.18 rg\nBT /F2 18 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
-      if(row.kind==="date") stream+=`0.35 0.39 0.36 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
-      if(row.kind==="category") stream+=`0.98 0.88 0.74 rg ${margin} ${row.y-6} ${pageW-2*margin} 22 re f\n0.55 0.30 0.10 rg\nBT /F2 10 Tf ${margin+8} ${row.y+1} Td (${pdfSafeText(row.name)}) Tj ET\n`;
+      if(row.kind==="title") stream+=`0.16 0.15 0.14 rg\nBT /F2 18 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      if(row.kind==="date") stream+=`0.40 0.37 0.33 rg\nBT /F1 10 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
+      if(row.kind==="category") stream+=`0.94 0.90 0.82 rg ${margin} ${row.y-6} ${pageW-2*margin} 22 re f\n0.22 0.19 0.16 rg\nBT /F2 10 Tf ${margin+8} ${row.y+1} Td (${pdfSafeText(row.name)}) Tj ET\n`;
       if(row.kind==="note"){
-        stream+=`0.90 0.95 0.90 rg ${row.x} ${row.y-row.height+9} ${row.width} ${row.height} re f\n`;
-        stream+=`0.66 0.78 0.68 RG 0.8 w ${row.x} ${row.y-row.height+9} ${row.width} ${row.height} re S\n`;
-        stream+=`0.16 0.30 0.20 rg\n`;
+        stream+=`0.96 0.94 0.90 rg ${row.x} ${row.y-row.height+9} ${row.width} ${row.height} re f\n`;
+        stream+=`0.72 0.57 0.32 RG 0.8 w ${row.x} ${row.y-row.height+9} ${row.width} ${row.height} re S\n`;
+        stream+=`0.22 0.19 0.16 rg\n`;
         row.lines.forEach((line,i)=>stream+=`BT /F1 9 Tf ${row.x+10} ${row.y-12-i*13} Td (${pdfSafeText(line)}) Tj ET\n`);
       }
       if(row.kind==="item"){
         const itemX = row.x ?? margin+8;
         const itemWidth = row.width ?? pageW-2*margin-16;
-        stream+=`0.16 0.19 0.17 rg\n`;
+        stream+=`0.12 0.11 0.10 rg\n`;
+        stream+=`0.985 0.978 0.958 rg ${itemX-8} ${row.y-6} ${itemWidth+8} ${row.h} re f\n`;
         row.lines.forEach((line,i)=>stream+=`BT /F1 10 Tf ${itemX} ${row.y-i*14} Td (${pdfSafeText(line)}) Tj ET\n`);
         const lastLine = row.lines[row.lines.length-1] || "";
-        const qtyX = Math.min(itemX+itemWidth-24, itemX+lastLine.length*5.2+9);
-        stream+=`BT /F2 10 Tf ${qtyX} ${row.y-(row.lines.length-1)*14} Td (x ${row.qty}) Tj ET\n`;
-        stream+=`0.86 0.88 0.86 RG 0.5 w ${itemX-8} ${row.y-6} ${itemWidth+8} ${row.h} re S\n`;
+        const qtyX = Math.min(itemX+itemWidth-30, itemX+lastLine.length*5.2+9);
+        stream+=`0 0 0 rg\nBT /F2 10 Tf ${qtyX} ${row.y-(row.lines.length-1)*14} Td (x ${row.qty}) Tj ET\n`;
+        stream+=`0.70 0.56 0.31 RG 0.6 w ${itemX-8} ${row.y-6} ${itemWidth+8} ${row.h} re S\n`;
       }
       if(row.kind==="empty") stream+=`0.35 0.39 0.36 rg\nBT /F1 11 Tf ${margin} ${row.y} Td (${pdfSafeText(row.text)}) Tj ET\n`;
     });

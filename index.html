@@ -2607,6 +2607,7 @@ function buildBakeryPDF() {
         stream+=`0.12 0.11 0.10 rg\n`;
         const rowFill=(bakeryStripe++%2===0)?"0.985 0.978 0.958":"1 1 1";
         stream+=`${rowFill} rg ${itemX-8} ${row.y-6} ${itemWidth+8} ${row.h} re f\n`;
+        stream+=`0.12 0.11 0.10 rg\n`;
         row.lines.forEach((line,i)=>stream+=`BT /F1 10 Tf ${itemX} ${row.y-i*14} Td (${pdfSafeText(line)}) Tj ET\n`);
         const lastLine = row.lines[row.lines.length-1] || "";
         const qtyX = Math.min(itemX+itemWidth-30, itemX+lastLine.length*5.2+9);

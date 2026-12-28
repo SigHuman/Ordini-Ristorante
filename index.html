@@ -1060,19 +1060,11 @@ function connectSharedData() {
       return;
     }
     applyingRemote = true;
-    if (remoteState && typeof remoteState === "object") {
+    if (remoteState && Array.isArray(remoteState.products)) {
       const currentHistory = Array.isArray(state.history) ? state.history : [];
       const currentBakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
       state = remoteState;
-      state.selected = state.selected && typeof state.selected === "object" ? state.selected : {};
-      // Firebase può contenere un array vuoto o record corrotti: in quel caso
-      // ripristina il catalogo predefinito e risincronizzalo davvero sul cloud.
-      const remoteProducts = normalizeProductsCollection(state.products);
-      let catalogRecovered = remoteProducts.length === 0;
-      const productsWereObject = !!state.products && !Array.isArray(state.products) && typeof state.products === "object";
-      state.products = catalogRecovered ? initialProducts() : remoteProducts;
-      if (catalogRecovered) state.selected = {};
-      if (productsWereObject) localStateDirty = true;
+      state.selected = state.selected || {};
       // Lo storico ha un nodo Firebase dedicato: non deve essere sovrascritto
       // da copie eventualmente più vecchie contenute nello stato generale.
       state.history = currentHistory;
@@ -1089,10 +1081,10 @@ function connectSharedData() {
       });
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
       render();
-      if (migrated || catalogRecovered) {
+      if (migrated) {
         sharedRef.set(state).catch(error => {
           console.error(error);
-          toast(catalogRecovered ? "Catalogo ripristinato sul dispositivo, ma non sincronizzato." : "Non riesco ad aggiornare le categorie sincronizzate.");
+          toast("Non riesco ad aggiornare le categorie sincronizzate.");
         });
       }
     } else {
@@ -1117,8 +1109,8 @@ function connectHistorySync() {
     const remoteHistory = snapshot.val();
     if (!historyRemoteReady && historyLocalDirty) {
       historyRef.set({
-        history: normalizeHistoryRecords(state.history, "order"),
-        bakeryHistory: normalizeHistoryRecords(state.bakeryHistory, "bakery")
+        history: Array.isArray(state.history) ? state.history : [],
+        bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
       }).then(() => {
         historyRemoteReady = true;
         historyLocalDirty = false;
@@ -1129,16 +1121,12 @@ function connectHistorySync() {
       return;
     }
     if (remoteHistory && typeof remoteHistory === "object") {
-      if (remoteHistory.history !== undefined && remoteHistory.history !== null) {
-        state.history = normalizeHistoryRecords(remoteHistory.history, "order");
-      }
-      if (remoteHistory.bakeryHistory !== undefined && remoteHistory.bakeryHistory !== null) {
-        state.bakeryHistory = normalizeHistoryRecords(remoteHistory.bakeryHistory, "bakery");
-      }
+      state.history = Array.isArray(remoteHistory.history) ? remoteHistory.history : [];
+      state.bakeryHistory = Array.isArray(remoteHistory.bakeryHistory) ? remoteHistory.bakeryHistory : [];
     } else {
       historyRef.set({
-        history: normalizeHistoryRecords(state.history, "order"),
-        bakeryHistory: normalizeHistoryRecords(state.bakeryHistory, "bakery")
+        history: Array.isArray(state.history) ? state.history : [],
+        bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
       }).catch(error => console.error("Inizializzazione storico cloud non riuscita:", error));
     }
     historyRemoteReady = true;
@@ -1158,8 +1146,8 @@ function queueHistorySync() {
   clearTimeout(historyWriteTimer);
   historyWriteTimer = setTimeout(() => {
     sharedDatabase.ref("ordiniRistorante/historyState").set({
-      history: normalizeHistoryRecords(state.history, "order"),
-      bakeryHistory: normalizeHistoryRecords(state.bakeryHistory, "bakery")
+      history: Array.isArray(state.history) ? state.history : [],
+      bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
     }).then(() => { historyLocalDirty = false; }).catch(error => {
       console.error("Scrittura storico cloud non riuscita:", error);
       toast("Modifica salvata sul dispositivo, ma lo storico non è stato sincronizzato.");
@@ -1231,68 +1219,6 @@ const DEFAULT = [
 const KEY = "ordiniRistorante_v2";
 const uid = () => Math.random().toString(36).slice(2,10);
 
-// Realtime Database può restituire gli array numerati come oggetti { "0":..., "1":... }.
-// Convertiamo entrambe le rappresentazioni in un array senza perdere gli ID originali.
-function normalizeProductsCollection(value) {
-  let items = [];
-  if (Array.isArray(value)) {
-    items = value;
-  } else if (value && typeof value === "object") {
-    items = Object.keys(value)
-      .filter(key => /^(0|[1-9]\d*)$/.test(key))
-      .sort((a,b) => Number(a) - Number(b))
-      .map(key => value[key]);
-  }
-  return items
-    .filter(item => item && typeof item === "object" && typeof item.name === "string" && item.name.trim())
-    .map(item => ({
-      ...item,
-      id: item.id || uid(),
-      name: item.name.trim(),
-      category: normalizeCategoryName(item.category || "Altri prodotti")
-    }));
-}
-
-// Anche lo storico può arrivare da Realtime Database come oggetto con chiavi numeriche,
-// non necessariamente come array JavaScript. Manteniamo gli ID dei record e degli articoli.
-function normalizeArrayLike(value) {
-  if (Array.isArray(value)) return value;
-  if (!value || typeof value !== "object") return [];
-  return Object.keys(value)
-    .filter(key => /^(0|[1-9]\d*)$/.test(key))
-    .sort((a,b) => Number(a) - Number(b))
-    .map(key => value[key])
-    .filter(item => item != null);
-}
-
-function normalizeHistoryRecords(value, type) {
-  return normalizeArrayLike(value)
-    .filter(record => record && typeof record === "object")
-    .map(record => {
-      const normalized = { ...record, id: record.id || uid() };
-      if (type === "order") {
-        const sourceItems = record.items ?? record.products ?? record.order ?? record.list ?? [];
-        normalized.items = normalizeArrayLike(sourceItems)
-          .filter(item => item && typeof item === "object")
-          .map(item => ({
-            ...item,
-            name: item.name ?? item.productName ?? item.title ?? "",
-            category: item.category ?? item.group ?? "",
-            quantity: item.quantity ?? item.qty ?? item.amount ?? ""
-          }));
-      } else {
-        const sourceLists = record.lists && typeof record.lists === "object" ? record.lists : {};
-        normalized.lists = {};
-        ["remain", "make", "bread"].forEach(key => {
-          normalized.lists[key] = normalizeArrayLike(sourceLists[key])
-            .filter(item => item && typeof item === "object")
-            .map(item => ({ ...item }));
-        });
-      }
-      return normalized;
-    });
-}
-
 function initialProducts() {
   return DEFAULT.flatMap(([category,names]) =>
     names.map(name => ({id:uid(),name,category}))
@@ -1302,19 +1228,9 @@ function initialProducts() {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved && typeof saved === "object") {
-      const products = normalizeProductsCollection(saved.products);
-      return {
-        ...saved,
-        products: products.length ? products : initialProducts(),
-        selected: saved.selected && typeof saved.selected === "object" ? saved.selected : {},
-        history: normalizeHistoryRecords(saved.history, "order"),
-        bakeryHistory: normalizeHistoryRecords(saved.bakeryHistory, "bakery"),
-        notes: Array.isArray(saved.notes) ? saved.notes : []
-      };
-    }
+    if (saved && Array.isArray(saved.products)) return saved;
   } catch(e) {}
-  return {products:initialProducts(),selected:{},history:[],bakeryHistory:[],notes:[]};
+  return {products:initialProducts(),selected:{},history:[],bakeryHistory:[]};
 }
 
 function normalizeCategoryName(category) {
@@ -1354,14 +1270,6 @@ function normalizeStoredCategories(data) {
 const BACKUP_PRODUCTS = [{"id":"i2bb4zta","name":"Acqua naturale","category":"Acqua e bevande"},{"id":"c3h1qib8","name":"Acqua frizzante","category":"Acqua e bevande"},{"id":"zicdmenj","name":"Bottigliette acqua naturale","category":"Acqua e bevande"},{"id":"lzignc0o","name":"Bottigliette acqua frizzante","category":"Acqua e bevande"},{"id":"eg87ukhs","name":"Succo ACE","category":"Acqua e bevande"},{"id":"6uwk61n0","name":"Succo arancia rossa","category":"Acqua e bevande"},{"id":"u69lbpna","name":"Succo ananas","category":"Acqua e bevande"},{"id":"y36hl9qb","name":"Latte","category":"Latte e derivati"},{"id":"m9gnzb61","name":"Latte senza lattosio","category":"Latte e derivati"},{"id":"qnksjcw0","name":"Latte di soia","category":"Latte e derivati"},{"id":"azrl8d1y","name":"Marmellata fragola (vaso)","category":"Marmellate"},{"id":"1sipmzon","name":"Marmellata albicocca (vaso)","category":"Marmellate"},{"id":"7wn9djcy","name":"Marmellata fragola","category":"Marmellate"},{"id":"aatnuf54","name":"Marmellata albicocca","category":"Marmellate"},{"id":"k2nqiet3","name":"Marmellata pesca","category":"Marmellate"},{"id":"9tyj5nux","name":"Marmellata prugna","category":"Marmellate"},{"id":"kown4ez2","name":"Marmellata arancia","category":"Marmellate"},{"id":"znqa26m9","name":"Marmellata ciliegia","category":"Marmellate"},{"id":"1xpsykpe","name":"Marmellata frutti di bosco","category":"Marmellate"},{"id":"yfohsbur","name":"Marmellata light","category":"Marmellate"},{"id":"nmu53jno","name":"Cereali Cornflakes","category":"Cereali, semi e biscotti"},{"id":"7lth40kg","name":"Cereali riso al cioccolato","category":"Cereali, semi e biscotti"},{"id":"gscczos6","name":"Cereali riso bianco","category":"Cereali, semi e biscotti"},{"id":"y02a62v3","name":"Muesli frutta","category":"Cereali, semi e biscotti"},{"id":"gabaav5x","name":"Muesli cioccolato","category":"Cereali, semi e biscotti"},{"id":"lle29dii","name":"Frutta esotica (confezione)","category":"Cereali, semi e biscotti"},{"id":"kc1q9745","name":"Semi di lino","category":"Cereali, semi e biscotti"},{"id":"l1ufz2n1","name":"Semi di girasole","category":"Cereali, semi e biscotti"},{"id":"0ibs46q7","name":"Biscotti","category":"Cereali, semi e biscotti"},{"id":"f713t92n","name":"Yogurt naturale (kg)","category":"Yogurt e formaggi"},{"id":"17osuss1","name":"Yogurt naturale monoporzione","category":"Yogurt e formaggi"},{"id":"lsabtt1b","name":"Yogurt frutta (kg)","category":"Yogurt e formaggi"},{"id":"lq9f67ee","name":"Yogurt frutta monoporzione","category":"Yogurt e formaggi"},{"id":"6gaibaps","name":"Yogurt senza lattosio monoporzione","category":"Yogurt e formaggi"},{"id":"47jyguzf","name":"Ricottine","category":"Yogurt e formaggi"},{"id":"umydntgd","name":"Philadelphia monoporzione","category":"Yogurt e formaggi"},{"id":"1mfwshoz","name":"Formaggini monoporzione","category":"Yogurt e formaggi"},{"id":"ycou9k64","name":"Tè classico","category":"Tè e infusi"},{"id":"qks7bx0m","name":"Tè verde","category":"Tè e infusi"},{"id":"z6xotozz","name":"Tè frutti rossi","category":"Tè e infusi"},{"id":"d69m9hdv","name":"Camomilla","category":"Tè e infusi"},{"id":"to820562","name":"Nutella Ferrero monoporzione","category":"Creme e prodotti da colazione"},{"id":"ine8y5gf","name":"Nocciolata monoporzione","category":"Creme e prodotti da colazione"},{"id":"y0fkome8","name":"Miele monoporzione","category":"Creme e prodotti da colazione"},{"id":"oeacesus","name":"Burrini monoporzione","category":"Creme e prodotti da colazione"},{"id":"9br7oteu","name":"Fette biscottate classiche","category":"Creme e prodotti da colazione"},{"id":"l8rdxzt8","name":"Fette biscottate integrali","category":"Creme e prodotti da colazione"},{"id":"vabdu6gf","name":"Krapfen","category":"Pasticceria e prodotti da forno"},{"id":"oap1tlch","name":"Cornetti cioccolato","category":"Pasticceria e prodotti da forno"},{"id":"nkmbf1fr","name":"Cornetti crema","category":"Pasticceria e prodotti da forno"},{"id":"rkbjvpcr","name":"Cornetti marmellata","category":"Pasticceria e prodotti da forno"},{"id":"xz8asgfa","name":"Cornetti vuoti","category":"Pasticceria e prodotti da forno"},{"id":"jiq16jsb","name":"Filone nero","category":"Pane"},{"id":"s5svxjet","name":"Pane crosta","category":"Pane"},{"id":"bvhnexno","name":"Pane mix","category":"Pane"},{"id":"xu395abj","name":"Baguette","category":"Pane"},{"id":"azqbe4vj","name":"Pan bauletto","category":"Pane"},{"id":"r6gl7pfr","name":"Cornetti celiaci","category":"Prodotti senza glutine"},{"id":"8wc787xb","name":"Pane celiaco","category":"Prodotti senza glutine"},{"id":"5iru6zht","name":"Torta per celiaci","category":"Prodotti senza glutine"},{"id":"rdbvuj1n","name":"Merendine per celiaci","category":"Prodotti senza glutine"},{"id":"k0076c8o","name":"Biscotti celiaci","category":"Prodotti senza glutine"},{"id":"431afiyv","name":"Kiwi","category":"Frutta fresca / in barattolo"},{"id":"wlbnsxg5","name":"Arance","category":"Frutta fresca / in barattolo"},{"id":"c409bsvb","name":"Mandarini","category":"Frutta fresca / in barattolo"},{"id":"2ykemaw4","name":"Mele","category":"Frutta fresca / in barattolo"},{"id":"tmw8485e","name":"Ananas","category":"Frutta fresca / in barattolo"},{"id":"0ads4u0o","name":"Melone","category":"Frutta fresca / in barattolo"},{"id":"5mmjay3h","name":"Gelato vaschetta","category":"Surgelati e dessert"},{"id":"xndvfpe9","name":"Torta gelato","category":"Surgelati e dessert"},{"id":"fete8m5j","name":"1. Prosecco “Trevisano Dry”","category":"Vini","subtitle":"De Faveri, Veneto"},{"id":"bj0hh8lb","name":"2. Prosecco DOCG “Valdobbiadene Brut”","category":"Vini","subtitle":"De Faveri, Veneto"},{"id":"n1huf15s","name":"3. Trento DOC 36 mesi “Blanc de Blancs”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"j4n54xx7","name":"4. Trento DOC “Alperegis”","category":"Vini","subtitle":"Rotari, Trentino"},{"id":"7uzqfmpg","name":"5. Trento DOC “Brut”","category":"Vini","subtitle":"Revi, Trentino"},{"id":"gowydpg7","name":"6. Trento DOC “Dosaggio Zero”","category":"Vini","subtitle":"Revi, Trentino"},{"id":"ambrx9uv","name":"7. Trento DOC “Pinot Nero Rosé”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"m4b64y1r","name":"8. Trento DOC Blanc de Blancs “Maximum Brut”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"rr0933t6","name":"9. Trento DOC Perlè “60 Mesi”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"ynwehnwn","name":"10. Trento DOC Magnum 1,5 L “Maximum Brut”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"6ezzwtlw","name":"11. Champagne “Réserve Impériale”","category":"Vini","subtitle":"Maison Moët & Chandon, Francia"},{"id":"82vayehn","name":"12. Champagne Dom Pérignon “Vintage Brut”","category":"Vini","subtitle":"Maison Moët & Chandon, Francia"},{"id":"q9zi34eb","name":"13. Müller Thurgau frizzante","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"kwmwjhdb","name":"14. Müller Thurgau","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"6b041i4o","name":"15. Chardonnay “Caliz”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"k6i0uxq4","name":"16. Chardonnay","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"ie59maqh","name":"17. Chardonnay Riserva","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"is5xua4l","name":"18. Pinot Bianco","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"ptcjtoay","name":"19. Pinot Bianco","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"a0wufre9","name":"20. Pinot Grigio “Contessa Manci”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"5togq416","name":"21. Pinot Grigio","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"a5xajbsc","name":"22. Pinot Grigio Ramato","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"zjrgrmd6","name":"23. Sauvignon Blanc “Argent”","category":"Vini","subtitle":"Cantina di Trento, Trentino"},{"id":"h8hha2lt","name":"24. Sauvignon Blanc “Kofl”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"zr52xhdz","name":"25. Gewürztraminer","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"09r0fw4a","name":"26. Gewürztraminer","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"mh1marnp","name":"27. Gewürztraminer “Arenis”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"fpju6fu5","name":"28. Gewürztraminer","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"h5y6goi5","name":"29. Teroldego Rotaliano “Braide”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"jpiev8tp","name":"30. Teroldego Rotaliano","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"12yohbg7","name":"31. Teroldego Rotaliano","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"rttxxgr1","name":"32. Teroldego Rotaliano Riserva","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"4r0jxxr9","name":"33. Teroldego Rotaliano Riserva “Sangue di Drago”","category":"Vini","subtitle":"Marco Donati, Trentino"},{"id":"zazl5seb","name":"34. Marzemino “Mozart”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"xkc37qfk","name":"35. Marzemino","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"cibslpon","name":"36. Rebo","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"oynh265s","name":"37. Lagrein Dunkel","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"064zuns1","name":"38. Lagrein Dunkel","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"xlx9e3lv","name":"39. Lagrein Dunkel","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"nhrmzbyq","name":"40. Lagrein Dunkel Riserva","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"nvtilsjg","name":"41. Cabernet Sauvignon","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"c1nybtpc","name":"42. Cabernet Sauvignon","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"kuwz6bhf","name":"43. Merlot","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"dy7oihgm","name":"44. Merlot","category":"Vini","subtitle":"Simoncelli, Trentino"},{"id":"vqzzk5i1","name":"45. Merlot","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"fus6yra5","name":"46. Cabernet & Merlot “Curtis”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"kxvz27s2","name":"47. Cabernet & Merlot “Summo Laco”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"rr0jti4n","name":"48. Cabernet & Merlot “Mori Vecio”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"u4hu21pp","name":"49. Pinot Nero","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"z2gk8zlp","name":"50. Pinot Nero","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"88ezf95z","name":"51. Pinot Nero","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"4h5paons","name":"52. Pinot Nero “San Lorenz”","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"6dmqsqfg","name":"53. Pinot Nero Riserva “Glen”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"178a3s0c","name":"54. Teroldego Rosato “Rosé”","category":"Vini","subtitle":"Marco Donati, Trentino"},{"id":"1s8tcmdw","name":"55. Chianti Superiore DOCG “Poggio Spino”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"ft62cilt","name":"56. Chianti Riserva DOCG “Le Cerrine”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"6fv2h3sl","name":"57. Supertuscan Merlot/Cabernet “Le Favorite”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"lzg8gz4c","name":"58. Rosso di Montalcino","category":"Vini","subtitle":"Castello Banfi, Toscana"},{"id":"74b91ir2","name":"59. Brunello di Montalcino","category":"Vini","subtitle":"Castello Banfi, Toscana"},{"id":"kop3wvtx","name":"60. Valpolicella Ripasso","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"ckdejd7v","name":"61. Valpolicella Classico “Montegrandella”","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"m6egixlk","name":"62. Amarone della Valpolicella","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"smfqk2qa","name":"63. Barolo DOCG","category":"Vini","subtitle":"Ca' Bianca, Piemonte"},{"id":"mksor4gd","name":"64. Gocce di Sole 0,375 L IGT","category":"Vini","subtitle":"Azienda Agricola Zanini, Trentino"},{"id":"t1er6jfg","name":"Cioccolata colazioni","category":"Pasticceria e prodotti da forno"},{"id":"e76ygoyd","name":"Caffé solubile","category":"Creme e prodotti da colazione"},{"id":"7yqnn7ir","name":"Caffé colazione","category":"Creme e prodotti da colazione"},{"id":"nx5e9mfl","name":"Olio extravergine","category":"Condimenti"},{"id":"emt8ylxm","name":"Olio piccante","category":"Condimenti"},{"id":"8wz4wzzj","name":"Aceto","category":"Condimenti"},{"id":"b8o5zmvw","name":"Aceto balsamico","category":"Condimenti"},{"id":"qj65efut","name":"Biscotti Natale","category":"Pasticceria e prodotti da forno"},{"id":"k9yzvhzr","name":"Maionese monoporzione","category":"Condimenti"},{"id":"tkh41v7v","name":"Ketchup monoporzione","category":"Condimenti"},{"id":"qj5lu02z","name":"Latte in polvere","category":"Latte e derivati"},{"id":"w785p3nr","name":"Caffè in chicchi","category":"Creme e prodotti da colazione"},{"id":"yf18ul0y","name":"Anguria","category":"Frutta fresca / in barattolo"},{"id":"x1cryasg","name":"Fragole","category":"Frutta fresca / in barattolo"},{"id":"k1nr2777","name":"Gelato per celiaci","category":"Prodotti senza glutine"},{"id":"n8z1wpf3","name":"Vaschette in plastica","category":"Materiale e utensili"},{"id":"fy3tjxjf","name":"Pellicola trasparente","category":"Materiale e utensili"},{"id":"bj8s9egd","name":"Buste sacchetto colazione","category":"Materiale e utensili"},{"id":"pdnckjl2","name":"Bustine alimenti colazione","category":"Materiale e utensili"},{"id":"xtewvwpu","name":"Carta da forno","category":"Materiale e utensili"},{"id":"0xz052dm","name":"Forchette e coltelli plastica","category":"Materiale e utensili"},{"id":"8tccyaf1","name":"Buste alimenti trasparenti","category":"Materiale e utensili"},{"id":"svwe9g6i","name":"Calici vino","category":"Materiale e utensili"},{"id":"0vl7c4nj","name":"Calicini acqua","category":"Materiale e utensili"},{"id":"6dfbbxfh","name":"Bicchieri acqua colazione","category":"Materiale e utensili"},{"id":"36t0silw","name":"Bicchieri di plastica","category":"Materiale e utensili"},{"id":"1gdyre8i","name":"Tovaglioli colazione","category":"Materiale e utensili"},{"id":"4hg3zblr","name":"Tovaglioli cena","category":"Materiale e utensili"},{"id":"5u226msl","name":"Tovaglioli personale","category":"Materiale e utensili"},{"id":"3xcabg3v","name":"Tovaglioli zuppa","category":"Materiale e utensili"},{"id":"4jfqh42t","name":"Cavatappi","category":"Materiale e utensili"},{"id":"39d4ihdc","name":"Macedonia","category":"Frutta fresca / in barattolo"},{"id":"4dnthzfl","name":"Pesche sciroppate","category":"Frutta fresca / in barattolo"},{"id":"ucfm5abs","name":"Uva","category":"Frutta fresca / in barattolo"},{"id":"f18w51os","name":"Vino rosso - Convenzione","category":"Vini"},{"id":"swuru1mn","name":"Vino bianco - Convenzione","category":"Vini"},{"id":"va17haso","name":"Cornflakes senza glutine","category":"Prodotti senza glutine"},{"id":"o7odx90x","name":"Muesli monoporzione","category":"Prodotti senza glutine"},{"id":"f6qo92j9","name":"Topping cioccolato","category":"Creme e prodotti da colazione"},{"id":"yut9u7yb","name":"Topping fragola","category":"Creme e prodotti da colazione"},{"id":"cgamnlvj","name":"Topping caramello","category":"Creme e prodotti da colazione"},{"id":"detpav001","name":"Detersivo pavimenti","category":"Materiale e utensili"}];
 
 let state = loadState();
-// Forma coerente dello stato locale: impedisce che una selezione mancante blocchi
-// il rendering iniziale di categorie e prodotti.
-state.products = normalizeProductsCollection(state.products);
-if (!state.products.length) state.products = initialProducts();
-state.selected = state.selected && typeof state.selected === "object" ? state.selected : {};
-state.history = normalizeHistoryRecords(state.history, "order");
-state.bakeryHistory = normalizeHistoryRecords(state.bakeryHistory, "bakery");
-state.notes = Array.isArray(state.notes) ? state.notes : [];
 state.operationalResetDate = state.operationalResetDate || localOrderDateKey();
 // Migrazione catalogo: rinomina la vecchia categoria senza perdere prodotti o selezioni.
 state.products.forEach(product => {
@@ -1539,22 +1447,18 @@ function escapeHTML(s) {
 }
 
 function categories() {
-  if (!Array.isArray(state.products)) state.products = normalizeProductsCollection(state.products);
-  if (!state.products.length) state.products = initialProducts();
-  state.selected = state.selected && typeof state.selected === "object" ? state.selected : {};
-  // Mantieni tutte le categorie del catalogo reale, oltre alle categorie predefinite.
+  // Difesa aggiuntiva: la lista visibile non deve mai mostrare categorie legacy,
+  // anche se arrivano da un backup o da dati sincronizzati non ancora migrati.
   const all = [...new Set([
     ...DEFAULT.map(([category])=>normalizeCategoryName(category)),
-    ...state.products.map(p=>normalizeCategoryName(p && p.category))
+    ...state.products.map(p=>normalizeCategoryName(p.category))
   ].filter(Boolean))];
   return all.filter(c=>c!=="Vini").sort((a,b)=>a.localeCompare(b,"it"))
     .concat(all.includes("Vini") ? ["Vini"] : []);
 }
 
 function chosen() {
-  if (!Array.isArray(state.products)) state.products = normalizeProductsCollection(state.products);
-  state.selected = state.selected && typeof state.selected === "object" ? state.selected : {};
-  return state.products.filter(p=>p && state.selected[p.id]);
+  return state.products.filter(p=>state.selected[p.id]);
 }
 
 function switchAppTab(which) {
@@ -1635,9 +1539,6 @@ function startOperationalNightlyReset() {
 }
 
 function render() {
-  state.products = normalizeProductsCollection(state.products);
-  if (!state.products.length) state.products = initialProducts();
-  state.selected = state.selected && typeof state.selected === "object" ? state.selected : {};
   document.getElementById("totalProducts").textContent=state.products.length;
   document.getElementById("selectedProducts").textContent=chosen().length;
   document.getElementById("totalCategories").textContent=categories().length;
@@ -1649,18 +1550,13 @@ function render() {
 }
 
 function renderTabs() {
-  const picker = document.getElementById("categoryPicker");
-  if (picker) picker.open = true;
-  const tabsHost = document.getElementById("tabs");
-  if (!tabsHost) return;
   const all=["Tutte",...categories()];
-  tabsHost.innerHTML=all.map(c=>
+  document.getElementById("tabs").innerHTML=all.map(c=>
     `<button class="tab ${activeCategory===c?"active":""}"
       onclick="setCategory('${escapeHTML(c)}')">${escapeHTML(c)}</button>`
   ).join("");
   const label=document.getElementById("categoryPickerLabel");
   if(label) label.textContent="Categorie: "+activeCategory;
-  if (!all.includes(activeCategory)) activeCategory = "Tutte";
 }
 
 function setCategory(c) {
@@ -1673,15 +1569,10 @@ function setCategory(c) {
 }
 
 function renderProducts() {
-  const searchBox = document.getElementById("search");
-  if (!searchBox) return;
-  if (!Array.isArray(state.products) || !state.products.length) state.products = initialProducts();
-  const q=searchBox.value.toLowerCase();
-  state.products = normalizeProductsCollection(state.products);
-  if (!state.products.length) state.products = initialProducts();
+  const q=document.getElementById("search").value.toLowerCase();
   const list=state.products.filter(p=>
     (activeCategory==="Tutte"||p.category===activeCategory) &&
-    (p.name.toLocaleLowerCase("it").includes(q)||(p.subtitle||"").toLocaleLowerCase("it").includes(q)||p.category.toLocaleLowerCase("it").includes(q))
+    (p.name.toLowerCase().includes(q)||(p.subtitle||"").toLowerCase().includes(q)||p.category.toLowerCase().includes(q))
   ).sort((a,b)=>{
     const categoryOrder = categories().indexOf(a.category)-categories().indexOf(b.category);
     if (categoryOrder !== 0) return categoryOrder;
@@ -2134,7 +2025,7 @@ function prepareHistoryPdf(title, suffix, date, rows) {
 }
 
 function shareHistoryPDF(id) {
-  const order = (state.history || []).find(item => String(item.id) === String(id));
+  const order = (state.history || []).find(item => item.id === id);
   if (!order) return;
   const rows = [];
   let lastCategory = "";
@@ -2153,7 +2044,7 @@ function shareHistoryPDF(id) {
 }
 
 function shareBakeryHistoryPDF(id) {
-  const record = (state.bakeryHistory || []).find(item => String(item.id) === String(id));
+  const record = (state.bakeryHistory || []).find(item => item.id === id);
   if (!record) return;
   const rows = [];
   Object.entries(BAKERY_SECTIONS).forEach(([key, config]) => {
@@ -2278,8 +2169,6 @@ function saveOrder() {
 
 function openHistory() {
   const el=document.getElementById("historyList");
-  state.history = normalizeHistoryRecords(state.history, "order");
-  state.bakeryHistory = normalizeHistoryRecords(state.bakeryHistory, "bakery");
   const entries = [
     ...(state.history || []).map(o => ({type:"order", id:o.id, date:o.date, count:(o.items || []).length, data:o})),
     ...(state.bakeryHistory || []).map(o => ({type:"bakery", id:o.id, date:o.date, count:Object.values(o.lists || {}).reduce((n,items)=>n+(Array.isArray(items)?items.length:0),0), data:o}))
@@ -2376,7 +2265,7 @@ async function saveBakeryHistory() {
   }
 }
 function requestBakeryHistoryPassword(id, action) {
-  if (!(state.bakeryHistory || []).some(item => String(item.id) === String(id))) return;
+  if (!(state.bakeryHistory || []).some(item => item.id === id)) return;
   pendingBakeryHistoryId = id;
   pendingHistoryType = "bakery";
   pendingHistoryAction = action;
@@ -2394,7 +2283,7 @@ function requestBakeryHistoryPassword(id, action) {
 function editBakeryHistory(id) { requestBakeryHistoryPassword(id, "edit"); }
 function deleteBakeryHistory(id) { requestBakeryHistoryPassword(id, "delete"); }
 function printBakeryHistory(id) {
-  const record = (state.bakeryHistory || []).find(item => String(item.id) === String(id));
+  const record = (state.bakeryHistory || []).find(item => item.id === id);
   if (!record) return;
   const lists = record.lists || {};
   const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
@@ -2413,7 +2302,7 @@ function printBakeryHistory(id) {
 }
 
 function deleteHistory(id) {
-  const order = state.history.find(o => String(o.id) === String(id));
+  const order = state.history.find(o => o.id === id);
   if (!order) return;
   pendingHistoryDeleteId = id;
   pendingHistoryType = "order";
@@ -2469,7 +2358,7 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
     openHistoryOrder(id);
     return;
   }
-  const order = state.history.find(o => String(o.id) === String(id));
+  const order = state.history.find(o => o.id === id);
   if (!order) {
     closeDialog("deleteHistoryPasswordDialog");
     pendingHistoryDeleteId = null;
@@ -2486,8 +2375,7 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
 });
 
 function editHistory(id) {
-  state.history = normalizeHistoryRecords(state.history, "order");
-  const order = state.history.find(o => String(o.id) === String(id));
+  const order = state.history.find(o => o.id === id);
   if (!order) return;
   pendingHistoryDeleteId = id;
   pendingHistoryType = "order";
@@ -2503,7 +2391,7 @@ function editHistory(id) {
 }
 
 function proceedEditHistory(id) {
-  const order = state.history.find(o => String(o.id) === String(id));
+  const order = state.history.find(o => o.id === id);
   if (!order) return;
   state.selected = {};
   state.notes = [];
@@ -2525,8 +2413,6 @@ function proceedEditHistory(id) {
 }
 
 function viewHistory(type, id) {
-  state.history = normalizeHistoryRecords(state.history, "order");
-  state.bakeryHistory = normalizeHistoryRecords(state.bakeryHistory, "bakery");
   const title = document.getElementById("historyViewTitle");
   const content = document.getElementById("historyViewContent");
   let heading = "";
@@ -2534,18 +2420,12 @@ function viewHistory(type, id) {
   let date = null;
 
   if (type === "order") {
-    const record = (state.history || []).find(item => String(item.id) === String(id));
+    const record = (state.history || []).find(item => item.id === id);
     if (!record) return;
     heading = "Lista Ordine";
     date = new Date(record.date);
     let lastCategory = "";
-    const items = [...(record.items || [])].map(item => {
-      if (item.name) return item;
-      const product = (state.products || []).find(p =>
-        String(p.id) === String(item.productId ?? item.id)
-      );
-      return product ? { ...item, name: product.name, category: product.category } : item;
-    }).sort((a,b) =>
+    const items = [...(record.items || [])].sort((a,b) =>
       (a.category || "").localeCompare(b.category || "", "it") ||
       (a.name || "").localeCompare(b.name || "", "it")
     );
@@ -2559,7 +2439,7 @@ function viewHistory(type, id) {
       return `${section}<div class="history-view-item"><span>${escapeHTML(item.name || "")}${category === "Vini" && (item.subtitle || WINE_SUBTITLES[item.name]) ? `<small>${escapeHTML(item.subtitle || WINE_SUBTITLES[item.name])}</small>` : ""}</span><strong>${escapeHTML(item.quantity || "")}</strong></div>`;
     }).join("") : '<p class="empty">La lista è vuota.</p>';
   } else if (type === "bakery") {
-    const record = (state.bakeryHistory || []).find(item => String(item.id) === String(id));
+    const record = (state.bakeryHistory || []).find(item => item.id === id);
     if (!record) return;
     heading = "Lista Forno";
     date = new Date(record.date);
@@ -2581,22 +2461,20 @@ function viewHistory(type, id) {
 }
 
 function openHistoryOrder(id) {
-  const order = (state.history || []).find(item => String(item.id) === String(id));
+  const order = (state.history || []).find(item => item.id === id);
   if (!order) return;
   state.selected = {};
   state.notes = [];
   (order.items || []).forEach(item => {
-    const product = (state.products || []).find(p =>
-      p.name === item.name || String(p.id) === String(item.productId ?? item.id)
-    );
-    if (product && item.category !== "Aggiunte manuali") state.selected[product.id] = item.quantity || item.qty || "x1";
-    else if (item.name) state.notes.push(item.name);
+    const product = (state.products || []).find(p => p.name === item.name);
+    if (product && item.category !== "Aggiunte manuali") state.selected[product.id] = item.quantity || "x1";
+    else state.notes.push(item.name);
   });
-  editingHistoryId = order.id;
-  state.activeDailyOrderId = null;
-  state.activeDailyOrderDate = null;
+  editingHistoryId = null;
+  state.activeDailyOrderId = order.id;
+  state.activeDailyOrderDate = localOrderDateKey();
   const saveButton = document.getElementById("saveOrderButton");
-  if (saveButton) saveButton.textContent = "Aggiorna ordine";
+  if (saveButton) saveButton.textContent = "Registra nello storico";
   persist();
   render();
   switchAppTab("order");
@@ -2605,20 +2483,20 @@ function openHistoryOrder(id) {
 }
 
 function openHistoryBakery(id) {
-  const record = (state.bakeryHistory || []).find(item => String(item.id) === String(id));
+  const record = (state.bakeryHistory || []).find(item => item.id === id);
   if (!record) return;
   bakeryLists = JSON.parse(JSON.stringify(record.lists || {remain:[],make:[],bread:[]}));
   ["remain","make","bread"].forEach(key => { if (!Array.isArray(bakeryLists[key])) bakeryLists[key] = []; });
-  bakeryEditingHistoryId = record.id;
-  state.activeDailyBakeryHistoryId = null;
-  state.activeDailyBakeryHistoryDate = null;
+  bakeryEditingHistoryId = null;
+  state.activeDailyBakeryHistoryId = record.id;
+  state.activeDailyBakeryHistoryDate = localOrderDateKey();
   localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
   bakeryLocalDirty = true;
   queueBakeryRemoteSave();
   renderBakeryList();
   renderBakeryTotals();
   const saveButton = document.getElementById("saveBakeryHistoryButton");
-  if (saveButton) saveButton.textContent = "Aggiorna lista nello storico";
+  if (saveButton) saveButton.textContent = "Registra nello storico";
   switchAppTab("bakery");
   document.getElementById("historyDialog").close();
   toast("Lista Forno aperta: le modifiche aggiorneranno questa registrazione mantenendo la data originale.");

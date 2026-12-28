@@ -467,6 +467,11 @@ dialog .empty {
 .history-day-list-info {display:flex;flex-direction:column;gap:2px;min-width:0}
 .history-day-list-info strong {font-size:12px;color:#243b30}
 .history-day-list-info span {font-size:10px;color:#718078}
+.history-view-date {color:#718078;font-size:12px;margin:0 0 12px}
+.history-view-section {margin:12px 0;border:1px solid #dce6df;border-radius:9px;overflow:hidden}
+.history-view-section h3 {margin:0;padding:9px 11px;background:#eee7dc;color:#243b30;font-size:13px}
+.history-view-row {display:flex;justify-content:space-between;gap:12px;padding:9px 11px;border-top:1px solid #e5ebe6;font-size:13px}
+.history-view-row strong {white-space:nowrap;color:#243b30}
 .history-day-list-actions {display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:nowrap}
 .history-day-list-actions button {min-height:31px;padding:5px 7px;font-size:10px;white-space:nowrap}
 @media(max-width:420px) {
@@ -981,6 +986,14 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
   <div id="historyList"></div>
   <div class="dialog-actions">
     <button onclick="closeDialog('historyDialog')">Chiudi</button>
+  </div>
+</dialog>
+
+<dialog id="historyViewDialog">
+  <h2 id="historyViewTitle">Visualizza lista</h2>
+  <div id="historyViewContent"></div>
+  <div class="dialog-actions">
+    <button type="button" onclick="closeDialog('historyViewDialog')">Chiudi</button>
   </div>
 </dialog>
 
@@ -1976,7 +1989,7 @@ function openHistory() {
         <span>${entry.count} voci</span>
       </div>
       <div class="history-day-list-actions">
-        <button onclick="${entry.type === "order" ? `printHistory('${entry.id}')` : `printBakeryHistory('${entry.id}')`}">Ristampa</button>
+        <button onclick="${entry.type === "order" ? `viewHistory('${entry.id}')` : `viewBakeryHistory('${entry.id}')`}">Visualizza</button>
         <button onclick="${entry.type === "order" ? `editHistory('${entry.id}')` : `editBakeryHistory('${entry.id}')`}">Modifica</button>
         <button class="danger" onclick="${entry.type === "order" ? `deleteHistory('${entry.id}')` : `deleteBakeryHistory('${entry.id}')`}">Elimina</button>
       </div>
@@ -1990,6 +2003,54 @@ function openHistory() {
   `).join("") : '<div class="empty">Nessuna lista salvata.</div>';
   const historyDialog = document.getElementById("historyDialog");
   if (!historyDialog.open) historyDialog.showModal();
+}
+
+function viewHistory(id) {
+  const order = (state.history || []).find(item => item.id === id);
+  if (!order) return;
+  const grouped = new Map();
+  (order.items || []).forEach(item => {
+    const category = item.category || "Altro";
+    if (!grouped.has(category)) grouped.set(category, []);
+    grouped.get(category).push(item);
+  });
+  const content = [...grouped.entries()].map(([category, items]) => `
+    <section class="history-view-section">
+      <h3>${escapeHTML(category)}</h3>
+      ${items.map(item => `<div class="history-view-row"><span>${escapeHTML(item.name || "")}</span><strong>${escapeHTML(item.quantity || "")}</strong></div>`).join("")}
+    </section>
+  `).join("");
+  document.getElementById("historyViewTitle").textContent = "Lista Ordine";
+  document.getElementById("historyViewContent").innerHTML = `
+    <p class="history-view-date">Data: ${new Date(order.date).toLocaleString("it-IT")}</p>
+    ${content || '<p class="empty">Nessun prodotto presente.</p>'}
+  `;
+  document.getElementById("historyDialog").close();
+  document.getElementById("historyViewDialog").showModal();
+}
+
+function viewBakeryHistory(id) {
+  const record = (state.bakeryHistory || []).find(item => item.id === id);
+  if (!record) return;
+  const lists = record.lists || {};
+  const content = Object.entries(BAKERY_SECTIONS).map(([key, config]) => {
+    const items = (Array.isArray(lists[key]) ? lists[key] : [])
+      .filter(item => (Number(item.qty) || 0) > 0);
+    if (!items.length) return "";
+    return `
+      <section class="history-view-section">
+        <h3>${escapeHTML(config.name)}</h3>
+        ${items.map(item => `<div class="history-view-row"><span>${escapeHTML(item.name || "")}</span><strong>x ${Number(item.qty) || 0}</strong></div>`).join("")}
+      </section>
+    `;
+  }).join("");
+  document.getElementById("historyViewTitle").textContent = "Lista Forno";
+  document.getElementById("historyViewContent").innerHTML = `
+    <p class="history-view-date">Data: ${new Date(record.date).toLocaleString("it-IT")}</p>
+    ${content || '<p class="empty">Nessun prodotto presente.</p>'}
+  `;
+  document.getElementById("historyDialog").close();
+  document.getElementById("historyViewDialog").showModal();
 }
 
 let pendingHistoryDeleteId = null;
@@ -2040,6 +2101,7 @@ function requestBakeryHistoryPassword(id, action) {
   pendingHistoryType = "bakery";
   pendingHistoryAction = action;
   document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = action === "edit" ? "Conferma modifica" : "Conferma eliminazione";
+  document.getElementById("deleteHistoryPasswordForm").querySelector('button[type="submit"]').textContent = action === "edit" ? "Conferma per la modifica" : "Conferma eliminazione";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = action === "edit"
     ? "Per modificare questa lista Forno, inserisci la password di conferma."
     : "Per eliminare questa lista Forno dallo storico, inserisci la password di conferma.";
@@ -2077,6 +2139,7 @@ function deleteHistory(id) {
   pendingHistoryType = "order";
   pendingHistoryAction = "delete";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = "Conferma eliminazione";
+  document.getElementById("deleteHistoryPasswordForm").querySelector('button[type="submit"]').textContent = "Conferma eliminazione";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = "Per eliminare questa lista dallo storico, inserisci la password di conferma.";
   document.getElementById("deleteHistoryPasswordInput").value = "";
   document.getElementById("deleteHistoryPasswordError").textContent = "";
@@ -2158,6 +2221,7 @@ function editHistory(id) {
   pendingHistoryType = "order";
   pendingHistoryAction = "edit";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = "Conferma modifica";
+  document.getElementById("deleteHistoryPasswordForm").querySelector('button[type="submit"]').textContent = "Conferma per la modifica";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = "Per modificare questa lista dello storico, inserisci la password di conferma.";
   document.getElementById("deleteHistoryPasswordInput").value = "";
   document.getElementById("deleteHistoryPasswordError").textContent = "";

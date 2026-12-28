@@ -1740,7 +1740,6 @@ async function shareBarPDF() {
     rect(40, y - 5, 515, 23, "0.91 0.95 0.95");
     rect(40, y - 5, 4, 23, "0.12 0.62 0.58");
     txt(category.toLocaleUpperCase("it"), 54, y + 2, 9, "F2", "0.12 0.24 0.29");
-    txt(String(products.length), 526, y + 2, 9, "F2", "0.12 0.45 0.43");
     y -= 25;
     products.forEach((product, index) => {
       const name = normalize(product.name);

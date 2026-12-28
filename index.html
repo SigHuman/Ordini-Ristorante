@@ -765,6 +765,13 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 
 
 
+/* Gestione catalogo BAR, allineata alla gestione prodotti SALA */
+.bar-catalog-manage-dialog {width:min(680px,calc(100% - 28px))}
+.bar-catalog-manage-list {margin-top:12px;max-height:58vh;overflow:auto}
+.bar-catalog-manage-actions {display:flex;gap:5px;flex-shrink:0}
+.bar-catalog-manage-actions button {padding:7px 9px;font-size:11px}
+@media(max-width:520px){.bar-catalog-manage-dialog .manage-row{align-items:flex-start}.bar-catalog-manage-actions{flex-direction:column}.bar-catalog-manage-actions button{min-width:76px}}
+
 /* Schermate principali SALA / BAR */
 body {padding-bottom:82px}
 #barWorkspace {min-height:45vh}
@@ -1033,7 +1040,7 @@ body.bar-mode #appHeaderTitle {font-size:23px}
     <input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)">
   </div>
   <div class="header-actions" id="barHeaderActions" hidden>
-    <button type="button" onclick="openBarCatalogProductDialog()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Prodotti</button>
+    <button type="button" onclick="openBarCatalogManage()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Prodotti</button>
     <button type="button" onclick="openBarHistory()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h7"/></svg>Storico BAR</button>
   </div>
 </div>
@@ -1201,9 +1208,16 @@ body.bar-mode #appHeaderTitle {font-size:23px}
   <button type="button" id="barWorkspaceButton" class="workspace-switch" onclick="switchWorkspace('bar')"><span class="workspace-icon">☕</span><span>BAR</span></button>
 </nav>
 
+<dialog id="barCatalogManageDialog" class="bar-history-dialog bar-catalog-manage-dialog">
+  <h2>Gestione prodotti BAR</h2>
+  <button type="button" class="primary" onclick="openBarCatalogProductDialog()">＋ Aggiungi prodotto</button>
+  <div id="barCatalogManageList" class="bar-catalog-manage-list"></div>
+  <div class="dialog-actions"><button type="button" onclick="closeDialog('barCatalogManageDialog')">Chiudi</button></div>
+</dialog>
 <dialog id="barCatalogProductDialog" class="bar-history-dialog">
-  <h2>Aggiungi prodotto al catalogo BAR</h2>
+  <h2 id="barCatalogProductDialogTitle">Aggiungi prodotto al catalogo BAR</h2>
   <form id="barCatalogProductForm">
+    <input id="barCatalogProductEditId" type="hidden">
     <div class="field">
       <label for="barCatalogProductName">Nome prodotto</label>
       <input id="barCatalogProductName" type="text" maxlength="80" required>
@@ -1215,7 +1229,7 @@ body.bar-mode #appHeaderTitle {font-size:23px}
     </div>
     <div class="dialog-actions">
       <button type="button" onclick="closeDialog('barCatalogProductDialog')">Annulla</button>
-      <button class="primary" type="submit">Salva nel catalogo</button>
+      <button class="primary" type="submit">Salva</button>
     </div>
   </form>
 </dialog>
@@ -1726,32 +1740,79 @@ function renderBarPage() {
 }
 function toggleBarProduct(id, checked) { if (checked) barState.selected[id] = true; else delete barState.selected[id]; persistBarState(); renderBarPage(); }
 function resetBarSelection() { barState.selected = {}; barState.manualItems = []; persistBarState(); renderBarPage(); }
-function openBarCatalogProductDialog() {
+function openBarCatalogManage() {
+  renderBarCatalogManage();
+  document.getElementById("barCatalogManageDialog").showModal();
+}
+function renderBarCatalogManage() {
+  const list = document.getElementById("barCatalogManageList");
+  const products = (barState.products || []).slice().sort((a,b) =>
+    String(a.category || "Altri").localeCompare(String(b.category || "Altri"), "it") ||
+    String(a.name || "").localeCompare(String(b.name || ""), "it")
+  );
+  list.innerHTML = products.length ? products.map(p => `
+    <div class="manage-row">
+      <span>${escapeHTML(p.name)}<br><small>${escapeHTML(p.category || "Altri")}</small></span>
+      <span class="bar-catalog-manage-actions">
+        <button type="button" onclick="editBarCatalogProduct('${escapeHTML(p.id)}')">Modifica</button>
+        <button type="button" class="danger" onclick="deleteBarCatalogProduct('${escapeHTML(p.id)}')">Elimina</button>
+      </span>
+    </div>`).join("") : '<div class="empty">Nessun prodotto nel catalogo BAR.</div>';
+}
+function openBarCatalogProductDialog(id = "") {
   const form = document.getElementById("barCatalogProductForm");
   form.reset();
+  document.getElementById("barCatalogProductEditId").value = id;
   const categories = [...new Set((barState.products || []).map(p => String(p.category || "").trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b, "it"));
   document.getElementById("barCatalogCategoryOptions").innerHTML = categories.map(category => `<option value="${escapeHTML(category)}">`).join("");
+  const product = id ? (barState.products || []).find(p => p.id === id) : null;
+  document.getElementById("barCatalogProductDialogTitle").textContent = product ? "Modifica prodotto BAR" : "Aggiungi prodotto al catalogo BAR";
+  if (product) {
+    document.getElementById("barCatalogProductName").value = product.name || "";
+    document.getElementById("barCatalogProductCategory").value = product.category || "";
+  }
+  const manager = document.getElementById("barCatalogManageDialog");
+  if (manager.open) manager.close();
   document.getElementById("barCatalogProductDialog").showModal();
   setTimeout(() => document.getElementById("barCatalogProductName").focus(), 50);
 }
+function editBarCatalogProduct(id) { openBarCatalogProductDialog(id); }
 document.getElementById("barCatalogProductForm").addEventListener("submit", event => {
   event.preventDefault();
+  const id = document.getElementById("barCatalogProductEditId").value;
   const name = document.getElementById("barCatalogProductName").value.trim();
   const category = document.getElementById("barCatalogProductCategory").value.trim();
   if (!name || !category) return;
-  const duplicate = (barState.products || []).some(p => String(p.name || "").trim().toLocaleLowerCase("it") === name.toLocaleLowerCase("it"));
+  const duplicate = (barState.products || []).some(p => p.id !== id && String(p.name || "").trim().toLocaleLowerCase("it") === name.toLocaleLowerCase("it"));
   if (duplicate) {
     toast("Questo prodotto è già presente nel catalogo BAR.");
     document.getElementById("barCatalogProductName").focus();
     return;
   }
   if (!Array.isArray(barState.products)) barState.products = [];
-  barState.products.push({ id: "bar-custom-" + uid(), name, category });
+  if (id) {
+    const product = barState.products.find(p => p.id === id);
+    if (product) { product.name = name; product.category = category; }
+  } else {
+    barState.products.push({ id: "bar-custom-" + uid(), name, category });
+  }
   persistBarState();
   renderBarPage();
   document.getElementById("barCatalogProductDialog").close();
-  toast("Prodotto aggiunto al catalogo BAR.");
+  renderBarCatalogManage();
+  document.getElementById("barCatalogManageDialog").showModal();
+  toast(id ? "Prodotto BAR modificato." : "Prodotto aggiunto al catalogo BAR.");
 });
+function deleteBarCatalogProduct(id) {
+  const product = (barState.products || []).find(p => p.id === id);
+  if (!product || !confirm("Eliminare " + product.name + " dal catalogo BAR?")) return;
+  barState.products = barState.products.filter(p => p.id !== id);
+  if (barState.selected) delete barState.selected[id];
+  persistBarState();
+  renderBarPage();
+  renderBarCatalogManage();
+  toast("Prodotto eliminato dal catalogo BAR.");
+}
 
 function openBarHistory() { renderBarHistory(); document.getElementById("barHistoryDialog").showModal(); }
 function renderBarHistory() {

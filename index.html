@@ -437,6 +437,44 @@ dialog .empty {
 
 
 
+
+/* Storico: elenco scorrevole e pulsante Chiudi sempre visibile. */
+#historyDialog[open] {
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  height:min(88vh,760px);
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+#historyDialog[open] h2 {flex:0 0 auto}
+#historyDialog #historyList {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:0 3px 6px 0;
+}
+#historyDialog .dialog-actions {
+  flex:0 0 auto;
+  margin-top:10px;
+  padding-top:12px;
+  padding-bottom:env(safe-area-inset-bottom);
+  background:inherit;
+}
+@supports not (height: 100dvh) {
+  #historyDialog[open] {max-height:calc(90vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+@media(max-width:600px) {
+  #historyDialog[open] {
+    width:calc(100vw - 24px);
+    max-width:540px;
+    height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding:17px;
+  }
+  #historyDialog[open] h2 {margin:-17px -17px 12px;padding:16px 17px 13px}
+}
+
 /* Storico: un contenitore ben marcato per ogni giornata, con le liste separate. */
 #historyList {display:flex;flex-direction:column;gap:11px}
 .history-day-card {

@@ -791,6 +791,7 @@ body {padding-bottom:82px}
 .bar-chevron {font-size:17px;color:#8a7b65;transition:transform .18s ease}
 .bar-category-toggle[aria-expanded="true"] .bar-chevron {transform:rotate(180deg)}
 .bar-category-dropdown {display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px;padding:12px;border:1px solid #e6dfd4;border-radius:10px;background:#faf8f4}
+.bar-category-dropdown[hidden] {display:none!important}
 .bar-category-option {padding:7px 11px;border:1px solid #e4dccf;border-radius:18px;background:#fff;color:#62594c;font-size:12px}
 .bar-category-option.active {border-color:#b89a67;background:#eee9df;color:#39342d;font-weight:700}
 .bar-no-results {margin:14px 0;padding:20px;text-align:center;color:#777064;border:1px dashed #d8d0c4;border-radius:10px;background:#faf8f4}
@@ -1010,7 +1011,7 @@ body.bar-mode #appHeaderTitle {font-size:23px}
         <input id="barSearchInput" type="search" placeholder="Cerca un prodotto..." autocomplete="off" oninput="updateBarSearch(this.value)">
       </label>
       <button type="button" class="bar-category-toggle" id="barCategoryToggle" aria-expanded="false" onclick="toggleBarCategories()">
-        <span>☷</span><span id="barCategoryToggleLabel">Tutte le categorie</span><span class="bar-chevron" id="barCategoryChevron">⌄</span>
+        <span>☷</span><span id="barCategoryToggleLabel">Tutte</span><span class="bar-chevron" id="barCategoryChevron">⌄</span>
       </button>
     </div>
     <div id="barCategoryDropdown" class="bar-category-dropdown" hidden></div>
@@ -1530,7 +1531,7 @@ function renderBarPage() {
   const groups = [...new Set(products.map(p => String(p.category || "Altri").trim() || "Altri"))];
   if (!groups.includes(barCategoryFilter)) barCategoryFilter = "";
   toggle.setAttribute("aria-expanded", barCategoriesExpanded ? "true" : "false");
-  toggleLabel.textContent = barCategoryFilter || "Tutte le categorie";
+  toggleLabel.textContent = barCategoryFilter || "Tutte";
   dropdown.hidden = !barCategoriesExpanded;
   dropdown.innerHTML = `<button type="button" class="bar-category-option ${!barCategoryFilter ? "active" : ""}" onclick="setBarCategoryFilter('')">Tutte</button>` +
     groups.map(category => `<button type="button" class="bar-category-option ${barCategoryFilter === category ? "active" : ""}" onclick="setBarCategoryFilter('${escapeHTML(category).replace(/'/g, "&#39;")}')">${escapeHTML(category)}</button>`).join("");

@@ -1259,6 +1259,11 @@ body.bar-mode #appHeaderTitle {font-size:23px}
   <div id="barHistoryList"><div class="empty">Nessun ordine BAR registrato.</div></div>
   <div class="dialog-actions"><button type="button" onclick="closeDialog('barHistoryDialog')">Chiudi</button></div>
 </dialog>
+<dialog id="barHistoryViewDialog" class="bar-history-dialog">
+  <h2 id="barHistoryViewTitle">Ordine BAR</h2>
+  <div id="barHistoryViewContent"></div>
+  <div class="dialog-actions"><button type="button" onclick="closeDialog('barHistoryViewDialog')">Chiudi</button></div>
+</dialog>
 <dialog id="barSharePreviewDialog" class="bar-history-dialog bar-share-preview-dialog">
   <h2>Anteprima ordine BAR</h2>
   <div id="barSharePreviewContent" class="bar-share-preview-content"></div>
@@ -1830,8 +1835,37 @@ function openBarHistory() { renderBarHistory(); document.getElementById("barHist
 function renderBarHistory() {
   const list = document.getElementById("barHistoryList");
   if (!barHistory.length) { list.innerHTML = '<div class="empty">Nessun ordine BAR registrato.</div>'; return; }
-  list.innerHTML = barHistory.slice().reverse().map(entry => `<div class="history-entry"><strong>${escapeHTML(entry.title || "Ordine BAR")}</strong><small>${escapeHTML(entry.date || "")}</small></div>`).join("");
+  list.innerHTML = barHistory.slice().reverse().map(entry => `<div class="history-day-list-row bar-history-row">
+    <div class="history-day-list-info"><strong>${escapeHTML(entry.title || "Ordine BAR")}</strong><span>${escapeHTML(entry.date || "")} · ${(entry.products || []).length} prodotti</span></div>
+    <div class="history-day-list-actions">
+      <button type="button" onclick="viewBarHistoryOrder('${entry.id}')">Visualizza</button>
+      <button type="button" onclick="shareBarHistoryPDF('${entry.id}')">Condividi</button>
+      <button type="button" class="danger history-delete-button" aria-label="Elimina ordine" title="Elimina ordine" onclick="deleteBarHistoryOrder('${entry.id}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>
+    </div>
+  </div>`).join("");
 }
+function viewBarHistoryOrder(id) {
+  const entry = barHistory.find(item => item.id === id);
+  if (!entry) return;
+  const products = Array.isArray(entry.products) ? entry.products : [];
+  const categories = [...new Set(products.map(product => product.category || "Altri"))];
+  document.getElementById("barHistoryViewTitle").textContent = entry.title || "Ordine BAR";
+  document.getElementById("barHistoryViewContent").innerHTML = `<p class="history-view-date">Data: ${escapeHTML(entry.date || "")}</p>` + categories.map(category => {
+    const items = products.filter(product => (product.category || "Altri") === category);
+    return `<section class="history-view-section"><h3>${escapeHTML(category)}</h3>${items.map(product => `<div class="history-view-row"><span>${escapeHTML(product.name || "")}</span><strong>${escapeHTML(product.quantity || "x1")}</strong></div>`).join("")}</section>`;
+  }).join("");
+  document.getElementById("barHistoryDialog").close();
+  document.getElementById("barHistoryViewDialog").showModal();
+}
+function deleteBarHistoryOrder(id) {
+  const entry = barHistory.find(item => item.id === id);
+  if (!entry || !confirm("Vuoi eliminare definitivamente questo ordine BAR dallo storico?")) return;
+  barHistory = barHistory.filter(item => item.id !== id);
+  persistBarHistory();
+  renderBarHistory();
+  toast("Ordine BAR eliminato dallo storico.");
+}
+function shareBarHistoryPDF(id) { return shareBarPDF(id); }
 function selectedBarProducts() {
   const catalogItems = barState.products.filter(p => barState.selected[p.id]).map(p => ({...p, quantity: typeof barState.selected[p.id] === "string" ? barState.selected[p.id] : "x1"}));
   const manualItems = (Array.isArray(barState.manualItems) ? barState.manualItems : []).map(p => ({...p, quantity: p.quantity || "x1"}));
@@ -1873,10 +1907,13 @@ function openBarSharePreview() {
   document.getElementById("barSharePreviewContent").innerHTML = groups.map(category => `<h3>${escapeHTML(category)}</h3><ul>${selected.filter(p => (p.category || "Altri") === category).map(p => `<li>${escapeHTML(p.name)} <strong>${escapeHTML(p.quantity || "x1")}</strong></li>`).join("")}</ul>`).join("");
   document.getElementById("barSharePreviewDialog").showModal();
 }
-async function shareBarPDF() {
-  const selected = selectedBarProducts();
+async function shareBarPDF(historyId = null) {
+  const historyEntry = historyId ? barHistory.find(item => item.id === historyId) : null;
+  const selected = historyEntry
+    ? (Array.isArray(historyEntry.products) ? historyEntry.products : [])
+    : selectedBarProducts();
   if (!selected.length) return;
-
+  const documentDate = historyEntry?.date || new Date().toLocaleString("it-IT");
   const groups = [...new Set(selected.map(p => p.category || "Altri"))];
   const normalize = value => String(value)
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -1898,7 +1935,7 @@ async function shareBarPDF() {
     rect(0, 738, 595, 4, "0.12 0.62 0.58");
     txt("ORDINE BAR", 42, 797, 23, "F2", "1 1 1");
     txt("LISTA PRODOTTI DA ORDINARE", 43, 777, 8, "F2", "0.78 0.85 0.89");
-    txt(`Data: ${new Date().toLocaleDateString("it-IT")}`, 43, 758, 9, "F1", "1 1 1");
+    txt(`Data: ${String(documentDate).slice(0, 10)}`, 43, 758, 9, "F1", "1 1 1");
     txt(`PRODOTTI: ${selected.length}`, 445, 790, 8, "F2", "0.73 0.91 0.88");
     txt(`Pagina ${pageNo}`, 500, 758, 8, "F1", "0.85 0.89 0.92");
   };
@@ -1950,7 +1987,7 @@ async function shareBarPDF() {
   pages.forEach((pageCommands, index) => {
     const footer = [
       "0.86 0.89 0.91 RG 0.6 w 40 48 m 555 48 l S",
-      `BT /F1 8 Tf 0.48 0.53 0.57 rg 1 0 0 1 40 32 Tm (Ordine BAR - ${new Date().toLocaleDateString("it-IT")}) Tj ET`,
+      `BT /F1 8 Tf 0.48 0.53 0.57 rg 1 0 0 1 40 32 Tm (Ordine BAR - ${normalize(documentDate)}) Tj ET`,
       `BT /F1 8 Tf 0.48 0.53 0.57 rg 1 0 0 1 510 32 Tm (${index + 1} / ${pages.length}) Tj ET`
     ];
     pageCommands.push(...footer);
@@ -1981,7 +2018,7 @@ async function shareBarPDF() {
   pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   offsets.slice(1).forEach(offset => { pdf += `${String(offset).padStart(10, "0")} 00000 n \n`; });
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-  const file = new File([new TextEncoder().encode(pdf)], `ordine-bar-${new Date().toISOString().slice(0,10)}.pdf`, { type: "application/pdf" });
+  const file = new File([new TextEncoder().encode(pdf)], `ordine-bar-${historyId || new Date().toISOString().slice(0,10)}.pdf`, { type: "application/pdf" });
 
   if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {

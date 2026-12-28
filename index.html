@@ -792,6 +792,16 @@ body {padding-bottom:82px}
 .bar-order-category h3 {margin:0 0 8px;padding-bottom:7px;border-bottom:1px solid #eee7dc;color:#51483b;font-size:14px}
 .bar-order-category ul {margin:0;padding-left:20px;color:#39342d}
 .bar-order-category li {padding:3px 0}
+.bar-order-row {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #eee7dc}
+.bar-order-row:last-child {border-bottom:0}
+.bar-order-row .bar-order-name {flex:1;min-width:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.bar-order-row-actions {display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.bar-order-row-actions .order-quantity {width:48px;min-width:48px;min-height:34px}
+.bar-order-row-actions .remove {padding:6px 8px;white-space:nowrap}
+.bar-product-card {display:flex;align-items:center;gap:8px}
+.bar-product-card .product-info {display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.bar-product-card .catalog-quantity {flex:0 0 52px;width:52px;min-width:52px;min-height:34px;padding:4px 2px;border:1px solid #d9cdbd;border-radius:8px;background:#f7f2e9;color:#57452c;font-size:12px;font-weight:700;text-align:center}
+.bar-product-card .catalog-quantity:disabled {opacity:.5}
 
 
 /* BAR: tab ben distinguibili, simmetriche e con stati attivi/inattivi chiari */
@@ -1704,7 +1714,7 @@ function renderBarPage() {
   if (selected.length) {
     const selectedGroups = [...new Set(selected.map(p => String(p.category || "Altri").trim() || "Altri"))];
     summary.innerHTML = selectedGroups.map(category =>
-      `<section class="bar-order-category"><h3>${escapeHTML(category)}</h3><ul>${selected.filter(p => (String(p.category || "Altri").trim() || "Altri") === category).map(p => `<li>${escapeHTML(p.name)}</li>`).join("")}</ul></section>`
+      `<section class="bar-order-category"><h3>${escapeHTML(category)}</h3>${selected.filter(p => (String(p.category || "Altri").trim() || "Altri") === category).map(p => `<div class="bar-order-row"><span class="bar-order-name">${escapeHTML(p.name)}</span><span class="bar-order-row-actions"><select class="order-quantity" aria-label="Quantità per ${escapeHTML(p.name)}" onchange="changeBarQuantity('${escapeHTML(p.id)}',this.value)">${["x1","x2","x3","x4"].map(q => `<option value="${q}" ${(p.quantity || "x1") === q ? "selected" : ""}>${q}</option>`).join("")}</select><button type="button" class="remove" onclick="removeBarOrderProduct('${escapeHTML(p.id)}')">Elimina</button></span></div>`).join("")}</section>`
     ).join("");
   } else {
     summary.innerHTML = '<div class="bar-order-empty">Non hai ancora selezionato prodotti.</div>';
@@ -1736,9 +1746,11 @@ function renderBarPage() {
     return matchesCategory && matchesSearch;
   });
   const visibleGroups = groups.filter(category => visibleProducts.some(p => (String(p.category || "Altri").trim() || "Altri") === category));
-  categories.innerHTML = visibleGroups.length ? visibleGroups.map(category => `<section class="bar-category"><h3>${escapeHTML(category)}</h3><div class="products">${visibleProducts.filter(p => (String(p.category || "Altri").trim() || "Altri") === category).map(p => `<label class="product"><input type="checkbox" ${barState.selected[p.id] ? "checked" : ""} onchange="toggleBarProduct('${escapeHTML(p.id)}',this.checked)"><span>${escapeHTML(p.name)}</span></label>`).join("")}</div></section>`).join("") : '<div class="bar-no-results">Nessun prodotto trovato.</div>';
+  categories.innerHTML = visibleGroups.length ? visibleGroups.map(category => `<section class="bar-category"><h3>${escapeHTML(category)}</h3><div class="products">${visibleProducts.filter(p => (String(p.category || "Altri").trim() || "Altri") === category).map(p => `<div class="product bar-product-card ${barState.selected[p.id] ? "selected" : ""}"><label class="product-info"><input type="checkbox" ${barState.selected[p.id] ? "checked" : ""} onchange="toggleBarProduct('${escapeHTML(p.id)}',this.checked)"><span>${escapeHTML(p.name)}</span></label><select class="catalog-quantity" aria-label="Quantità per ${escapeHTML(p.name)}" ${barState.selected[p.id] ? "" : "disabled"} onchange="changeBarQuantity('${escapeHTML(p.id)}',this.value)">${["x1","x2","x3","x4"].map(q => `<option value="${q}" ${(barState.selected[p.id] || "x1") === q ? "selected" : ""}>${q}</option>`).join("")}</select></div>`).join("")}</div></section>`).join("") : '<div class="bar-no-results">Nessun prodotto trovato.</div>';
 }
-function toggleBarProduct(id, checked) { if (checked) barState.selected[id] = true; else delete barState.selected[id]; persistBarState(); renderBarPage(); }
+function toggleBarProduct(id, checked) { if (checked) barState.selected[id] = "x1"; else delete barState.selected[id]; persistBarState(); renderBarPage(); }
+function changeBarQuantity(id, quantity) { if (!["x1","x2","x3","x4"].includes(quantity)) return; if (barState.selected[id]) barState.selected[id] = quantity; else { const item = (barState.manualItems || []).find(p => p.id === id); if (item) item.quantity = quantity; } persistBarState(); renderBarPage(); }
+function removeBarOrderProduct(id) { if (barState.selected && Object.prototype.hasOwnProperty.call(barState.selected,id)) delete barState.selected[id]; else barState.manualItems = (barState.manualItems || []).filter(p => p.id !== id); persistBarState(); renderBarPage(); }
 function resetBarSelection() { barState.selected = {}; barState.manualItems = []; persistBarState(); renderBarPage(); }
 function openBarCatalogManage() {
   renderBarCatalogManage();
@@ -1821,8 +1833,8 @@ function renderBarHistory() {
   list.innerHTML = barHistory.slice().reverse().map(entry => `<div class="history-entry"><strong>${escapeHTML(entry.title || "Ordine BAR")}</strong><small>${escapeHTML(entry.date || "")}</small></div>`).join("");
 }
 function selectedBarProducts() {
-  const catalogItems = barState.products.filter(p => barState.selected[p.id]);
-  const manualItems = Array.isArray(barState.manualItems) ? barState.manualItems : [];
+  const catalogItems = barState.products.filter(p => barState.selected[p.id]).map(p => ({...p, quantity: typeof barState.selected[p.id] === "string" ? barState.selected[p.id] : "x1"}));
+  const manualItems = (Array.isArray(barState.manualItems) ? barState.manualItems : []).map(p => ({...p, quantity: p.quantity || "x1"}));
   return [...catalogItems, ...manualItems];
 }
 function openBarManualProductDialog() {
@@ -1839,7 +1851,8 @@ function addBarManualProduct() {
   barState.manualItems.push({
     id: "bar-manual-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
     name,
-    category: "Prodotti aggiunti"
+    category: "Prodotti aggiunti",
+    quantity: "x1"
   });
   persistBarState();
   renderBarPage();
@@ -1849,7 +1862,7 @@ function addBarManualProduct() {
 function saveBarOrder() {
   const selected = selectedBarProducts();
   if (!selected.length) { toast("Seleziona almeno un prodotto BAR."); return; }
-  barHistory.push({ id: "bar-" + Date.now(), title: "Ordine BAR", date: new Date().toLocaleString("it-IT"), products: selected.map(p => ({ name:p.name, category:p.category || "Altri" })) });
+  barHistory.push({ id: "bar-" + Date.now(), title: "Ordine BAR", date: new Date().toLocaleString("it-IT"), products: selected.map(p => ({ name:p.name, category:p.category || "Altri", quantity:p.quantity || "x1" })) });
   persistBarHistory();
   toast("Ordine BAR registrato nello storico separato.");
 }
@@ -1857,7 +1870,7 @@ function openBarSharePreview() {
   const selected = selectedBarProducts();
   if (!selected.length) { toast("Seleziona almeno un prodotto BAR."); return; }
   const groups = [...new Set(selected.map(p => p.category || "Altri"))];
-  document.getElementById("barSharePreviewContent").innerHTML = groups.map(category => `<h3>${escapeHTML(category)}</h3><ul>${selected.filter(p => (p.category || "Altri") === category).map(p => `<li>${escapeHTML(p.name)}</li>`).join("")}</ul>`).join("");
+  document.getElementById("barSharePreviewContent").innerHTML = groups.map(category => `<h3>${escapeHTML(category)}</h3><ul>${selected.filter(p => (p.category || "Altri") === category).map(p => `<li>${escapeHTML(p.name)} <strong>${escapeHTML(p.quantity || "x1")}</strong></li>`).join("")}</ul>`).join("");
   document.getElementById("barSharePreviewDialog").showModal();
 }
 async function shareBarPDF() {
@@ -1926,6 +1939,7 @@ async function shareBarPDF() {
       }
       if (index % 2 === 1) rect(41, y - rowH + 3, 513, rowH, "0.975 0.98 0.985");
       chunks.forEach((chunk, i) => txt(chunk, 54, y - 2 - i * 12, 9, "F1", "0.18 0.22 0.27"));
+      if (product.quantity && product.quantity !== "x1") txt(product.quantity, 520, y - 2, 9, "F2", "0.12 0.24 0.29");
       line(54, y - rowH + 2, 554, y - rowH + 2, "0.91 0.93 0.94");
       y -= rowH;
     });

@@ -1702,54 +1702,101 @@ async function shareBarPDF() {
   if (!selected.length) return;
 
   const groups = [...new Set(selected.map(p => p.category || "Altri"))];
-  const rows = ["ORDINE BAR", `Data: ${new Date().toLocaleDateString("it-IT")}`, ""];
-  groups.forEach(category => {
-    rows.push(category.toLocaleUpperCase("it"));
-    selected.filter(p => (p.category || "Altri") === category).forEach(product => rows.push(`- ${product.name}`));
-    rows.push("");
-  });
-
-  // Genera un PDF vero e proprio, senza dipendenze esterne.
   const normalize = value => String(value)
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^\x20-\x7E]/g, "?")
     .replace(/([\\()])/g, "\\$1");
-  const wrapped = [];
-  rows.forEach(row => {
-    const text = normalize(row);
-    if (!text) { wrapped.push(""); return; }
-    let remaining = text;
-    while (remaining.length > 82) {
-      let cut = remaining.lastIndexOf(" ", 82);
-      if (cut < 1) cut = 82;
-      wrapped.push(remaining.slice(0, cut));
-      remaining = remaining.slice(cut).trim();
-    }
-    wrapped.push(remaining);
+  const commands = [];
+  const pages = [[]];
+  let page = 0;
+  let y = 690;
+  const add = command => pages[page].push(command);
+  const rect = (x, yy, w, h, color) => add(`${color} rg ${x} ${yy} ${w} ${h} re f`);
+  const line = (x1, y1, x2, y2, color="0.88 0.90 0.92") => add(`${color} RG 0.6 w ${x1} ${y1} m ${x2} ${y2} l S`);
+  const txt = (value, x, yy, size=10, font="F1", color="0.16 0.20 0.25") => {
+    const safe = normalize(value);
+    add(`BT /${font} ${size} Tf ${color} rg 1 0 0 1 ${x} ${yy} Tm (${safe}) Tj ET`);
+  };
+  const drawHeader = (pageNo) => {
+    rect(0, 742, 595, 100, "0.10 0.16 0.23");
+    rect(0, 738, 595, 4, "0.12 0.62 0.58");
+    txt("ORDINE BAR", 42, 797, 23, "F2", "1 1 1");
+    txt("LISTA PRODOTTI DA ORDINARE", 43, 777, 8, "F2", "0.78 0.85 0.89");
+    txt(`Data: ${new Date().toLocaleDateString("it-IT")}`, 43, 758, 9, "F1", "1 1 1");
+    txt(`PRODOTTI: ${selected.length}`, 445, 790, 8, "F2", "0.73 0.91 0.88");
+    txt(`Pagina ${pageNo}`, 500, 758, 8, "F1", "0.85 0.89 0.92");
+  };
+  const newPage = () => {
+    page++;
+    pages.push([]);
+    y = 700;
+  };
+
+  drawHeader(1);
+  groups.forEach(category => {
+    const products = selected.filter(p => (p.category || "Altri") === category);
+    if (y < 105) newPage();
+    y -= 18;
+    rect(40, y - 5, 515, 23, "0.91 0.95 0.95");
+    rect(40, y - 5, 4, 23, "0.12 0.62 0.58");
+    txt(category.toLocaleUpperCase("it"), 54, y + 2, 9, "F2", "0.12 0.24 0.29");
+    txt(String(products.length), 526, y + 2, 9, "F2", "0.12 0.45 0.43");
+    y -= 25;
+    products.forEach((product, index) => {
+      const name = normalize(product.name);
+      const chunks = [];
+      let rest = name;
+      while (rest.length > 69) {
+        let cut = rest.lastIndexOf(" ", 69);
+        if (cut < 1) cut = 69;
+        chunks.push(rest.slice(0, cut));
+        rest = rest.slice(cut).trim();
+      }
+      chunks.push(rest);
+      const rowH = Math.max(25, chunks.length * 12 + 10);
+      if (y - rowH < 65) {
+        newPage();
+        // Repeat the category label when a category continues on a new page.
+        rect(40, y - 5, 515, 20, "0.91 0.95 0.95");
+        rect(40, y - 5, 4, 20, "0.12 0.62 0.58");
+        txt(`${category.toLocaleUpperCase("it")} (CONTINUA)`, 54, y + 1, 8, "F2", "0.12 0.24 0.29");
+        y -= 22;
+      }
+      if (index % 2 === 1) rect(41, y - rowH + 3, 513, rowH, "0.975 0.98 0.985");
+      rect(54, y - 10, 9, 9, "1 1 1");
+      add(`0.55 0.62 0.66 RG 0.8 w 54 ${y - 10} 9 9 re S`);
+      chunks.forEach((chunk, i) => txt(chunk, 73, y - 2 - i * 12, 9, "F1", "0.18 0.22 0.27"));
+      line(73, y - rowH + 2, 554, y - rowH + 2, "0.91 0.93 0.94");
+      y -= rowH;
+    });
+    y -= 8;
   });
 
-  const pages = [];
-  for (let i = 0; i < wrapped.length; i += 48) pages.push(wrapped.slice(i, i + 48));
-  const objects = [];
-  const pageRefs = [];
-  const addObject = value => { objects.push(value); return objects.length; };
-  const fontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  // Footer and page number are drawn after pagination is complete.
+  pages.forEach((pageCommands, index) => {
+    const footer = [
+      "0.86 0.89 0.91 RG 0.6 w 40 48 m 555 48 l S",
+      `BT /F1 8 Tf 0.48 0.53 0.57 rg 1 0 0 1 40 32 Tm (Ordine BAR - ${new Date().toLocaleDateString("it-IT")}) Tj ET`,
+      `BT /F1 8 Tf 0.48 0.53 0.57 rg 1 0 0 1 510 32 Tm (${index + 1} / ${pages.length}) Tj ET`
+    ];
+    pageCommands.push(...footer);
+  });
 
-  pages.forEach(pageLines => {
-    let stream = "BT\n/F1 11 Tf\n50 790 Td\n14 TL\n";
-    pageLines.forEach((line, index) => {
-      if (index > 0) stream += "T*\n";
-      if (line) stream += `(${line}) Tj\n`;
-    });
-    stream += "ET";
+  // PDF A4 con intestazione, sezioni per categoria e righe alternate.
+  const objects = [];
+  const addObject = value => { objects.push(value); return objects.length; };
+  const regularFont = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const boldFont = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+  const pageRefs = [];
+  pages.forEach(pageCommands => {
+    const stream = pageCommands.join("\n");
     const streamId = addObject(`<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream`);
-    const pageId = addObject(`<< /Type /Page /Parent PAGES_REF /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${streamId} 0 R >>`);
+    const pageId = addObject(`<< /Type /Page /Parent PAGES_REF /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${regularFont} 0 R /F2 ${boldFont} 0 R >> >> /Contents ${streamId} 0 R >>`);
     pageRefs.push(pageId);
   });
   const pagesId = addObject(`<< /Type /Pages /Kids [${pageRefs.map(id => `${id} 0 R`).join(" ")}] /Count ${pageRefs.length} >>`);
   pageRefs.forEach(id => { objects[id - 1] = objects[id - 1].replace("PAGES_REF", `${pagesId} 0 R`); });
   const catalogId = addObject(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
-
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
   objects.forEach((object, index) => {
@@ -1760,10 +1807,8 @@ async function shareBarPDF() {
   pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   offsets.slice(1).forEach(offset => { pdf += `${String(offset).padStart(10, "0")} 00000 n \n`; });
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-
   const file = new File([new TextEncoder().encode(pdf)], `ordine-bar-${new Date().toISOString().slice(0,10)}.pdf`, { type: "application/pdf" });
 
-  // Su telefoni/browser compatibili apre il menu nativo di condivisione del PDF.
   if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: "Ordine BAR", text: "Ordine BAR in PDF" });
@@ -1774,8 +1819,6 @@ async function shareBarPDF() {
       console.warn("Condivisione PDF non riuscita:", error);
     }
   }
-
-  // Se il browser non consente la condivisione diretta dei file, scarica il PDF reale.
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;

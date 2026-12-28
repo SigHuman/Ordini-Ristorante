@@ -779,6 +779,10 @@ body {padding-bottom:82px}
 .bar-order-category ul {margin:0;padding-left:20px;color:#39342d}
 .bar-order-category li {padding:3px 0}
 
+.bar-main-tabs {margin-bottom:14px}
+.bar-main-tabs .main-tab {min-height:46px}
+.bar-main-tabs .main-tab span {display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:12px;background:#ffffff25;font-size:11px}
+.bar-tab-page {width:100%}
 .bar-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:16px 0 10px}
 .bar-search-wrap {display:flex;align-items:center;gap:9px;min-width:0;padding:0 12px;border:1px solid #e6dfd4;border-radius:10px;background:#fffdf9;color:#827969}
 .bar-search-wrap>span {font-size:22px;line-height:1}
@@ -988,6 +992,11 @@ body.bar-mode #appHeaderTitle {font-size:23px}
 </div><!-- /salaWorkspace -->
 
 <div id="barWorkspace" hidden>
+  <div class="main-tabs bar-main-tabs" role="tablist" aria-label="Sezioni BAR">
+    <button type="button" class="main-tab active" id="barCatalogTabButton" role="tab" aria-selected="true" aria-controls="barCatalogTab" onclick="switchBarTab('catalog')">＋ Crea ordine</button>
+    <button type="button" class="main-tab" id="barOrderTabButton" role="tab" aria-selected="false" aria-controls="barOrderTab" onclick="switchBarTab('order')">📋 Il mio ordine <span id="barTabSelectedCount">0</span></button>
+  </div>
+  <div id="barCatalogTab" class="bar-tab-page">
   <section class="panel bar-panel bar-catalog-panel">
     <div class="bar-page-heading">
       <div>
@@ -1012,7 +1021,9 @@ body.bar-mode #appHeaderTitle {font-size:23px}
     </div>
     <div id="barCategories" hidden></div>
   </section>
+  </div>
 
+  <div id="barOrderTab" class="bar-tab-page" hidden>
   <section class="panel bar-panel bar-summary-panel" aria-labelledby="barMyOrderTitle">
     <div class="bar-page-heading bar-summary-heading">
       <div>
@@ -1030,6 +1041,7 @@ body.bar-mode #appHeaderTitle {font-size:23px}
       <button type="button" onclick="saveBarOrder()">Registra nello storico BAR</button>
     </div>
   </section>
+  </div>
 </div>
 
 </main>
@@ -1436,6 +1448,15 @@ function persistBarHistory() {
   clearTimeout(barHistoryWriteTimer);
   barHistoryWriteTimer = setTimeout(() => sharedDatabase.ref("ordiniRistorante/barHistoryState").set({ history: barHistory }).then(() => { barHistoryLocalDirty = false; }).catch(error => console.error("Salvataggio storico BAR non riuscito:", error)), 250);
 }
+function switchBarTab(which) {
+  const isOrder = which === "order";
+  document.getElementById("barCatalogTab").hidden = isOrder;
+  document.getElementById("barOrderTab").hidden = !isOrder;
+  document.getElementById("barCatalogTabButton").classList.toggle("active", !isOrder);
+  document.getElementById("barOrderTabButton").classList.toggle("active", isOrder);
+  document.getElementById("barCatalogTabButton").setAttribute("aria-selected", String(!isOrder));
+  document.getElementById("barOrderTabButton").setAttribute("aria-selected", String(isOrder));
+}
 function switchWorkspace(which) {
   const isBar = which === "bar";
   document.body.classList.toggle("bar-mode", isBar);
@@ -1485,6 +1506,7 @@ function renderBarPage() {
 
   const selected = products.filter(p => barState.selected[p.id]);
   countLabel.textContent = `${selected.length} prodotti selezionati`;
+  document.getElementById("barTabSelectedCount").textContent = selected.length;
   actions.hidden = selected.length === 0;
   if (selected.length) {
     const selectedGroups = [...new Set(selected.map(p => String(p.category || "Altri").trim() || "Altri"))];

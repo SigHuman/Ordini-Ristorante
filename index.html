@@ -769,6 +769,18 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 body {padding-bottom:82px}
 #barWorkspace {min-height:45vh}
 .bar-panel {min-height:260px}
+.bar-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:16px 0 10px}
+.bar-search-wrap {display:flex;align-items:center;gap:9px;min-width:0;padding:0 12px;border:1px solid #e6dfd4;border-radius:10px;background:#fffdf9;color:#827969}
+.bar-search-wrap>span {font-size:22px;line-height:1}
+.bar-search-wrap input {width:100%;min-width:0;height:42px;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;color:#292622;font:inherit}
+.bar-category-toggle {display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 12px;border:1px solid #e6dfd4;border-radius:10px;background:#fffdf9;color:#51483b;font-size:13px;font-weight:600;white-space:nowrap}
+.bar-chevron {font-size:17px;color:#8a7b65;transition:transform .18s ease}
+.bar-category-toggle[aria-expanded="true"] .bar-chevron {transform:rotate(180deg)}
+.bar-category-dropdown {display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px;padding:12px;border:1px solid #e6dfd4;border-radius:10px;background:#faf8f4}
+.bar-category-option {padding:7px 11px;border:1px solid #e4dccf;border-radius:18px;background:#fff;color:#62594c;font-size:12px}
+.bar-category-option.active {border-color:#b89a67;background:#eee9df;color:#39342d;font-weight:700}
+.bar-no-results {margin:14px 0;padding:20px;text-align:center;color:#777064;border:1px dashed #d8d0c4;border-radius:10px;background:#faf8f4}
+@media(max-width:520px){.bar-tools{grid-template-columns:minmax(0,1fr)}.bar-category-toggle{justify-content:space-between}}
 
 .bar-category {margin-top:18px;padding:14px;border:1px solid #e6dfd4;border-radius:12px;background:#fffdf9}
 .bar-category h3 {margin:0 0 11px;padding:0 0 9px;border-bottom:1px solid #eee7dc;color:#51483b;font-size:15px;font-weight:700}
@@ -974,6 +986,16 @@ body.bar-mode #appHeaderTitle {font-size:23px}
       </div>
       <span class="count" id="barSelectedCount">0 prodotti</span>
     </div>
+    <div class="bar-tools">
+      <label class="bar-search-wrap" for="barSearchInput">
+        <span aria-hidden="true">⌕</span>
+        <input id="barSearchInput" type="search" placeholder="Cerca un prodotto..." autocomplete="off" oninput="updateBarSearch(this.value)">
+      </label>
+      <button type="button" class="bar-category-toggle" id="barCategoryToggle" aria-expanded="false" onclick="toggleBarCategories()">
+        <span>☷</span><span id="barCategoryToggleLabel">Tutte le categorie</span><span class="bar-chevron" id="barCategoryChevron">⌄</span>
+      </button>
+    </div>
+    <div id="barCategoryDropdown" class="bar-category-dropdown" hidden></div>
     <div id="barCatalogPlaceholder" class="bar-empty-state" hidden>
       <div class="bar-empty-icon">☕</div>
       <strong>Catalogo BAR non disponibile</strong>
@@ -1407,11 +1429,35 @@ function switchWorkspace(which) {
   document.querySelector("header .subtitle").textContent = isBar ? "ORDINI E APPROVVIGIONAMENTO BAR" : "GESTIONE ORDINI E APPROVVIGIONAMENTO";
   if (isBar) renderBarPage();
 }
+let barSearchTerm = "";
+let barCategoryFilter = "";
+let barCategoriesExpanded = false;
+
+function updateBarSearch(value) {
+  barSearchTerm = String(value || "");
+  renderBarPage();
+  const input = document.getElementById("barSearchInput");
+  if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+}
+function toggleBarCategories() {
+  barCategoriesExpanded = !barCategoriesExpanded;
+  renderBarPage();
+}
+function setBarCategoryFilter(category) {
+  barCategoryFilter = category || "";
+  barCategoriesExpanded = false;
+  renderBarPage();
+}
 function renderBarPage() {
   const products = Array.isArray(barState.products) ? barState.products : [];
   const placeholder = document.getElementById("barCatalogPlaceholder");
   const categories = document.getElementById("barCategories");
   const actions = document.getElementById("barOrderActions");
+  const searchInput = document.getElementById("barSearchInput");
+  const dropdown = document.getElementById("barCategoryDropdown");
+  const toggle = document.getElementById("barCategoryToggle");
+  const toggleLabel = document.getElementById("barCategoryToggleLabel");
+  const searchValue = searchInput ? searchInput.value : barSearchTerm;
   if (!products.length) {
     placeholder.hidden = false;
     categories.hidden = true;
@@ -1423,9 +1469,24 @@ function renderBarPage() {
   categories.hidden = false;
   actions.hidden = false;
   const groups = [...new Set(products.map(p => String(p.category || "Altri").trim() || "Altri"))];
-  categories.innerHTML = groups.map(category => `<section class="bar-category"><h3>${escapeHTML(category)}</h3><div class="products">${products.filter(p => (p.category || "Altri") === category).map(p => `<label class="product"><input type="checkbox" ${barState.selected[p.id] ? "checked" : ""} onchange="toggleBarProduct('${escapeHTML(p.id)}',this.checked)"><span>${escapeHTML(p.name)}</span></label>`).join("")}</div></section>`).join("");
+  if (!groups.includes(barCategoryFilter)) barCategoryFilter = "";
+  toggle.setAttribute("aria-expanded", barCategoriesExpanded ? "true" : "false");
+  toggleLabel.textContent = barCategoryFilter || "Tutte le categorie";
+  dropdown.hidden = !barCategoriesExpanded;
+  dropdown.innerHTML = `<button type="button" class="bar-category-option ${!barCategoryFilter ? "active" : ""}" onclick="setBarCategoryFilter('')">Tutte</button>` +
+    groups.map(category => `<button type="button" class="bar-category-option ${barCategoryFilter === category ? "active" : ""}" onclick="setBarCategoryFilter('${escapeHTML(category).replace(/'/g, "&#39;")}')">${escapeHTML(category)}</button>`).join("");
+  if (searchInput && searchInput.value !== searchValue) searchInput.value = searchValue;
+  const normalizedSearch = barSearchTerm.trim().toLocaleLowerCase("it");
+  const visibleProducts = products.filter(p => {
+    const category = String(p.category || "Altri").trim() || "Altri";
+    const matchesCategory = !barCategoryFilter || category === barCategoryFilter;
+    const matchesSearch = !normalizedSearch || String(p.name || "").toLocaleLowerCase("it").includes(normalizedSearch) || category.toLocaleLowerCase("it").includes(normalizedSearch);
+    return matchesCategory && matchesSearch;
+  });
+  const visibleGroups = groups.filter(category => visibleProducts.some(p => (p.category || "Altri") === category));
+  categories.innerHTML = visibleGroups.length ? visibleGroups.map(category => `<section class="bar-category"><h3>${escapeHTML(category)}</h3><div class="products">${visibleProducts.filter(p => (p.category || "Altri") === category).map(p => `<label class="product"><input type="checkbox" ${barState.selected[p.id] ? "checked" : ""} onchange="toggleBarProduct('${escapeHTML(p.id)}',this.checked)"><span>${escapeHTML(p.name)}</span></label>`).join("")}</div></section>`).join("") : '<div class="bar-no-results">Nessun prodotto trovato.</div>';
   const count = products.filter(p => barState.selected[p.id]).length;
-  document.getElementById("barSelectedCount").textContent = `${count} prodotti`;
+  document.getElementById("barSelectedCount").textContent = `${count} prodotti selezionati`;
 }
 function toggleBarProduct(id, checked) { if (checked) barState.selected[id] = true; else delete barState.selected[id]; persistBarState(); renderBarPage(); }
 function resetBarSelection() { barState.selected = {}; persistBarState(); renderBarPage(); }

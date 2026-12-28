@@ -908,7 +908,7 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 
     <div class="order-buttons">
       <button type="button" class="primary" id="saveBakeryHistoryButton" onclick="saveBakeryHistory()">Registra nello storico</button>
-      <button type="button" onclick="shareBakeryList()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>Stampa / Condividi</button>
+      <button type="button" onclick="shareBakeryList()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg>Condividi</button>
       <button type="button" onclick="clearBakeryList()">Azzera selezione</button>
     </div>
   </section>
@@ -923,7 +923,6 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
   <iframe id="bakeryPdfFrame" title="Anteprima PDF della produzione" class="bakery-pdf-frame"></iframe>
   <div class="dialog-actions">
     <button type="button" onclick="closeBakeryPdfPreview()">Chiudi</button>
-    <button type="button" onclick="printBakeryList()">Stampa lista</button>
     <button type="button" class="primary" onclick="shareBakeryPDF()">Condividi PDF</button>
   </div>
 </dialog>
@@ -3038,7 +3037,7 @@ async function shareBakeryPDF() {
     try { downloadBakeryPDF(); }
     catch(downloadError) {
       console.error("Download PDF forno non riuscito:", downloadError);
-      alert("Non riesco a condividere il PDF. Prova con «Stampa lista».");
+      alert("Non riesco a condividere il PDF. Riprova tra poco.");
     }
   }
 }
@@ -3054,34 +3053,6 @@ function downloadBakeryPDF() {
   link.click();
   link.remove();
   alert("PDF pronto: se non si apre automaticamente, controlla i file scaricati e condividilo da lì.");
-}
-function printBakeryList() {
-  const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
-    const visibleItems = bakeryLists[key].filter(item => (Number(item.qty) || 0) > 0);
-    if (!visibleItems.length) return "";
-    const rows = visibleItems.map(item => `<div class="print-item"><span>${escapeHTML(item.name)}</span><strong>x ${Number(item.qty)||0}</strong></div>`).join("");
-    return `<h2>${config.name}</h2><div class="print-items">${rows}</div>`;
-  }).join("");
-  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Produzione cornetti e forno</title>
-  <style>
-  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f1ece4}
-  .toolbar{position:sticky;top:0;display:flex;gap:10px;padding:12px;background:#292622;border-radius:0 0 14px 14px;margin:-18px -18px 22px;z-index:2}
-  .toolbar button{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;flex:1}
-  .printbtn{background:#dcebdd;color:#292622}.closebtn{background:#fff;color:#292622}
-  .sheet{background:#fff;border-radius:12px;padding:22px;max-width:760px;margin:0 auto}
-  h1{font-size:21px;color:#292622;margin:0 0 6px}h2{font-size:16px;color:#292622;background:#eee7dc;padding:9px;border-radius:6px;margin:22px 0 8px}
-  p{color:#66756d;margin:0 0 20px}table{width:100%;border-collapse:collapse}td{padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}
-  .print-item{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}.print-item strong{font-weight:bold;color:#292622;background:#f4ead8;border-radius:5px;padding:2px 7px}
-  @media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{padding:0;border-radius:0}}
-  </style></head>
-  <body><div class="toolbar"><button class="printbtn" onclick="window.print()">Stampa</button><button class="closebtn" onclick="window.close()">Chiudi finestra</button></div>
-  <main class="sheet"><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</main>
-  </body></html>`;
-  const win = window.open("", "_blank");
-  if (!win) { alert("Consenti l'apertura della finestra per stampare la lista."); return; }
-  win.document.open(); win.document.write(html); win.document.close();
-  // Su iPhone l'utente può scegliere Stampa e poi Chiudi finestra.
-  setTimeout(() => { try { win.focus(); win.print(); } catch(e) {} }, 500);
 }
 
 // Persistenza iniziale silenziosa: non deve essere interpretata come una modifica

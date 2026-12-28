@@ -49,6 +49,8 @@ header {
 h1 {margin:0;font-size:23px}
 .subtitle {font-size:11px;color:#d4e4dc;margin-top:5px}
 .header-actions {display:flex;gap:7px;flex-wrap:wrap}
+.header-actions button {display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.header-actions .ui-icon {width:17px;height:17px;flex:0 0 17px}
 main {max-width:1100px;margin:22px auto;padding:0 15px}
 button {
   border:0;border-radius:9px;padding:10px 13px;
@@ -66,9 +68,10 @@ button.danger {background:#fff0ed;color:#a33c32}
 }
 .stat strong {display:block;font-size:23px;color:var(--green)}
 .stat span {font-size:11px;color:var(--muted)}
-.main-tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:5px;background:#e8eee9;border:1px solid var(--line);border-radius:12px}
-.main-tab {min-height:44px;background:transparent;color:#53645a;border-radius:9px;font-size:13px}
+.main-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px;padding:5px;background:#e8eee9;border:1px solid var(--line);border-radius:12px}
+.main-tab {min-height:48px;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 6px;background:transparent;color:#53645a;border-radius:9px;font-size:13px;text-align:center;white-space:nowrap}
 .main-tab.active {background:var(--green);color:#fff;box-shadow:0 2px 6px #29262220}
+.main-tab .ui-icon {width:18px;height:18px;flex:0 0 18px}
 .tab-page {display:none}
 .tab-page.active {display:block}
 .tab-page > .panel {width:100%}
@@ -766,7 +769,7 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
   </div>
   <div class="header-actions">
     <button onclick="openHistory()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h7"/></svg>Storico</button>
-    <button onclick="openManage()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/><path d="M18 16v6M15 19h6"/></svg>Prodotti</button>
+    <button onclick="openManage()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Prodotti</button>
     <button onclick="downloadBackup()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Backup</button>
     <button onclick="document.getElementById('backupFile').click()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg>Importa</button>
     <input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)">

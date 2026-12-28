@@ -1060,16 +1060,23 @@ function connectSharedData() {
       return;
     }
     applyingRemote = true;
-    if (remoteState && Array.isArray(remoteState.products)) {
+    if (remoteState && typeof remoteState === "object") {
       const currentHistory = Array.isArray(state.history) ? state.history : [];
       const currentBakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
       state = remoteState;
-      state.selected = state.selected || {};
-      if (!Array.isArray(state.products) || state.products.length === 0) {
-        state.products = initialProducts();
-        state.selected = {};
-        localStateDirty = true;
-      }
+      state.selected = state.selected && typeof state.selected === "object" ? state.selected : {};
+      // Firebase può contenere un array vuoto o record corrotti: in quel caso
+      // ripristina il catalogo predefinito e risincronizzalo davvero sul cloud.
+      const validProducts = Array.isArray(state.products)
+        ? state.products.filter(p => p && typeof p === "object" && typeof p.name === "string" && p.name.trim())
+        : [];
+      let catalogRecovered = validProducts.length === 0;
+      state.products = catalogRecovered ? initialProducts() : validProducts.map(p => ({
+        ...p,
+        id: p.id || uid(),
+        category: normalizeCategoryName(p.category || "Altri prodotti")
+      }));
+      if (catalogRecovered) state.selected = {};
       // Lo storico ha un nodo Firebase dedicato: non deve essere sovrascritto
       // da copie eventualmente più vecchie contenute nello stato generale.
       state.history = currentHistory;
@@ -1086,10 +1093,10 @@ function connectSharedData() {
       });
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
       render();
-      if (migrated) {
+      if (migrated || catalogRecovered) {
         sharedRef.set(state).catch(error => {
           console.error(error);
-          toast("Non riesco ad aggiornare le categorie sincronizzate.");
+          toast(catalogRecovered ? "Catalogo ripristinato sul dispositivo, ma non sincronizzato." : "Non riesco ad aggiornare le categorie sincronizzate.");
         });
       }
     } else {
@@ -1458,6 +1465,7 @@ function escapeHTML(s) {
 }
 
 function categories() {
+  state.products = Array.isArray(state.products) ? state.products.filter(p => p && typeof p === "object" && typeof p.name === "string") : initialProducts();
   // Difesa aggiuntiva: la lista visibile non deve mai mostrare categorie legacy,
   // anche se arrivano da un backup o da dati sincronizzati non ancora migrati.
   const all = [...new Set([
@@ -1578,7 +1586,10 @@ function setCategory(c) {
 }
 
 function renderProducts() {
-  const q=document.getElementById("search").value.toLowerCase();
+  const searchBox = document.getElementById("search");
+  if (!searchBox) return;
+  if (!Array.isArray(state.products) || !state.products.length) state.products = initialProducts();
+  const q=searchBox.value.toLowerCase();
   const list=state.products.filter(p=>
     (activeCategory==="Tutte"||p.category===activeCategory) &&
     (p.name.toLowerCase().includes(q)||(p.subtitle||"").toLowerCase().includes(q)||p.category.toLowerCase().includes(q))

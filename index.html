@@ -2034,9 +2034,9 @@ function openHistory() {
         <span>${entry.count} voci</span>
       </div>
       <div class="history-day-list-actions">
-        <button onclick="${entry.type === "order" ? `shareHistoryOrderPDF('${entry.id}')` : `shareHistoryBakeryPDF('${entry.id}')`}">Condividi</button>
         <button onclick="${entry.type === "order" ? `viewHistory('${entry.id}')` : `viewBakeryHistory('${entry.id}')`}">Visualizza</button>
         <button onclick="${entry.type === "order" ? `editHistory('${entry.id}')` : `editBakeryHistory('${entry.id}')`}">Modifica</button>
+        <button onclick="${entry.type === "order" ? `shareHistoryOrderPDF('${entry.id}')` : `shareHistoryBakeryPDF('${entry.id}')`}">Condividi</button>
         <button class="danger history-delete-button" aria-label="Elimina lista" title="Elimina lista" onclick="${entry.type === "order" ? `deleteHistory('${entry.id}')` : `deleteBakeryHistory('${entry.id}')`}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>
       </div>
     </div>`;

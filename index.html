@@ -775,10 +775,29 @@ body {padding-bottom:82px}
 .bar-empty-state p {max-width:440px;margin:0 auto;line-height:1.5;color:#777064}
 .bar-empty-icon {font-size:35px}
 .bar-history-dialog {width:min(680px,calc(100% - 24px));max-height:85vh;overflow:auto;border:0;border-radius:14px;padding:18px;box-shadow:0 12px 40px #0003}
-.workspace-switcher {position:fixed;z-index:1000;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:#292622;border-top:1px solid #b39257;box-shadow:0 -4px 16px #0002}
-.workspace-switch {display:flex;flex-direction:row;align-items:center;justify-content:center;gap:9px;min-height:48px;background:transparent;color:#e9e1d3;border:1px solid transparent;border-radius:10px;font-size:14px;letter-spacing:.04em}
-.workspace-switch.active {background:linear-gradient(145deg,#b99a61,#9c793f);color:#fffaf0;border-color:#d0b77e}
-.workspace-icon {font-size:19px;line-height:1}
+.workspace-switcher {
+  position:fixed;z-index:1000;left:0;right:0;bottom:0;
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  padding:5px 12px calc(5px + env(safe-area-inset-bottom));
+  background:rgba(250,248,244,.96);
+  border-top:1px solid #e8e1d7;
+  box-shadow:0 -2px 8px rgba(41,38,34,.045);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+.workspace-switch {
+  display:flex;flex-direction:row;align-items:center;justify-content:center;
+  gap:7px;min-height:38px;padding:5px 12px;
+  background:transparent;color:#756d61;
+  border:1px solid transparent;border-radius:8px;
+  font-size:12px;font-weight:500;letter-spacing:.025em;
+  transition:background .18s ease,color .18s ease,border-color .18s ease
+}
+.workspace-switch.active {
+  background:#eee9df;color:#39342d;
+  border-color:#e4dccd;
+  box-shadow:inset 0 -2px 0 #b89a67
+}
+.workspace-icon {font-size:16px;line-height:1;opacity:.78}
 body.bar-mode #salaHeaderActions {display:none}
 body.bar-mode #barHeaderActions {display:flex}
 body.bar-mode #appHeaderTitle {font-size:23px}

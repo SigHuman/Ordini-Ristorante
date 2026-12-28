@@ -768,7 +768,17 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 /* Schermate principali SALA / BAR */
 body {padding-bottom:82px}
 #barWorkspace {min-height:45vh}
-.bar-panel {min-height:260px}
+.bar-panel {min-height:180px}
+.bar-catalog-panel {margin-bottom:18px}
+.bar-summary-panel {border:1px solid #d9cfbf;background:#fbfaf7}
+.bar-summary-heading {align-items:center;padding-bottom:12px;border-bottom:1px solid #e9e1d5}
+.bar-my-order-items {padding-top:4px}
+.bar-order-empty {padding:22px 14px;text-align:center;color:#81796d;border:1px dashed #d8d0c4;border-radius:10px;background:#fffdf9}
+.bar-order-category {margin-top:14px;padding:12px 14px;border:1px solid #e6dfd4;border-radius:10px;background:#fffdf9}
+.bar-order-category h3 {margin:0 0 8px;padding-bottom:7px;border-bottom:1px solid #eee7dc;color:#51483b;font-size:14px}
+.bar-order-category ul {margin:0;padding-left:20px;color:#39342d}
+.bar-order-category li {padding:3px 0}
+
 .bar-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin:16px 0 10px}
 .bar-search-wrap {display:flex;align-items:center;gap:9px;min-width:0;padding:0 12px;border:1px solid #e6dfd4;border-radius:10px;background:#fffdf9;color:#827969}
 .bar-search-wrap>span {font-size:22px;line-height:1}
@@ -978,13 +988,12 @@ body.bar-mode #appHeaderTitle {font-size:23px}
 </div><!-- /salaWorkspace -->
 
 <div id="barWorkspace" hidden>
-  <section class="panel bar-panel">
+  <section class="panel bar-panel bar-catalog-panel">
     <div class="bar-page-heading">
       <div>
-        <h2 class="panel-title-icon">☕ Ordine BAR</h2>
-        <p class="muted">Crea una lista separata dagli ordini della sala.</p>
+        <h2 class="panel-title-icon">☕ Catalogo prodotti BAR</h2>
+        <p class="muted">Seleziona dal catalogo i prodotti da aggiungere al tuo ordine.</p>
       </div>
-      <span class="count" id="barSelectedCount">0 prodotti</span>
     </div>
     <div class="bar-tools">
       <label class="bar-search-wrap" for="barSearchInput">
@@ -1002,6 +1011,19 @@ body.bar-mode #appHeaderTitle {font-size:23px}
       <p>Riprova a ricaricare l'applicazione.</p>
     </div>
     <div id="barCategories" hidden></div>
+  </section>
+
+  <section class="panel bar-panel bar-summary-panel" aria-labelledby="barMyOrderTitle">
+    <div class="bar-page-heading bar-summary-heading">
+      <div>
+        <h2 class="panel-title-icon" id="barMyOrderTitle">📋 Il mio ordine</h2>
+        <p class="muted">Riepilogo separato dal catalogo, aggiornato automaticamente.</p>
+      </div>
+      <span class="count" id="barSelectedCount">0 prodotti selezionati</span>
+    </div>
+    <div id="barMyOrderItems" class="bar-my-order-items">
+      <div class="bar-order-empty">Non hai ancora selezionato prodotti.</div>
+    </div>
     <div class="order-buttons bar-actions" id="barOrderActions" hidden>
       <button type="button" class="primary" onclick="openBarSharePreview()">Condividi</button>
       <button type="button" onclick="resetBarSelection()">Azzera selezione</button>
@@ -1457,17 +1479,32 @@ function renderBarPage() {
   const dropdown = document.getElementById("barCategoryDropdown");
   const toggle = document.getElementById("barCategoryToggle");
   const toggleLabel = document.getElementById("barCategoryToggleLabel");
+  const summary = document.getElementById("barMyOrderItems");
+  const countLabel = document.getElementById("barSelectedCount");
   const searchValue = searchInput ? searchInput.value : barSearchTerm;
+
+  const selected = products.filter(p => barState.selected[p.id]);
+  countLabel.textContent = `${selected.length} prodotti selezionati`;
+  actions.hidden = selected.length === 0;
+  if (selected.length) {
+    const selectedGroups = [...new Set(selected.map(p => String(p.category || "Altri").trim() || "Altri"))];
+    summary.innerHTML = selectedGroups.map(category =>
+      `<section class="bar-order-category"><h3>${escapeHTML(category)}</h3><ul>${selected.filter(p => (String(p.category || "Altri").trim() || "Altri") === category).map(p => `<li>${escapeHTML(p.name)}</li>`).join("")}</ul></section>`
+    ).join("");
+  } else {
+    summary.innerHTML = '<div class="bar-order-empty">Non hai ancora selezionato prodotti.</div>';
+  }
+
   if (!products.length) {
     placeholder.hidden = false;
     categories.hidden = true;
-    actions.hidden = true;
-    document.getElementById("barSelectedCount").textContent = "0 prodotti";
+    dropdown.hidden = true;
+    toggle.disabled = true;
     return;
   }
   placeholder.hidden = true;
   categories.hidden = false;
-  actions.hidden = false;
+  toggle.disabled = false;
   const groups = [...new Set(products.map(p => String(p.category || "Altri").trim() || "Altri"))];
   if (!groups.includes(barCategoryFilter)) barCategoryFilter = "";
   toggle.setAttribute("aria-expanded", barCategoriesExpanded ? "true" : "false");
@@ -1483,10 +1520,8 @@ function renderBarPage() {
     const matchesSearch = !normalizedSearch || String(p.name || "").toLocaleLowerCase("it").includes(normalizedSearch) || category.toLocaleLowerCase("it").includes(normalizedSearch);
     return matchesCategory && matchesSearch;
   });
-  const visibleGroups = groups.filter(category => visibleProducts.some(p => (p.category || "Altri") === category));
-  categories.innerHTML = visibleGroups.length ? visibleGroups.map(category => `<section class="bar-category"><h3>${escapeHTML(category)}</h3><div class="products">${visibleProducts.filter(p => (p.category || "Altri") === category).map(p => `<label class="product"><input type="checkbox" ${barState.selected[p.id] ? "checked" : ""} onchange="toggleBarProduct('${escapeHTML(p.id)}',this.checked)"><span>${escapeHTML(p.name)}</span></label>`).join("")}</div></section>`).join("") : '<div class="bar-no-results">Nessun prodotto trovato.</div>';
-  const count = products.filter(p => barState.selected[p.id]).length;
-  document.getElementById("barSelectedCount").textContent = `${count} prodotti selezionati`;
+  const visibleGroups = groups.filter(category => visibleProducts.some(p => (String(p.category || "Altri").trim() || "Altri") === category));
+  categories.innerHTML = visibleGroups.length ? visibleGroups.map(category => `<section class="bar-category"><h3>${escapeHTML(category)}</h3><div class="products">${visibleProducts.filter(p => (String(p.category || "Altri").trim() || "Altri") === category).map(p => `<label class="product"><input type="checkbox" ${barState.selected[p.id] ? "checked" : ""} onchange="toggleBarProduct('${escapeHTML(p.id)}',this.checked)"><span>${escapeHTML(p.name)}</span></label>`).join("")}</div></section>`).join("") : '<div class="bar-no-results">Nessun prodotto trovato.</div>';
 }
 function toggleBarProduct(id, checked) { if (checked) barState.selected[id] = true; else delete barState.selected[id]; persistBarState(); renderBarPage(); }
 function resetBarSelection() { barState.selected = {}; persistBarState(); renderBarPage(); }

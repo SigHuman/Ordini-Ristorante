@@ -773,6 +773,13 @@ body {padding-bottom:82px}
 .bar-summary-panel {border:1px solid #d9cfbf;background:#fbfaf7}
 .bar-summary-heading {align-items:center;padding-bottom:12px;border-bottom:1px solid #e9e1d5}
 .bar-my-order-items {padding-top:4px}
+.bar-add-product-button {margin-top:14px}
+.bar-manual-product-dialog {width:min(480px,calc(100% - 28px))}
+.bar-manual-product-label {display:block;margin:12px 0 6px;font-size:12px;font-weight:700;color:#51483b}
+#barManualProductName {display:block;width:100%;min-height:46px;box-sizing:border-box;padding:11px 12px;border:1px solid #d8cbb7;border-radius:10px;background:#fffdf9;color:#292622;font:inherit}
+#barManualProductName:focus {outline:2px solid #b99a61;outline-offset:1px}
+.bar-manual-product-actions {display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.bar-manual-product-actions button {min-height:44px}
 .bar-order-empty {padding:22px 14px;text-align:center;color:#81796d;border:1px dashed #d8d0c4;border-radius:10px;background:#fffdf9}
 .bar-order-category {margin-top:14px;padding:12px 14px;border:1px solid #e6dfd4;border-radius:10px;background:#fffdf9}
 .bar-order-category h3 {margin:0 0 8px;padding-bottom:7px;border-bottom:1px solid #eee7dc;color:#51483b;font-size:14px}
@@ -1117,6 +1124,10 @@ body.bar-mode #appHeaderTitle {font-size:23px}
     <div id="barMyOrderItems" class="bar-my-order-items">
       <div class="bar-order-empty">Non hai ancora selezionato prodotti.</div>
     </div>
+    <button type="button" class="add-note-button bar-add-product-button" onclick="openBarManualProductDialog()">
+      <span class="add-note-icon" aria-hidden="true">＋</span>
+      <span><strong>Aggiungi un prodotto</strong><small>Inserisci un prodotto che non è presente nel catalogo BAR.</small></span>
+    </button>
     <div class="order-buttons bar-actions" id="barOrderActions" hidden>
       <button type="button" class="primary" onclick="openBarSharePreview()">Condividi</button>
       <button type="button" onclick="resetBarSelection()">Azzera selezione</button>
@@ -1132,6 +1143,17 @@ body.bar-mode #appHeaderTitle {font-size:23px}
   <button type="button" id="salaWorkspaceButton" class="workspace-switch active" aria-current="page" onclick="switchWorkspace('sala')"><span class="workspace-icon">▤</span><span>SALA</span></button>
   <button type="button" id="barWorkspaceButton" class="workspace-switch" onclick="switchWorkspace('bar')"><span class="workspace-icon">☕</span><span>BAR</span></button>
 </nav>
+
+<dialog id="barManualProductDialog" class="bar-history-dialog bar-manual-product-dialog">
+  <h2>Aggiungi un prodotto</h2>
+  <p class="note-hint">Inserisci il nome del prodotto da aggiungere direttamente al tuo ordine BAR.</p>
+  <label class="bar-manual-product-label" for="barManualProductName">Nome prodotto</label>
+  <input id="barManualProductName" type="text" maxlength="100" placeholder="Es. Sciroppo alla vaniglia" autocomplete="off">
+  <div class="dialog-actions bar-manual-product-actions">
+    <button type="button" class="primary" onclick="addBarManualProduct()">Aggiungi all'ordine</button>
+    <button type="button" onclick="closeDialog('barManualProductDialog')">Chiudi</button>
+  </div>
+</dialog>
 
 <dialog id="barHistoryDialog" class="bar-history-dialog">
   <h2>Storico BAR</h2>
@@ -1586,7 +1608,7 @@ function renderBarPage() {
   const countLabel = document.getElementById("barSelectedCount");
   const searchValue = searchInput ? searchInput.value : barSearchTerm;
 
-  const selected = products.filter(p => barState.selected[p.id]);
+  const selected = selectedBarProducts();
   countLabel.textContent = `${selected.length} prodotti selezionati`;
   document.getElementById("barTabSelectedCount").textContent = selected.length;
   actions.hidden = selected.length === 0;
@@ -1628,14 +1650,39 @@ function renderBarPage() {
   categories.innerHTML = visibleGroups.length ? visibleGroups.map(category => `<section class="bar-category"><h3>${escapeHTML(category)}</h3><div class="products">${visibleProducts.filter(p => (String(p.category || "Altri").trim() || "Altri") === category).map(p => `<label class="product"><input type="checkbox" ${barState.selected[p.id] ? "checked" : ""} onchange="toggleBarProduct('${escapeHTML(p.id)}',this.checked)"><span>${escapeHTML(p.name)}</span></label>`).join("")}</div></section>`).join("") : '<div class="bar-no-results">Nessun prodotto trovato.</div>';
 }
 function toggleBarProduct(id, checked) { if (checked) barState.selected[id] = true; else delete barState.selected[id]; persistBarState(); renderBarPage(); }
-function resetBarSelection() { barState.selected = {}; persistBarState(); renderBarPage(); }
+function resetBarSelection() { barState.selected = {}; barState.manualItems = []; persistBarState(); renderBarPage(); }
 function openBarHistory() { renderBarHistory(); document.getElementById("barHistoryDialog").showModal(); }
 function renderBarHistory() {
   const list = document.getElementById("barHistoryList");
   if (!barHistory.length) { list.innerHTML = '<div class="empty">Nessun ordine BAR registrato.</div>'; return; }
   list.innerHTML = barHistory.slice().reverse().map(entry => `<div class="history-entry"><strong>${escapeHTML(entry.title || "Ordine BAR")}</strong><small>${escapeHTML(entry.date || "")}</small></div>`).join("");
 }
-function selectedBarProducts() { return barState.products.filter(p => barState.selected[p.id]); }
+function selectedBarProducts() {
+  const catalogItems = barState.products.filter(p => barState.selected[p.id]);
+  const manualItems = Array.isArray(barState.manualItems) ? barState.manualItems : [];
+  return [...catalogItems, ...manualItems];
+}
+function openBarManualProductDialog() {
+  const input = document.getElementById("barManualProductName");
+  input.value = "";
+  document.getElementById("barManualProductDialog").showModal();
+  setTimeout(() => input.focus(), 50);
+}
+function addBarManualProduct() {
+  const input = document.getElementById("barManualProductName");
+  const name = input.value.trim();
+  if (!name) { toast("Scrivi il nome del prodotto."); input.focus(); return; }
+  if (!Array.isArray(barState.manualItems)) barState.manualItems = [];
+  barState.manualItems.push({
+    id: "bar-manual-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+    name,
+    category: "Prodotti aggiunti"
+  });
+  persistBarState();
+  renderBarPage();
+  closeDialog("barManualProductDialog");
+  toast("Prodotto aggiunto al tuo ordine BAR.");
+}
 function saveBarOrder() {
   const selected = selectedBarProducts();
   if (!selected.length) { toast("Seleziona almeno un prodotto BAR."); return; }

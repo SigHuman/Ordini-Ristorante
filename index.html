@@ -514,6 +514,9 @@ dialog .empty {
 .history-view-row {display:flex;justify-content:space-between;gap:12px;padding:9px 11px;border-top:1px solid #e5ebe6;font-size:13px}
 .history-view-row strong {white-space:nowrap;color:#243b30}
 .history-day-list-actions {display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:nowrap}
+.history-delete-button {width:36px;min-width:36px;padding:7px;display:inline-flex;align-items:center;justify-content:center}
+.history-delete-button svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
 .history-day-list-actions button {min-height:31px;padding:5px 7px;font-size:10px;white-space:nowrap}
 @media(max-width:420px) {
   .history-day-card {padding:8px}
@@ -1685,6 +1688,7 @@ function showPrintPreview() {
 }
 
 let activePdfOrderDate = null;
+let activePdfDocumentTitle = "ORDINE PRODOTTI SALA";
 let generatedOrderPDF = null;
 let generatedOrderPDFUrl = null;
 
@@ -1766,13 +1770,13 @@ function buildOrderPDF() {
     if (page.length) pages.push(page);
     page = []; y = 735;
     if (first) {
-      page.push({ kind: "title", y: 790, text: "ORDINE PRODOTTI SALA" });
+      page.push({ kind: "title", y: 790, text: activePdfDocumentTitle });
       page.push({ kind: "date", y: 766, text: dateLabel });
       page.push({ kind: "rule", y: 748 });
       page.push({ kind: "tableHeader", y: 728 });
       y = 700;
     } else {
-      page.push({ kind: "continued", y: 790, text: "ORDINE PRODOTTI SALA" });
+      page.push({ kind: "continued", y: 790, text: activePdfDocumentTitle });
       page.push({ kind: "rule", y: 772 });
     }
   }
@@ -2030,9 +2034,10 @@ function openHistory() {
         <span>${entry.count} voci</span>
       </div>
       <div class="history-day-list-actions">
+        <button onclick="${entry.type === "order" ? `shareHistoryOrderPDF('${entry.id}')` : `shareHistoryBakeryPDF('${entry.id}')`}">Condividi</button>
         <button onclick="${entry.type === "order" ? `viewHistory('${entry.id}')` : `viewBakeryHistory('${entry.id}')`}">Visualizza</button>
         <button onclick="${entry.type === "order" ? `editHistory('${entry.id}')` : `editBakeryHistory('${entry.id}')`}">Modifica</button>
-        <button class="danger" onclick="${entry.type === "order" ? `deleteHistory('${entry.id}')` : `deleteBakeryHistory('${entry.id}')`}">Elimina</button>
+        <button class="danger history-delete-button" aria-label="Elimina lista" title="Elimina lista" onclick="${entry.type === "order" ? `deleteHistory('${entry.id}')` : `deleteBakeryHistory('${entry.id}')`}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>
       </div>
     </div>`;
 
@@ -2044,6 +2049,106 @@ function openHistory() {
   `).join("") : '<div class="empty">Nessuna lista salvata.</div>';
   const historyDialog = document.getElementById("historyDialog");
   if (!historyDialog.open) historyDialog.showModal();
+}
+
+function buildHistoryPDFFromSections(title, date, sections) {
+  const rowsEl = document.querySelector("#printArea #printRows");
+  if (!rowsEl) throw new Error("Area PDF non disponibile.");
+  const previousDate = activePdfOrderDate;
+  const previousTitle = activePdfDocumentTitle;
+  rowsEl.innerHTML = "";
+  activePdfOrderDate = date;
+  activePdfDocumentTitle = title;
+  sections.forEach(section => {
+    if (!section.items.length) return;
+    const heading = document.createElement("tr");
+    heading.className = "category-row";
+    const headingCell = document.createElement("td");
+    headingCell.colSpan = 2;
+    headingCell.textContent = section.title;
+    heading.appendChild(headingCell);
+    rowsEl.appendChild(heading);
+    section.items.forEach(item => {
+      const row = document.createElement("tr");
+      const nameCell = document.createElement("td");
+      nameCell.textContent = item.name || "";
+      const qtyCell = document.createElement("td");
+      qtyCell.className = "qty-cell";
+      qtyCell.textContent = item.quantity || "";
+      row.append(nameCell, qtyCell);
+      rowsEl.appendChild(row);
+    });
+  });
+  try {
+    const blob = buildOrderPDF();
+    activePdfOrderDate = previousDate;
+    activePdfDocumentTitle = previousTitle;
+    return blob;
+  } catch (error) {
+    activePdfOrderDate = previousDate;
+    activePdfDocumentTitle = previousTitle;
+    throw error;
+  }
+}
+
+async function shareHistoryFile(blob, filename, title) {
+  const file = new File([blob], filename, {type:"application/pdf"});
+  try {
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
+      await navigator.share({files:[file],title});
+    } else {
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;
+      a.download=filename;
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1500);
+      toast("PDF scaricato. Puoi condividerlo dal tuo dispositivo.");
+    }
+  } catch(error) {
+    if (error.name !== "AbortError") toast("Condivisione non riuscita. Riprova.");
+  }
+}
+
+async function shareHistoryOrderPDF(id) {
+  const order=(state.history||[]).find(item=>item.id===id);
+  if(!order){toast("Lista non trovata.");return;}
+  const grouped=new Map();
+  (order.items||[]).forEach(item=>{
+    const category=item.category||"Altro";
+    if(!grouped.has(category))grouped.set(category,[]);
+    grouped.get(category).push({name:item.name||"",quantity:item.quantity||""});
+  });
+  const date=new Date(order.date);
+  const sections=[...grouped].map(([title,items])=>({title,items}));
+  try {
+    const blob=buildHistoryPDFFromSections("ORDINE PRODOTTI SALA",date,sections);
+    const filename=`${date.getDate()} ${date.toLocaleDateString("it-IT",{month:"long"})} - lista sala.pdf`;
+    await shareHistoryFile(blob,filename,"Lista Ordine");
+  } catch(error) {
+    console.error("PDF storico ordine:",error);
+    toast("Non è stato possibile creare il PDF.");
+  }
+}
+
+async function shareHistoryBakeryPDF(id) {
+  const record=(state.bakeryHistory||[]).find(item=>item.id===id);
+  if(!record){toast("Lista non trovata.");return;}
+  const date=new Date(record.date);
+  const sections=Object.entries(BAKERY_SECTIONS).map(([key,config])=>({
+    title:config.name,
+    items:(Array.isArray((record.lists||{})[key])?(record.lists||{})[key]:[])
+      .filter(item=>(Number(item.qty)||0)>0)
+      .map(item=>({name:item.name||"",quantity:`x ${Number(item.qty)||0}`}))
+  })).filter(section=>section.items.length);
+  try {
+    const blob=buildHistoryPDFFromSections("PRODUZIONE CORNETTI E FORNO",date,sections);
+    const filename=`${date.toLocaleDateString("it-IT")} - lista forno.pdf`;
+    await shareHistoryFile(blob,filename,"Lista Forno");
+  } catch(error) {
+    console.error("PDF storico forno:",error);
+    toast("Non è stato possibile creare il PDF.");
+  }
 }
 
 function viewHistory(id) {

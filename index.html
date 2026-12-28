@@ -456,42 +456,24 @@ dialog .empty {
   overflow:hidden;
   background:#fff;
 }
-.history-view-section {
-  margin:16px 0 6px;
-  padding:8px 10px;
-  border-radius:8px;
-  background:#edf4ef;
-  color:var(--green);
-  font-size:14px;
-}
-.history-view-date {margin:0 0 12px;color:#718078;font-size:12px}
-.history-view-item {
-  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
-  padding:9px 7px;border-bottom:1px solid #e3ebe5;font-size:14px;
-}
-.history-view-item span {min-width:0}
-.history-view-item small {display:block;margin-top:3px;color:#718078;font-size:11px}
-.history-view-item strong {
-  flex:0 0 auto;padding:2px 7px;border-radius:5px;background:#f4ead8;color:#292622;
-}
-.history-view-empty {margin:5px 0 10px;padding:5px 8px;color:#87938c;font-size:12px}
 .history-day-list-row {
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  gap:5px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
   padding:8px 7px;
 }
 .history-day-list-row + .history-day-list-row {border-top:1px solid #dce6df}
-.history-day-list-info {display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.history-day-list-info strong {font-size:12px;color:#243b30;white-space:nowrap}
-.history-day-list-info span {font-size:10px;color:#718078;white-space:nowrap}
-.history-day-list-actions {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:3px;width:100%}
-.history-day-list-actions button {width:100%;min-width:0;min-height:27px;padding:4px 2px;font-size:9px;line-height:1.1;white-space:normal}
+.history-day-list-info {display:flex;flex-direction:column;gap:2px;min-width:0}
+.history-day-list-info strong {font-size:12px;color:#243b30}
+.history-day-list-info span {font-size:10px;color:#718078}
+.history-day-list-actions {display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:nowrap}
+.history-day-list-actions button {min-height:31px;padding:5px 7px;font-size:10px;white-space:nowrap}
 @media(max-width:420px) {
   .history-day-card {padding:8px}
   .history-day-list-row {gap:5px;padding:7px 5px}
-  .history-day-list-actions {gap:2px}
-  .history-day-list-actions button {padding:4px 1px;font-size:8px;min-height:26px}
+  .history-day-list-actions {gap:3px}
+  .history-day-list-actions button {padding:5px 5px;font-size:9px;min-height:30px}
 }
 
 #deleteHistoryPasswordDialog input[type="password"] {
@@ -733,6 +715,23 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 @media(max-width:760px){.header-actions button{gap:3px}.header-actions .ui-icon{width:14px;height:14px;flex-basis:14px}.main-tab{gap:4px;font-size:12px}.main-tab .ui-icon{width:16px;height:16px}}
 
 
+/* Piano tavoli - modulo indipendente */
+.planner-map-wrap{background:#fbfaf7;border:1px solid #ded5c7;border-radius:12px;padding:8px;margin:12px 0;overflow:hidden}
+.planner-map{display:block;width:100%;height:auto;border-radius:7px}
+.planner-note{background:#f4ead8;border:1px solid #dfc99f;border-radius:10px;padding:11px 12px;color:#51432e;font-size:12px;line-height:1.45;margin:10px 0}
+.planner-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.planner-input{border:1px solid #e4dccf;background:#fcfbf8;border-radius:10px;padding:10px;min-width:0}
+.planner-input label{display:block;font-size:12px;font-weight:700;color:#51483b;margin-bottom:7px}
+.planner-input input{width:100%;border:1px solid #d9d0c3;border-radius:8px;padding:10px;text-align:center;font-size:18px;font-weight:700;background:white;color:#292622}
+.planner-summary{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#292622;color:#fff;border-radius:10px;padding:12px 14px;margin-top:12px}
+.planner-summary strong{font-size:20px;color:#e3c58d}
+.planner-table{width:100%;border-collapse:collapse;font-size:12px}
+.planner-table th,.planner-table td{padding:8px 7px;text-align:left;border-bottom:1px solid #eee8df}
+.planner-table th{color:#8b7044;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.planner-section-title{font-size:14px;font-weight:700;margin:18px 0 8px;color:#292622}
+.planner-muted{font-size:11px;color:#786f63;line-height:1.45}
+@media(max-width:520px){.planner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.planner-summary{align-items:flex-start}.main-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 
@@ -798,13 +797,14 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
   <button type="button" class="main-tab active" id="createTabButton" role="tab" aria-selected="true" aria-controls="createTab" onclick="switchAppTab('create')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v5h5M10 13h6M10 17h6"/></svg>Crea ordine</button>
   <button type="button" class="main-tab" id="orderTabButton" role="tab" aria-selected="false" aria-controls="orderTab" onclick="switchAppTab('order')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 8h8M8 12h8M8 16h5"/></svg>Il tuo ordine</button>
   <button type="button" class="main-tab" id="bakeryTabButton" role="tab" aria-selected="false" aria-controls="bakeryTab" onclick="switchAppTab('bakery')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 18 0v9H3zM7 20v-6h10v6M8 7h.01M12 5h.01M16 7h.01"/></svg>Forno</button>
+  <button type="button" class="main-tab" id="plannerTabButton" role="tab" aria-selected="false" aria-controls="plannerTab" onclick="switchAppTab('planner')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg>Piano tavoli</button>
 </div>
 
 <section class="tab-page active" id="createTab" role="tabpanel" aria-labelledby="createTabButton">
 <section class="panel">
   <h2 class="panel-title-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>Catalogo prodotti</h2>
   <input class="search" id="search" placeholder="Cerca un alimento..." oninput="renderProducts()">
-  <details class="category-picker" id="categoryPicker" open>
+  <details class="category-picker" id="categoryPicker">
     <summary><span id="categoryPickerLabel">Categorie: Tutte</span><span class="category-chevron">⌄</span></summary>
     <div class="tabs" id="tabs"></div>
   </details>
@@ -880,6 +880,49 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
       <button type="button" onclick="shareBakeryList()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>Stampa / Condividi</button>
       <button type="button" onclick="clearBakeryList()">Azzera selezione</button>
     </div>
+  </section>
+</section>
+
+<section class="tab-page" id="plannerTab" role="tabpanel" aria-labelledby="plannerTabButton">
+  <section class="panel">
+    <h2 class="panel-title-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg>Piano tavoli</h2>
+    <p class="muted" style="margin:0 0 10px">Organizzazione della sala per il nuovo servizio. Questa sezione è indipendente dagli ordini e dalla lista Forno.</p>
+    <div class="planner-note"><strong>Planimetria approvata – riferimento intoccabile.</strong><br>La mappa viene mostrata così com'è stata concordata: non viene ridisegnata né modificata.</div>
+    <div class="planner-map-wrap"><img class="planner-map" src="./planimetria-sala-approvata.png" alt="Planimetria approvata della sala con tavoli T1–T53 e panche fisse"></div>
+
+    <div class="planner-section-title">Richiesta di sistemazione</div>
+    <p class="planner-muted">Inserisci il numero esatto di tavoli richiesti per ogni capienza. Le quantità sono vincolanti: il sistema non trasformerà, per esempio, due tavoli da 5 in una combinazione diversa.</p>
+    <div class="planner-grid" id="plannerRequestGrid"></div>
+    <div class="planner-summary"><div><div style="font-size:11px;opacity:.8">Persone richieste complessivamente</div><strong id="plannerPeopleTotal">0</strong></div><div style="text-align:right"><div style="font-size:11px;opacity:.8">Tavoli richiesti</div><strong id="plannerTablesTotal">0</strong></div></div>
+    <div class="order-buttons" style="margin-top:12px"><button type="button" onclick="clearPlannerRequest()">Azzera richieste</button><button type="button" class="primary" onclick="savePlannerRequest()">Salva richiesta</button></div>
+    <div id="plannerSaveStatus" class="planner-muted" style="margin-top:8px" aria-live="polite"></div>
+
+    <div class="planner-section-title">Dati tecnici già confermati</div>
+    <div style="overflow-x:auto">
+      <table class="planner-table"><thead><tr><th>Tavoli</th><th>Dimensioni</th><th>Capienza singola</th></tr></thead><tbody>
+      <tr><td>T1–T8, T10–T21, T23–T33, T36, T38–T43</td><td>60 × 90 cm</td><td>Fino a 5</td></tr>
+      <tr><td>T9</td><td>90 × 120 cm</td><td>5 base</td></tr>
+      <tr><td>T22</td><td>100 × 70 cm</td><td>Fino a 5</td></tr>
+      <tr><td>T34</td><td>90 × 90 cm</td><td>3</td></tr>
+      <tr><td>T35</td><td>90 × 90 cm</td><td>4</td></tr>
+      <tr><td>T37</td><td>60 × 90 cm</td><td>2, eccezionalmente 3</td></tr>
+      <tr><td>T44, T45</td><td>60 × 90 cm</td><td>2 ciascuno</td></tr>
+      <tr><td>T46</td><td>60 × 90 cm</td><td>3; panca fissa sul lato corto sinistro</td></tr>
+      <tr><td>T47</td><td>60 × 90 cm</td><td>2</td></tr>
+      <tr><td>T48, T49</td><td>60 × 90 cm</td><td>3 ciascuno</td></tr>
+      <tr><td>T50</td><td>60 × 90 cm</td><td>2</td></tr>
+      <tr><td>T51</td><td>60 × 90 cm</td><td>3</td></tr>
+      <tr><td>T52</td><td>60 × 90 cm</td><td>2</td></tr>
+      <tr><td>T53</td><td>60 × 90 cm</td><td>3</td></tr>
+      </tbody></table>
+    </div>
+    <div class="planner-section-title">Accostamenti confermati</div>
+    <table class="planner-table"><thead><tr><th>Configurazione</th><th>Capienza</th></tr></thead><tbody>
+      <tr><td>Due standard sul lato corto – 60 × 180 cm</td><td>Regola di capienza da completare</td></tr>
+      <tr><td>Due standard sul lato lungo – 120 × 90 cm</td><td>5 normalmente; 6 in casi estremi usando entrambi i capotavola, se c'è spazio</td></tr>
+      <tr><td>T44 + T45</td><td>5</td></tr><tr><td>T46 + T47</td><td>6</td></tr><tr><td>T48 + T49</td><td>6</td></tr>
+    </tbody></table>
+    <div class="planner-note"><strong>Nota sul calcolo automatico.</strong> In questa prima versione vengono raccolte e salvate le quantità esatte richieste e sono riportati i dati tecnici confermati. Non viene ancora mostrata una disposizione automatica: prima di farlo dobbiamo completare le capacità mancanti, i posti effettivi delle panche e le regole geometriche di accostamento, così da non proporre una sistemazione irrealizzabile.</div>
   </section>
 </section>
 
@@ -1001,14 +1044,6 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
   </div>
 </dialog>
 
-<dialog id="historyViewDialog">
-  <h2 id="historyViewTitle">Visualizza lista</h2>
-  <div id="historyViewContent"></div>
-  <div class="dialog-actions">
-    <button onclick="closeDialog('historyViewDialog')">Chiudi</button>
-  </div>
-</dialog>
-
 <div id="toast"></div>
 
 
@@ -1060,11 +1095,10 @@ function connectSharedData() {
       return;
     }
     applyingRemote = true;
-    const remoteProducts = remoteState ? productsAsArray(remoteState.products) : [];
-    if (remoteState && remoteProducts.length) {
+    if (remoteState && Array.isArray(remoteState.products)) {
       const currentHistory = Array.isArray(state.history) ? state.history : [];
       const currentBakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
-      state = { ...remoteState, products: remoteProducts };
+      state = remoteState;
       state.selected = state.selected || {};
       // Lo storico ha un nodo Firebase dedicato: non deve essere sovrascritto
       // da copie eventualmente più vecchie contenute nello stato generale.
@@ -1073,7 +1107,7 @@ function connectSharedData() {
       state.notes = Array.isArray(state.notes) ? state.notes : [];
       // Migrazione anche dei dati arrivati dal cloud: il vecchio nome categoria
       // poteva essere reintrodotto dal listener Firebase dopo la migrazione locale.
-      let migrated = normalizeStoredCategories(state);
+      const migrated = normalizeStoredCategories(state);
       state.products.forEach(product => {
         if (String(product.name || "").trim().toLocaleLowerCase("it") === "latte in polvere" && product.category !== "Latte e derivati") {
           product.category = "Latte e derivati";
@@ -1081,7 +1115,6 @@ function connectSharedData() {
         }
       });
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
-      activeCategory = "Tutte";
       render();
       if (migrated) {
         sharedRef.set(state).catch(error => {
@@ -1221,16 +1254,6 @@ const DEFAULT = [
 const KEY = "ordiniRistorante_v2";
 const uid = () => Math.random().toString(36).slice(2,10);
 
-function productsAsArray(value) {
-  if (Array.isArray(value)) return value;
-  if (!value || typeof value !== "object") return [];
-  return Object.keys(value)
-    .filter(key => key.trim() !== "" && String(Number(key)) === key && Number.isInteger(Number(key)) && Number(key) >= 0)
-    .sort((a,b) => Number(a) - Number(b))
-    .map(key => value[key])
-    .filter(item => item && typeof item === "object" && typeof item.name === "string");
-}
-
 function initialProducts() {
   return DEFAULT.flatMap(([category,names]) =>
     names.map(name => ({id:uid(),name,category}))
@@ -1240,10 +1263,7 @@ function initialProducts() {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved && typeof saved === "object") {
-      const products = productsAsArray(saved.products);
-      if (products.length) return { ...saved, products };
-    }
+    if (saved && Array.isArray(saved.products)) return saved;
   } catch(e) {}
   return {products:initialProducts(),selected:{},history:[],bakeryHistory:[]};
 }
@@ -1282,10 +1302,9 @@ function normalizeStoredCategories(data) {
   return changed;
 }
 
-const BACKUP_PRODUCTS = [{"id":"i2bb4zta","name":"Acqua naturale","category":"Acqua e bevande"},{"id":"c3h1qib8","name":"Acqua frizzante","category":"Acqua e bevande"},{"id":"zicdmenj","name":"Bottigliette acqua naturale","category":"Acqua e bevande"},{"id":"lzignc0o","name":"Bottigliette acqua frizzante","category":"Acqua e bevande"},{"id":"eg87ukhs","name":"Succo ACE","category":"Acqua e bevande"},{"id":"6uwk61n0","name":"Succo arancia rossa","category":"Acqua e bevande"},{"id":"u69lbpna","name":"Succo ananas","category":"Acqua e bevande"},{"id":"y36hl9qb","name":"Latte","category":"Latte e derivati"},{"id":"m9gnzb61","name":"Latte senza lattosio","category":"Latte e derivati"},{"id":"qnksjcw0","name":"Latte di soia","category":"Latte e derivati"},{"id":"azrl8d1y","name":"Marmellata fragola (vaso)","category":"Marmellate"},{"id":"1sipmzon","name":"Marmellata albicocca (vaso)","category":"Marmellate"},{"id":"7wn9djcy","name":"Marmellata fragola","category":"Marmellate"},{"id":"aatnuf54","name":"Marmellata albicocca","category":"Marmellate"},{"id":"k2nqiet3","name":"Marmellata pesca","category":"Marmellate"},{"id":"9tyj5nux","name":"Marmellata prugna","category":"Marmellate"},{"id":"kown4ez2","name":"Marmellata arancia","category":"Marmellate"},{"id":"znqa26m9","name":"Marmellata ciliegia","category":"Marmellate"},{"id":"1xpsykpe","name":"Marmellata frutti di bosco","category":"Marmellate"},{"id":"yfohsbur","name":"Marmellata light","category":"Marmellate"},{"id":"nmu53jno","name":"Cereali Cornflakes","category":"Cereali, semi e biscotti"},{"id":"7lth40kg","name":"Cereali riso al cioccolato","category":"Cereali, semi e biscotti"},{"id":"gscczos6","name":"Cereali riso bianco","category":"Cereali, semi e biscotti"},{"id":"y02a62v3","name":"Muesli frutta","category":"Cereali, semi e biscotti"},{"id":"gabaav5x","name":"Muesli cioccolato","category":"Cereali, semi e biscotti"},{"id":"lle29dii","name":"Frutta esotica (confezione)","category":"Cereali, semi e biscotti"},{"id":"kc1q9745","name":"Semi di lino","category":"Cereali, semi e biscotti"},{"id":"l1ufz2n1","name":"Semi di girasole","category":"Cereali, semi e biscotti"},{"id":"0ibs46q7","name":"Biscotti","category":"Cereali, semi e biscotti"},{"id":"f713t92n","name":"Yogurt naturale (kg)","category":"Yogurt e formaggi"},{"id":"17osuss1","name":"Yogurt naturale monoporzione","category":"Yogurt e formaggi"},{"id":"lsabtt1b","name":"Yogurt frutta (kg)","category":"Yogurt e formaggi"},{"id":"lq9f67ee","name":"Yogurt frutta monoporzione","category":"Yogurt e formaggi"},{"id":"6gaibaps","name":"Yogurt senza lattosio monoporzione","category":"Yogurt e formaggi"},{"id":"47jyguzf","name":"Ricottine","category":"Yogurt e formaggi"},{"id":"umydntgd","name":"Philadelphia monoporzione","category":"Yogurt e formaggi"},{"id":"1mfwshoz","name":"Formaggini monoporzione","category":"Yogurt e formaggi"},{"id":"ycou9k64","name":"Tè classico","category":"Tè e infusi"},{"id":"qks7bx0m","name":"Tè verde","category":"Tè e infusi"},{"id":"z6xotozz","name":"Tè frutti rossi","category":"Tè e infusi"},{"id":"d69m9hdv","name":"Camomilla","category":"Tè e infusi"},{"id":"to820562","name":"Nutella Ferrero monoporzione","category":"Creme e prodotti da colazione"},{"id":"ine8y5gf","name":"Nocciolata monoporzione","category":"Creme e prodotti da colazione"},{"id":"y0fkome8","name":"Miele monoporzione","category":"Creme e prodotti da colazione"},{"id":"oeacesus","name":"Burrini monoporzione","category":"Creme e prodotti da colazione"},{"id":"9br7oteu","name":"Fette biscottate classiche","category":"Creme e prodotti da colazione"},{"id":"l8rdxzt8","name":"Fette biscottate integrali","category":"Creme e prodotti da colazione"},{"id":"vabdu6gf","name":"Krapfen","category":"Pasticceria e prodotti da forno"},{"id":"oap1tlch","name":"Cornetti cioccolato","category":"Pasticceria e prodotti da forno"},{"id":"nkmbf1fr","name":"Cornetti crema","category":"Pasticceria e prodotti da forno"},{"id":"rkbjvpcr","name":"Cornetti marmellata","category":"Pasticceria e prodotti da forno"},{"id":"xz8asgfa","name":"Cornetti vuoti","category":"Pasticceria e prodotti da forno"},{"id":"jiq16jsb","name":"Filone nero","category":"Pane"},{"id":"s5svxjet","name":"Pane crosta","category":"Pane"},{"id":"bvhnexno","name":"Pane mix","category":"Pane"},{"id":"xu395abj","name":"Baguette","category":"Pane"},{"id":"azqbe4vj","name":"Pan bauletto","category":"Pane"},{"id":"r6gl7pfr","name":"Cornetti celiaci","category":"Prodotti senza glutine"},{"id":"8wc787xb","name":"Pane celiaco","category":"Prodotti senza glutine"},{"id":"5iru6zht","name":"Torta per celiaci","category":"Prodotti senza glutine"},{"id":"rdbvuj1n","name":"Merendine per celiaci","category":"Prodotti senza glutine"},{"id":"k0076c8o","name":"Biscotti celiaci","category":"Prodotti senza glutine"},{"id":"431afiyv","name":"Kiwi","category":"Frutta fresca / in barattolo"},{"id":"wlbnsxg5","name":"Arance","category":"Frutta fresca / in barattolo"},{"id":"c409bsvb","name":"Mandarini","category":"Frutta fresca / in barattolo"},{"id":"2ykemaw4","name":"Mele","category":"Frutta fresca / in barattolo"},{"id":"tmw8485e","name":"Ananas","category":"Frutta fresca / in barattolo"},{"id":"0ads4u0o","name":"Melone","category":"Frutta fresca / in barattolo"},{"id":"5mmjay3h","name":"Gelato vaschetta","category":"Surgelati e dessert"},{"id":"xndvfpe9","name":"Torta gelato","category":"Surgelati e dessert"},{"id":"fete8m5j","name":"1. Prosecco “Trevisano Dry”","category":"Vini","subtitle":"De Faveri, Veneto"},{"id":"bj0hh8lb","name":"2. Prosecco DOCG “Valdobbiadene Brut”","category":"Vini","subtitle":"De Faveri, Veneto"},{"id":"n1huf15s","name":"3. Trento DOC 36 mesi “Blanc de Blancs”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"j4n54xx7","name":"4. Trento DOC “Alperegis”","category":"Vini","subtitle":"Rotari, Trentino"},{"id":"7uzqfmpg","name":"5. Trento DOC “Brut”","category":"Vini","subtitle":"Revi, Trentino"},{"id":"gowydpg7","name":"6. Trento DOC “Dosaggio Zero”","category":"Vini","subtitle":"Revi, Trentino"},{"id":"ambrx9uv","name":"7. Trento DOC “Pinot Nero Rosé”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"m4b64y1r","name":"8. Trento DOC Blanc de Blancs “Maximum Brut”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"rr0933t6","name":"9. Trento DOC Perlè “60 Mesi”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"ynwehnwn","name":"10. Trento DOC Magnum 1,5 L “Maximum Brut”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"6ezzwtlw","name":"11. Champagne “Réserve Impériale”","category":"Vini","subtitle":"Maison Moët & Chandon, Francia"},{"id":"82vayehn","name":"12. Champagne Dom Pérignon “Vintage Brut”","category":"Vini","subtitle":"Maison Moët & Chandon, Francia"},{"id":"q9zi34eb","name":"13. Müller Thurgau frizzante","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"kwmwjhdb","name":"14. Müller Thurgau","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"6b041i4o","name":"15. Chardonnay “Caliz”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"k6i0uxq4","name":"16. Chardonnay","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"ie59maqh","name":"17. Chardonnay Riserva","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"is5xua4l","name":"18. Pinot Bianco","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"ptcjtoay","name":"19. Pinot Bianco","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"a0wufre9","name":"20. Pinot Grigio “Contessa Manci”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"5togq416","name":"21. Pinot Grigio","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"a5xajbsc","name":"22. Pinot Grigio Ramato","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"zjrgrmd6","name":"23. Sauvignon Blanc “Argent”","category":"Vini","subtitle":"Cantina di Trento, Trentino"},{"id":"h8hha2lt","name":"24. Sauvignon Blanc “Kofl”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"zr52xhdz","name":"25. Gewürztraminer","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"09r0fw4a","name":"26. Gewürztraminer","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"mh1marnp","name":"27. Gewürztraminer “Arenis”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"fpju6fu5","name":"28. Gewürztraminer","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"h5y6goi5","name":"29. Teroldego Rotaliano “Braide”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"jpiev8tp","name":"30. Teroldego Rotaliano","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"12yohbg7","name":"31. Teroldego Rotaliano","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"rttxxgr1","name":"32. Teroldego Rotaliano Riserva","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"4r0jxxr9","name":"33. Teroldego Rotaliano Riserva “Sangue di Drago”","category":"Vini","subtitle":"Marco Donati, Trentino"},{"id":"zazl5seb","name":"34. Marzemino “Mozart”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"xkc37qfk","name":"35. Marzemino","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"cibslpon","name":"36. Rebo","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"oynh265s","name":"37. Lagrein Dunkel","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"064zuns1","name":"38. Lagrein Dunkel","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"xlx9e3lv","name":"39. Lagrein Dunkel","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"nhrmzbyq","name":"40. Lagrein Dunkel Riserva","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"nvtilsjg","name":"41. Cabernet Sauvignon","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"c1nybtpc","name":"42. Cabernet Sauvignon","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"kuwz6bhf","name":"43. Merlot","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"dy7oihgm","name":"44. Merlot","category":"Vini","subtitle":"Simoncelli, Trentino"},{"id":"vqzzk5i1","name":"45. Merlot","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"fus6yra5","name":"46. Cabernet & Merlot “Curtis”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"kxvz27s2","name":"47. Cabernet & Merlot “Summo Laco”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"rr0jti4n","name":"48. Cabernet & Merlot “Mori Vecio”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"u4hu21pp","name":"49. Pinot Nero","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"z2gk8zlp","name":"50. Pinot Nero","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"88ezf95z","name":"51. Pinot Nero","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"4h5paons","name":"52. Pinot Nero “San Lorenz”","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"6dmqsqfg","name":"53. Pinot Nero Riserva “Glen”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"178a3s0c","name":"54. Teroldego Rosato “Rosé”","category":"Vini","subtitle":"Marco Donati, Trentino"},{"id":"1s8tcmdw","name":"55. Chianti Superiore DOCG “Poggio Spino”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"ft62cilt","name":"56. Chianti Riserva DOCG “Le Cerrine”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"6fv2h3sl","name":"57. Supertuscan Merlot/Cabernet “Le Favorite”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"lzg8gz4c","name":"58. Rosso di Montalcino","category":"Vini","subtitle":"Castello Banfi, Toscana"},{"id":"74b91ir2","name":"59. Brunello di Montalcino","category":"Vini","subtitle":"Castello Banfi, Toscana"},{"id":"kop3wvtx","name":"60. Valpolicella Ripasso","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"ckdejd7v","name":"61. Valpolicella Classico “Montegrandella”","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"m6egixlk","name":"62. Amarone della Valpolicella","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"smfqk2qa","name":"63. Barolo DOCG","category":"Vini","subtitle":"Ca' Bianca, Piemonte"},{"id":"mksor4gd","name":"64. Gocce di Sole 0,375 L IGT","category":"Vini","subtitle":"Azienda Agricola Zanini, Trentino"},{"id":"t1er6jfg","name":"Cioccolata colazioni","category":"Pasticceria e prodotti da forno"},{"id":"e76ygoyd","name":"Caffé solubile","category":"Creme e prodotti da colazione"},{"id":"7yqnn7ir","name":"Caffé colazione","category":"Creme e prodotti da colazione"},{"id":"nx5e9mfl","name":"Olio extravergine","category":"Condimenti"},{"id":"emt8ylxm","name":"Olio piccante","category":"Condimenti"},{"id":"8wz4wzzj","name":"Aceto","category":"Condimenti"},{"id":"b8o5zmvw","name":"Aceto balsamico","category":"Condimenti"},{"id":"qj65efut","name":"Biscotti Natale","category":"Pasticceria e prodotti da forno"},{"id":"k9yzvhzr","name":"Maionese monoporzione","category":"Condimenti"},{"id":"tkh41v7v","name":"Ketchup monoporzione","category":"Condimenti"},{"id":"qj5lu02z","name":"Latte in polvere","category":"Latte e derivati"},{"id":"w785p3nr","name":"Caffè in chicchi","category":"Creme e prodotti da colazione"},{"id":"yf18ul0y","name":"Anguria","category":"Frutta fresca / in barattolo"},{"id":"x1cryasg","name":"Fragole","category":"Frutta fresca / in barattolo"},{"id":"k1nr2777","name":"Gelato per celiaci","category":"Prodotti senza glutine"},{"id":"n8z1wpf3","name":"Vaschette in plastica","category":"Materiale e utensili"},{"id":"fy3tjxjf","name":"Pellicola trasparente","category":"Materiale e utensili"},{"id":"bj8s9egd","name":"Buste sacchetto colazione","category":"Materiale e utensili"},{"id":"pdnckjl2","name":"Bustine alimenti colazione","category":"Materiale e utensili"},{"id":"xtewvwpu","name":"Carta da forno","category":"Materiale e utensili"},{"id":"0xz052dm","name":"Forchette e coltelli plastica","category":"Materiale e utensili"},{"id":"8tccyaf1","name":"Buste alimenti trasparenti","category":"Materiale e utensili"},{"id":"svwe9g6i","name":"Calici vino","category":"Materiale e utensili"},{"id":"0vl7c4nj","name":"Calicini acqua","category":"Materiale e utensili"},{"id":"6dfbbxfh","name":"Bicchieri acqua colazione","category":"Materiale e utensili"},{"id":"36t0silw","name":"Bicchieri di plastica","category":"Materiale e utensili"},{"id":"1gdyre8i","name":"Tovaglioli colazione","category":"Materiale e utensili"},{"id":"4hg3zblr","name":"Tovaglioli cena","category":"Materiale e utensili"},{"id":"5u226msl","name":"Tovaglioli personale","category":"Materiale e utensili"},{"id":"3xcabg3v","name":"Tovaglioli zuppa","category":"Materiale e utensili"},{"id":"4jfqh42t","name":"Cavatappi","category":"Materiale e utensili"},{"id":"39d4ihdc","name":"Macedonia","category":"Frutta fresca / in barattolo"},{"id":"4dnthzfl","name":"Pesche sciroppate","category":"Frutta fresca / in barattolo"},{"id":"ucfm5abs","name":"Uva","category":"Frutta fresca / in barattolo"},{"id":"f18w51os","name":"Vino rosso - Convenzione","category":"Vini"},{"id":"swuru1mn","name":"Vino bianco - Convenzione","category":"Vini"},{"id":"va17haso","name":"Cornflakes senza glutine","category":"Prodotti senza glutine"},{"id":"o7odx90x","name":"Muesli monoporzione","category":"Prodotti senza glutine"},{"id":"f6qo92j9","name":"Topping cioccolato","category":"Creme e prodotti da colazione"},{"id":"yut9u7yb","name":"Topping fragola","category":"Creme e prodotti da colazione"},{"id":"cgamnlvj","name":"Topping caramello","category":"Creme e prodotti da colazione"},{"id":"detpav001","name":"Detersivo pavimenti","category":"Materiale e utensili"}];
+const BACKUP_PRODUCTS = [{"id":"i2bb4zta","name":"Acqua naturale","category":"Acqua e bevande"},{"id":"c3h1qib8","name":"Acqua frizzante","category":"Acqua e bevande"},{"id":"zicdmenj","name":"Bottigliette acqua naturale","category":"Acqua e bevande"},{"id":"lzignc0o","name":"Bottigliette acqua frizzante","category":"Acqua e bevande"},{"id":"eg87ukhs","name":"Succo ACE","category":"Acqua e bevande"},{"id":"6uwk61n0","name":"Succo arancia rossa","category":"Acqua e bevande"},{"id":"u69lbpna","name":"Succo ananas","category":"Acqua e bevande"},{"id":"y36hl9qb","name":"Latte","category":"Latte e derivati"},{"id":"m9gnzb61","name":"Latte senza lattosio","category":"Latte e derivati"},{"id":"qnksjcw0","name":"Latte di soia","category":"Latte e derivati"},{"id":"azrl8d1y","name":"Marmellata fragola (vaso)","category":"Marmellate"},{"id":"1sipmzon","name":"Marmellata albicocca (vaso)","category":"Marmellate"},{"id":"7wn9djcy","name":"Marmellata fragola","category":"Marmellate"},{"id":"aatnuf54","name":"Marmellata albicocca","category":"Marmellate"},{"id":"k2nqiet3","name":"Marmellata pesca","category":"Marmellate"},{"id":"9tyj5nux","name":"Marmellata prugna","category":"Marmellate"},{"id":"kown4ez2","name":"Marmellata arancia","category":"Marmellate"},{"id":"znqa26m9","name":"Marmellata ciliegia","category":"Marmellate"},{"id":"1xpsykpe","name":"Marmellata frutti di bosco","category":"Marmellate"},{"id":"yfohsbur","name":"Marmellata light","category":"Marmellate"},{"id":"nmu53jno","name":"Cereali Cornflakes","category":"Cereali, semi e biscotti"},{"id":"7lth40kg","name":"Cereali riso al cioccolato","category":"Cereali, semi e biscotti"},{"id":"gscczos6","name":"Cereali riso bianco","category":"Cereali, semi e biscotti"},{"id":"y02a62v3","name":"Muesli frutta","category":"Cereali, semi e biscotti"},{"id":"gabaav5x","name":"Muesli cioccolato","category":"Cereali, semi e biscotti"},{"id":"lle29dii","name":"Frutta esotica (confezione)","category":"Cereali, semi e biscotti"},{"id":"kc1q9745","name":"Semi di lino","category":"Cereali, semi e biscotti"},{"id":"l1ufz2n1","name":"Semi di girasole","category":"Cereali, semi e biscotti"},{"id":"0ibs46q7","name":"Biscotti","category":"Cereali, semi e biscotti"},{"id":"f713t92n","name":"Yogurt naturale (kg)","category":"Yogurt e formaggi"},{"id":"17osuss1","name":"Yogurt naturale monoporzione","category":"Yogurt e formaggi"},{"id":"lsabtt1b","name":"Yogurt frutta (kg)","category":"Yogurt e formaggi"},{"id":"lq9f67ee","name":"Yogurt frutta monoporzione","category":"Yogurt e formaggi"},{"id":"6gaibaps","name":"Yogurt senza lattosio monoporzione","category":"Yogurt e formaggi"},{"id":"47jyguzf","name":"Ricottine","category":"Yogurt e formaggi"},{"id":"umydntgd","name":"Philadelphia monoporzione","category":"Yogurt e formaggi"},{"id":"1mfwshoz","name":"Formaggini monoporzione","category":"Yogurt e formaggi"},{"id":"ycou9k64","name":"Tè classico","category":"Tè e infusi"},{"id":"qks7bx0m","name":"Tè verde","category":"Tè e infusi"},{"id":"z6xotozz","name":"Tè frutti rossi","category":"Tè e infusi"},{"id":"d69m9hdv","name":"Camomilla","category":"Tè e infusi"},{"id":"to820562","name":"Nutella Ferrero monoporzione","category":"Creme e prodotti da colazione"},{"id":"ine8y5gf","name":"Nocciolata monoporzione","category":"Creme e prodotti da colazione"},{"id":"y0fkome8","name":"Miele monoporzione","category":"Creme e prodotti da colazione"},{"id":"oeacesus","name":"Burrini monoporzione","category":"Creme e prodotti da colazione"},{"id":"9br7oteu","name":"Fette biscottate classiche","category":"Creme e prodotti da colazione"},{"id":"l8rdxzt8","name":"Fette biscottate integrali","category":"Creme e prodotti da colazione"},{"id":"vabdu6gf","name":"Krapfen","category":"Pasticceria e prodotti da forno"},{"id":"oap1tlch","name":"Cornetti cioccolato","category":"Pasticceria e prodotti da forno"},{"id":"nkmbf1fr","name":"Cornetti crema","category":"Pasticceria e prodotti da forno"},{"id":"rkbjvpcr","name":"Cornetti marmellata","category":"Pasticceria e prodotti da forno"},{"id":"xz8asgfa","name":"Cornetti vuoti","category":"Pasticceria e prodotti da forno"},{"id":"jiq16jsb","name":"Filone nero","category":"Pane"},{"id":"s5svxjet","name":"Pane crosta","category":"Pane"},{"id":"bvhnexno","name":"Pane mix","category":"Pane"},{"id":"xu395abj","name":"Baguette","category":"Pane"},{"id":"azqbe4vj","name":"Pan bauletto","category":"Pane"},{"id":"r6gl7pfr","name":"Cornetti celiaci","category":"Prodotti senza glutine"},{"id":"8wc787xb","name":"Pane celiaco","category":"Prodotti senza glutine"},{"id":"5iru6zht","name":"Torta per celiaci","category":"Prodotti senza glutine"},{"id":"rdbvuj1n","name":"Merendine per celiaci","category":"Prodotti senza glutine"},{"id":"k0076c8o","name":"Biscotti celiaci","category":"Prodotti senza glutine"},{"id":"431afiyv","name":"Kiwi","category":"Frutta fresca / in barattolo"},{"id":"wlbnsxg5","name":"Arance","category":"Frutta fresca / in barattolo"},{"id":"c409bsvb","name":"Mandarini","category":"Frutta fresca / in barattolo"},{"id":"2ykemaw4","name":"Mele","category":"Frutta fresca / in barattolo"},{"id":"tmw8485e","name":"Ananas","category":"Frutta fresca / in barattolo"},{"id":"0ads4u0o","name":"Melone","category":"Frutta fresca / in barattolo"},{"id":"5mmjay3h","name":"Gelato vaschetta","category":"Surgelati e dessert"},{"id":"xndvfpe9","name":"Torta gelato","category":"Surgelati e dessert"},{"id":"fete8m5j","name":"1. Prosecco “Trevisano Dry”","category":"Vini","subtitle":"De Faveri, Veneto"},{"id":"bj0hh8lb","name":"2. Prosecco DOCG “Valdobbiadene Brut”","category":"Vini","subtitle":"De Faveri, Veneto"},{"id":"n1huf15s","name":"3. Trento DOC 36 mesi “Blanc de Blancs”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"j4n54xx7","name":"4. Trento DOC “Alperegis”","category":"Vini","subtitle":"Rotari, Trentino"},{"id":"7uzqfmpg","name":"5. Trento DOC “Brut”","category":"Vini","subtitle":"Revi, Trentino"},{"id":"gowydpg7","name":"6. Trento DOC “Dosaggio Zero”","category":"Vini","subtitle":"Revi, Trentino"},{"id":"ambrx9uv","name":"7. Trento DOC “Pinot Nero Rosé”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"m4b64y1r","name":"8. Trento DOC Blanc de Blancs “Maximum Brut”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"rr0933t6","name":"9. Trento DOC Perlè “60 Mesi”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"ynwehnwn","name":"10. Trento DOC Magnum 1,5 L “Maximum Brut”","category":"Vini","subtitle":"Ferrari, Trentino"},{"id":"6ezzwtlw","name":"11. Champagne “Réserve Impériale”","category":"Vini","subtitle":"Maison Moët & Chandon, Francia"},{"id":"82vayehn","name":"12. Champagne Dom Pérignon “Vintage Brut”","category":"Vini","subtitle":"Maison Moët & Chandon, Francia"},{"id":"q9zi34eb","name":"13. Müller Thurgau frizzante","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"kwmwjhdb","name":"14. Müller Thurgau","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"6b041i4o","name":"15. Chardonnay “Caliz”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"k6i0uxq4","name":"16. Chardonnay","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"ie59maqh","name":"17. Chardonnay Riserva","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"is5xua4l","name":"18. Pinot Bianco","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"ptcjtoay","name":"19. Pinot Bianco","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"a0wufre9","name":"20. Pinot Grigio “Contessa Manci”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"5togq416","name":"21. Pinot Grigio","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"a5xajbsc","name":"22. Pinot Grigio Ramato","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"zjrgrmd6","name":"23. Sauvignon Blanc “Argent”","category":"Vini","subtitle":"Cantina di Trento, Trentino"},{"id":"h8hha2lt","name":"24. Sauvignon Blanc “Kofl”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"zr52xhdz","name":"25. Gewürztraminer","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"09r0fw4a","name":"26. Gewürztraminer","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"mh1marnp","name":"27. Gewürztraminer “Arenis”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"fpju6fu5","name":"28. Gewürztraminer","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"h5y6goi5","name":"29. Teroldego Rotaliano “Braide”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"jpiev8tp","name":"30. Teroldego Rotaliano","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"12yohbg7","name":"31. Teroldego Rotaliano","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"rttxxgr1","name":"32. Teroldego Rotaliano Riserva","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"4r0jxxr9","name":"33. Teroldego Rotaliano Riserva “Sangue di Drago”","category":"Vini","subtitle":"Marco Donati, Trentino"},{"id":"zazl5seb","name":"34. Marzemino “Mozart”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"xkc37qfk","name":"35. Marzemino","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"cibslpon","name":"36. Rebo","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"oynh265s","name":"37. Lagrein Dunkel","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"064zuns1","name":"38. Lagrein Dunkel","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"xlx9e3lv","name":"39. Lagrein Dunkel","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"nhrmzbyq","name":"40. Lagrein Dunkel Riserva","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"nvtilsjg","name":"41. Cabernet Sauvignon","category":"Vini","subtitle":"Castel Firmian, Trentino"},{"id":"c1nybtpc","name":"42. Cabernet Sauvignon","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"kuwz6bhf","name":"43. Merlot","category":"Vini","subtitle":"Concilio, Trentino"},{"id":"dy7oihgm","name":"44. Merlot","category":"Vini","subtitle":"Simoncelli, Trentino"},{"id":"vqzzk5i1","name":"45. Merlot","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"fus6yra5","name":"46. Cabernet & Merlot “Curtis”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"kxvz27s2","name":"47. Cabernet & Merlot “Summo Laco”","category":"Vini","subtitle":"Madonna delle Vittorie, Trentino"},{"id":"rr0jti4n","name":"48. Cabernet & Merlot “Mori Vecio”","category":"Vini","subtitle":"Cantina Trento, Trentino"},{"id":"u4hu21pp","name":"49. Pinot Nero","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"z2gk8zlp","name":"50. Pinot Nero","category":"Vini","subtitle":"Monfort, Trentino"},{"id":"88ezf95z","name":"51. Pinot Nero","category":"Vini","subtitle":"Fondazione Mach, Trentino"},{"id":"4h5paons","name":"52. Pinot Nero “San Lorenz”","category":"Vini","subtitle":"Bellaveder, Trentino"},{"id":"6dmqsqfg","name":"53. Pinot Nero Riserva “Glen”","category":"Vini","subtitle":"Kurtatsch, Alto Adige"},{"id":"178a3s0c","name":"54. Teroldego Rosato “Rosé”","category":"Vini","subtitle":"Marco Donati, Trentino"},{"id":"1s8tcmdw","name":"55. Chianti Superiore DOCG “Poggio Spino”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"ft62cilt","name":"56. Chianti Riserva DOCG “Le Cerrine”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"6fv2h3sl","name":"57. Supertuscan Merlot/Cabernet “Le Favorite”","category":"Vini","subtitle":"Cantina Gentili, Toscana"},{"id":"lzg8gz4c","name":"58. Rosso di Montalcino","category":"Vini","subtitle":"Castello Banfi, Toscana"},{"id":"74b91ir2","name":"59. Brunello di Montalcino","category":"Vini","subtitle":"Castello Banfi, Toscana"},{"id":"kop3wvtx","name":"60. Valpolicella Ripasso","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"ckdejd7v","name":"61. Valpolicella Classico “Montegrandella”","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"m6egixlk","name":"62. Amarone della Valpolicella","category":"Vini","subtitle":"Santa Sofia, Veneto"},{"id":"smfqk2qa","name":"63. Barolo DOCG","category":"Vini","subtitle":"Ca' Bianca, Piemonte"},{"id":"mksor4gd","name":"64. Gocce di Sole 0,375 L IGT","category":"Vini","subtitle":"Azienda Agricola Zanini, Trentino"},{"id":"t1er6jfg","name":"Cioccolata colazioni","category":"Pasticceria e prodotti da forno"},{"id":"e76ygoyd","name":"Caffé solubile","category":"Creme e prodotti da colazione"},{"id":"7yqnn7ir","name":"Caffé colazione","category":"Creme e prodotti da colazione"},{"id":"nx5e9mfl","name":"Olio extravergine","category":"Condimenti"},{"id":"emt8ylxm","name":"Olio piccante","category":"Condimenti"},{"id":"8wz4wzzj","name":"Aceto","category":"Condimenti"},{"id":"b8o5zmvw","name":"Aceto balsamico","category":"Condimenti"},{"id":"qj65efut","name":"Biscotti Natale","category":"Pasticceria e prodotti da forno"},{"id":"k9yzvhzr","name":"Maionese monoporzione","category":"Condimenti"},{"id":"tkh41v7v","name":"Ketchup monoporzione","category":"Condimenti"},{"id":"qj5lu02z","name":"Latte in polvere","category":"Latte e derivati"},{"id":"w785p3nr","name":"Caffè in chicchi","category":"Creme e prodotti da colazione"},{"id":"yf18ul0y","name":"Anguria","category":"Frutta fresca / in barattolo"},{"id":"x1cryasg","name":"Fragole","category":"Frutta fresca / in barattolo"},{"id":"k1nr2777","name":"Gelato per celiaci","category":"Prodotti senza glutine"},{"id":"n8z1wpf3","name":"Vaschette in plastica","category":"Materiale e utensili"},{"id":"fy3tjxjf","name":"Pellicola trasparente","category":"Materiale e utensili"},{"id":"bj8s9egd","name":"Buste sacchetto colazione","category":"Materiale e utensili"},{"id":"pdnckjl2","name":"Bustine alimenti colazione","category":"Materiale e utensili"},{"id":"xtewvwpu","name":"Carta da forno","category":"Materiale e utensili"},{"id":"0xz052dm","name":"Forchette e coltelli plastica","category":"Materiale e utensili"},{"id":"8tccyaf1","name":"Buste alimenti trasparenti","category":"Materiale e utensili"},{"id":"svwe9g6i","name":"Calici vino","category":"Materiale e utensili"},{"id":"0vl7c4nj","name":"Calicini acqua","category":"Materiale e utensili"},{"id":"6dfbbxfh","name":"Bicchieri acqua colazione","category":"Materiale e utensili"},{"id":"36t0silw","name":"Bicchieri di plastica","category":"Materiale e utensili"},{"id":"1gdyre8i","name":"Tovaglioli colazione","category":"Materiale e utensili"},{"id":"4hg3zblr","name":"Tovaglioli cena","category":"Materiale e utensili"},{"id":"5u226msl","name":"Tovaglioli personale","category":"Materiale e utensili"},{"id":"3xcabg3v","name":"Tovaglioli zuppa","category":"Materiale e utensili"},{"id":"4jfqh42t","name":"Cavatappi","category":"Materiale e utensili"},{"id":"39d4ihdc","name":"Macedonia","category":"Frutta fresca / in barattolo"},{"id":"4dnthzfl","name":"Pesche sciroppate","category":"Frutta fresca / in barattolo"},{"id":"ucfm5abs","name":"Uva","category":"Frutta fresca / in barattolo"},{"id":"f18w51os","name":"Vino rosso - Convenzione","category":"Vini"},{"id":"swuru1mn","name":"Vino bianco - Convenzione","category":"Vini"},{"id":"va17haso","name":"Cornflakes senza glutine","category":"Prodotti senza glutine"},{"id":"o7odx90x","name":"Muslei monoporzione","category":"Prodotti senza glutine"},{"id":"f6qo92j9","name":"Topping cioccolato","category":"Creme e prodotti da colazione"},{"id":"yut9u7yb","name":"Topping fragola","category":"Creme e prodotti da colazione"},{"id":"cgamnlvj","name":"Topping caramello","category":"Creme e prodotti da colazione"}];
 
 let state = loadState();
-state.operationalResetDate = state.operationalResetDate || localOrderDateKey();
 // Migrazione catalogo: rinomina la vecchia categoria senza perdere prodotti o selezioni.
 state.products.forEach(product => {
   if (["Frutta fresca", "Frutta fresca / un barattolo"].includes(product.category)) product.category = "Frutta fresca / in barattolo";
@@ -1403,53 +1422,7 @@ state.products.forEach(product => { product.category = normalizeCategoryName(pro
 let activeCategory = "Tutte";
 try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (error) {}
 
-
-function currentOperationalOrderItems() {
-  const items = chosen().map(product => ({
-    name: product.name,
-    category: product.category,
-    quantity: state.selected[product.id]
-  }));
-  (state.notes || []).forEach(note => items.push({
-    name: note, category: "Aggiunte manuali", quantity: ""
-  }));
-  return items;
-}
-
-function syncActiveDailyOrderHistory() {
-  if (!state.activeDailyOrderId) return false;
-  const record = (state.history || []).find(item => item.id === state.activeDailyOrderId);
-  if (!record) {
-    state.activeDailyOrderId = null;
-    state.activeDailyOrderDate = null;
-    return false;
-  }
-  const items = currentOperationalOrderItems();
-  if (JSON.stringify(record.items || []) === JSON.stringify(items)) return false;
-  record.items = items;
-  localStorage.setItem(KEY, JSON.stringify(state));
-  queueHistorySync();
-  return true;
-}
-
-function syncActiveDailyBakeryHistory() {
-  if (!state.activeDailyBakeryHistoryId) return false;
-  const record = (state.bakeryHistory || []).find(item => item.id === state.activeDailyBakeryHistoryId);
-  if (!record) {
-    state.activeDailyBakeryHistoryId = null;
-    state.activeDailyBakeryHistoryDate = null;
-    return false;
-  }
-  const lists = JSON.parse(JSON.stringify(bakeryLists));
-  if (JSON.stringify(record.lists || {}) === JSON.stringify(lists)) return false;
-  record.lists = lists;
-  localStorage.setItem(KEY, JSON.stringify(state));
-  queueHistorySync();
-  return true;
-}
-
 function persist() {
-  syncActiveDailyOrderHistory();
   localStorage.setItem(KEY,JSON.stringify(state));
   localStateDirty = true;
   queueRemoteSave();
@@ -1477,82 +1450,20 @@ function chosen() {
 }
 
 function switchAppTab(which) {
-  const tabs = ["create","order","bakery"];
+  const tabs = ["create","order","bakery","planner"];
   tabs.forEach(tab => {
     const active = tab === which;
-    const page = document.getElementById(tab === "create" ? "createTab" : tab === "order" ? "orderTab" : "bakeryTab");
-    const button = document.getElementById(tab === "create" ? "createTabButton" : tab === "order" ? "orderTabButton" : "bakeryTabButton");
+    const page = document.getElementById(tab === "create" ? "createTab" : tab === "order" ? "orderTab" : tab === "bakery" ? "bakeryTab" : "plannerTab");
+    const button = document.getElementById(tab === "create" ? "createTabButton" : tab === "order" ? "orderTabButton" : tab === "bakery" ? "bakeryTabButton" : "plannerTabButton");
     page.classList.toggle("active", active);
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", String(active));
   });
   if (which === "bakery") renderBakeryList();
-}
-
-
-// Azzeramento automatico giornaliero delle sole liste operative.
-// Lo storico non viene modificato né cancellato da questa procedura.
-function resetOperationalListsForDate(todayKey) {
-  if (state.operationalResetDate === todayKey) return false;
-
-  // Congela nell'ultima versione dello storico tutte le modifiche della giornata.
-  syncActiveDailyOrderHistory();
-  syncActiveDailyBakeryHistory();
-  state.activeDailyOrderId = null;
-  state.activeDailyOrderDate = null;
-  state.activeDailyBakeryHistoryId = null;
-  state.activeDailyBakeryHistoryDate = null;
-
-  state.selected = {};
-  state.notes = [];
-  state.operationalResetDate = todayKey;
-
-  bakeryLists = {remain:[],make:[],bread:[]};
-  ["remain","make"].forEach(section =>
-    BAKERY_DEFAULT_CORNETTI.forEach(name =>
-      bakeryLists[section].push({name,qty:0,fixed:true})
-    )
-  );
-  BAKERY_DEFAULT_BREAD.forEach(name =>
-    bakeryLists.bread.push({name,qty:0,fixed:true})
-  );
-
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-    localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
-  } catch (error) {
-    console.error("Salvataggio reset notturno non riuscito:", error);
-  }
-
-  localStateDirty = true;
-  bakeryLocalDirty = true;
-  queueRemoteSave();
-  queueBakeryRemoteSave();
-
-  render();
-  renderBakeryList();
-  toast("Liste operative azzerate. Lo storico è stato conservato.");
-  return true;
-}
-
-function checkOperationalNightlyReset() {
-  const now = new Date();
-  if (now.getHours() < 1) return;
-  resetOperationalListsForDate(localOrderDateKey(now));
-}
-
-function startOperationalNightlyReset() {
-  checkOperationalNightlyReset();
-  setInterval(checkOperationalNightlyReset, 30000);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkOperationalNightlyReset();
-  });
+  if (which === "planner") renderPlannerRequest();
 }
 
 function render() {
-  if (!Array.isArray(state.products)) state.products = productsAsArray(state.products);
-  if (!state.products.length) state.products = initialProducts();
-  state.selected = state.selected && typeof state.selected === "object" ? state.selected : {};
   document.getElementById("totalProducts").textContent=state.products.length;
   document.getElementById("selectedProducts").textContent=chosen().length;
   document.getElementById("totalCategories").textContent=categories().length;
@@ -1780,8 +1691,6 @@ function showPrintPreview() {
 }
 
 let activePdfOrderDate = null;
-let activePdfDocumentTitle = "ORDINE PRODOTTI SALA";
-let activePdfFilenameSuffix = "lista sala";
 let generatedOrderPDF = null;
 let generatedOrderPDFUrl = null;
 
@@ -1799,7 +1708,7 @@ function getOrderPdfFilename() {
   const now = activePdfOrderDate || new Date();
   const day = now.getDate();
   const month = now.toLocaleDateString("it-IT", { month: "long" });
-  return `${day} ${month} - ${activePdfFilenameSuffix}.pdf`;
+  return `${day} ${month} - lista sala.pdf`;
 }
 
 function buildOrderPDF() {
@@ -1863,13 +1772,13 @@ function buildOrderPDF() {
     if (page.length) pages.push(page);
     page = []; y = 735;
     if (first) {
-      page.push({ kind: "title", y: 790, text: activePdfDocumentTitle });
+      page.push({ kind: "title", y: 790, text: "ORDINE PRODOTTI SALA" });
       page.push({ kind: "date", y: 766, text: dateLabel });
       page.push({ kind: "rule", y: 748 });
       page.push({ kind: "tableHeader", y: 728 });
       y = 700;
     } else {
-      page.push({ kind: "continued", y: 790, text: activePdfDocumentTitle });
+      page.push({ kind: "continued", y: 790, text: "ORDINE PRODOTTI SALA" });
       page.push({ kind: "rule", y: 772 });
     }
   }
@@ -2014,69 +1923,8 @@ function buildOrderPDF() {
   return new Blob([pdf], { type: "application/pdf" });
 }
 
-
-function prepareHistoryPdf(title, suffix, date, rows) {
-  activePdfOrderDate = new Date(date);
-  activePdfDocumentTitle = title;
-  activePdfFilenameSuffix = suffix;
-  const tbody = document.getElementById("printRows");
-  tbody.innerHTML = rows;
-  document.getElementById("printDate").textContent =
-    "Data: " + activePdfOrderDate.toLocaleString("it-IT");
-  try {
-    const blob = buildOrderPDF();
-    generatedOrderPDF = new File([blob], getOrderPdfFilename(), {type:"application/pdf"});
-    if (generatedOrderPDFUrl) URL.revokeObjectURL(generatedOrderPDFUrl);
-    generatedOrderPDFUrl = URL.createObjectURL(blob);
-    document.getElementById("openPdfLink").href = generatedOrderPDFUrl;
-    document.getElementById("pdfReadyMessage").textContent =
-      "PDF pronto. Tocca Condividi per inviarlo oppure Apri PDF per salvarlo.";
-    document.getElementById("pdfReadyDialog").showModal();
-  } catch (error) {
-    console.error("Creazione PDF storico fallita:", error);
-    toast("Non è stato possibile creare il PDF di questa lista.");
-  }
-}
-
-function shareHistoryPDF(id) {
-  const order = (state.history || []).find(item => item.id === id);
-  if (!order) return;
-  const rows = [];
-  let lastCategory = "";
-  [...(order.items || [])].sort((a,b) =>
-    String(a.category || "").localeCompare(String(b.category || ""), "it") ||
-    String(a.name || "").localeCompare(String(b.name || ""), "it")
-  ).forEach(item => {
-    const category = item.category || "Altro";
-    if (category !== lastCategory) {
-      lastCategory = category;
-      rows.push(`<tr class="category-row"><td colspan="2">${escapeHTML(category)}</td></tr>`);
-    }
-    rows.push(`<tr><td>${escapeHTML(item.name || "")}</td><td>${escapeHTML(item.quantity || "")}</td></tr>`);
-  });
-  prepareHistoryPdf("ORDINE PRODOTTI SALA", "lista sala", order.date, rows.join(""));
-}
-
-function shareBakeryHistoryPDF(id) {
-  const record = (state.bakeryHistory || []).find(item => item.id === id);
-  if (!record) return;
-  const rows = [];
-  Object.entries(BAKERY_SECTIONS).forEach(([key, config]) => {
-    const items = (record.lists && Array.isArray(record.lists[key]) ? record.lists[key] : [])
-      .filter(item => (Number(item.qty) || 0) > 0);
-    if (!items.length) return;
-    rows.push(`<tr class="category-row"><td colspan="2">${escapeHTML(config.name)}</td></tr>`);
-    items.forEach(item => rows.push(
-      `<tr><td>${escapeHTML(item.name || "")}</td><td>${escapeHTML("x " + (Number(item.qty) || 0))}</td></tr>`
-    ));
-  });
-  prepareHistoryPdf("PRODUZIONE CORNETTI E FORNO", "lista forno", record.date, rows.join(""));
-}
-
 function exportOrderPDF() {
   try {
-    activePdfDocumentTitle = "ORDINE PRODOTTI SALA";
-    activePdfFilenameSuffix = "lista sala";
     const blob = buildOrderPDF();
     const pdfFilename = getOrderPdfFilename();
     generatedOrderPDF = new File([blob], pdfFilename, { type: "application/pdf" });
@@ -2140,36 +1988,19 @@ function saveOrder() {
     quantity:""
   }));
   const previousHistory = state.history.slice();
-  const editingOrderId = editingHistoryId;
-  let savedOrderId = editingOrderId;
   if (editingHistoryId) {
     const index = state.history.findIndex(o => o.id === editingHistoryId);
     if (index >= 0) state.history[index] = {
       ...state.history[index],
       items
     };
-    else {
-      const newId = uid();
-      state.history.unshift({id:newId,date:new Date().toISOString(),items});
-      savedOrderId = newId;
-    }
+    else state.history.unshift({id:uid(),date:new Date().toISOString(),items});
     editingHistoryId = null;
     const saveButton = document.getElementById("saveOrderButton");
     if (saveButton) saveButton.textContent = "Registra nello storico";
-  } else if (state.activeDailyOrderId && state.history.some(o => o.id === state.activeDailyOrderId)) {
-    savedOrderId = state.activeDailyOrderId;
-    const index = state.history.findIndex(o => o.id === savedOrderId);
-    state.history[index] = {...state.history[index], items};
   } else {
-    savedOrderId = uid();
-    state.history.unshift({id:savedOrderId,date:new Date().toISOString(),items});
+    state.history.unshift({id:uid(),date:new Date().toISOString(),items});
     state.history=state.history.slice(0,100);
-  }
-  const savedOrder = state.history.find(o => o.id === savedOrderId);
-  if (savedOrder && (!state.activeDailyOrderId || state.activeDailyOrderId === savedOrder.id) &&
-      localOrderDateKey(savedOrder.date) === localOrderDateKey()) {
-    state.activeDailyOrderId = savedOrder.id;
-    state.activeDailyOrderDate = localOrderDateKey();
   }
   try {
     persist();
@@ -2186,11 +2017,7 @@ function openHistory() {
   const entries = [
     ...(state.history || []).map(o => ({type:"order", id:o.id, date:o.date, count:(o.items || []).length, data:o})),
     ...(state.bakeryHistory || []).map(o => ({type:"bakery", id:o.id, date:o.date, count:Object.values(o.lists || {}).reduce((n,items)=>n+(Array.isArray(items)?items.length:0),0), data:o}))
-  ].sort((a,b)=>{
-    const dateDiff = new Date(b.date)-new Date(a.date);
-    if (dateDiff !== 0) return dateDiff;
-    return (a.type === "order" ? 0 : 1) - (b.type === "order" ? 0 : 1);
-  });
+  ].sort((a,b)=>new Date(b.date)-new Date(a.date));
 
   // Raggruppa le registrazioni per giorno locale, mantenendo separate le due liste.
   const days = new Map();
@@ -2201,9 +2028,6 @@ function openHistory() {
     if (!days.has(dayKey)) days.set(dayKey, {date, entries:[]});
     days.get(dayKey).entries.push(entry);
   });
-  days.forEach(day => {
-    day.entries.sort((a,b) => (a.type === "order" ? 0 : 1) - (b.type === "order" ? 0 : 1));
-  });
 
   const renderEntry = entry => `
     <div class="history-day-list-row">
@@ -2212,9 +2036,8 @@ function openHistory() {
         <span>${entry.count} voci</span>
       </div>
       <div class="history-day-list-actions">
-        <button onclick="${entry.type === "order" ? `viewHistory('order','${entry.id}')` : `viewHistory('bakery','${entry.id}')`}">Visualizza</button>
-        <button onclick="${entry.type === "order" ? `editHistory('${entry.id}')` : `editBakeryHistory('${entry.id}')`}">Apri / Modifica</button>
-        <button onclick="${entry.type === "order" ? `shareHistoryPDF('${entry.id}')` : `shareBakeryHistoryPDF('${entry.id}')`}">Condividi</button>
+        <button onclick="${entry.type === "order" ? `printHistory('${entry.id}')` : `printBakeryHistory('${entry.id}')`}">Ristampa</button>
+        <button onclick="${entry.type === "order" ? `editHistory('${entry.id}')` : `editBakeryHistory('${entry.id}')`}">Modifica</button>
         <button class="danger" onclick="${entry.type === "order" ? `deleteHistory('${entry.id}')` : `deleteBakeryHistory('${entry.id}')`}">Elimina</button>
       </div>
     </div>`;
@@ -2235,11 +2058,9 @@ let pendingHistoryType = "order";
 let pendingBakeryHistoryId = null;
 
 async function saveBakeryHistory() {
-  const activeBakeryRecord = state.activeDailyBakeryHistoryId && (state.bakeryHistory || []).find(x => x.id === state.activeDailyBakeryHistoryId);
-  const targetBakeryId = bakeryEditingHistoryId || (activeBakeryRecord ? activeBakeryRecord.id : null);
   const snapshot = {
-    id: targetBakeryId || uid(),
-    date: targetBakeryId ? ((state.bakeryHistory || []).find(x => x.id === targetBakeryId)?.date || new Date().toISOString()) : new Date().toISOString(),
+    id: bakeryEditingHistoryId || uid(),
+    date: bakeryEditingHistoryId ? ((state.bakeryHistory || []).find(x => x.id === bakeryEditingHistoryId)?.date || new Date().toISOString()) : new Date().toISOString(),
     lists: JSON.parse(JSON.stringify(bakeryLists))
   };
   state.bakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
@@ -2247,11 +2068,6 @@ async function saveBakeryHistory() {
   if (index >= 0) state.bakeryHistory[index] = snapshot;
   else state.bakeryHistory.unshift(snapshot);
   state.bakeryHistory = state.bakeryHistory.slice(0,200);
-
-  if (targetBakeryId || localOrderDateKey(snapshot.date) === localOrderDateKey()) {
-    state.activeDailyBakeryHistoryId = snapshot.id;
-    state.activeDailyBakeryHistoryDate = localOrderDateKey();
-  }
 
   // Salva subito sul dispositivo e non dipende dal timer di sincronizzazione.
   localStorage.setItem(KEY, JSON.stringify(state));
@@ -2283,7 +2099,6 @@ function requestBakeryHistoryPassword(id, action) {
   pendingBakeryHistoryId = id;
   pendingHistoryType = "bakery";
   pendingHistoryAction = action;
-  document.getElementById("deleteHistoryPasswordDialog").querySelector("button.primary[type=\"submit\"]").textContent = action === "edit" ? "Conferma apertura modifica" : "Conferma eliminazione";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = action === "edit" ? "Conferma modifica" : "Conferma eliminazione";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = action === "edit"
     ? "Per modificare questa lista Forno, inserisci la password di conferma."
@@ -2321,7 +2136,6 @@ function deleteHistory(id) {
   pendingHistoryDeleteId = id;
   pendingHistoryType = "order";
   pendingHistoryAction = "delete";
-  document.getElementById("deleteHistoryPasswordDialog").querySelector("button.primary[type=\"submit\"]").textContent = "Conferma eliminazione";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = "Conferma eliminazione";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = "Per eliminare questa lista dallo storico, inserisci la password di conferma.";
   document.getElementById("deleteHistoryPasswordInput").value = "";
@@ -2349,10 +2163,19 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
       return;
     }
     if (pendingHistoryAction === "edit") {
+      bakeryLists = JSON.parse(JSON.stringify(record.lists || {remain:[],make:[],bread:[]}));
+      ["remain","make","bread"].forEach(section => { if (!Array.isArray(bakeryLists[section])) bakeryLists[section] = []; });
+      saveBakeryList();
+      renderBakeryList();
+      renderBakeryTotals();
+      bakeryEditingHistoryId = bakeryId;
+      const saveButton = document.getElementById("saveBakeryHistoryButton");
+      if (saveButton) saveButton.textContent = "Aggiorna nello storico";
       pendingBakeryHistoryId = null;
-      pendingHistoryAction = "delete";
       closeDialog("deleteHistoryPasswordDialog");
-      openHistoryBakery(bakeryId);
+      closeDialog("historyDialog");
+      switchAppTab("bakery");
+      toast("Lista Forno caricata: modifica e salva nello storico.");
       return;
     }
     state.bakeryHistory = state.bakeryHistory.filter(item => item.id !== bakeryId);
@@ -2369,7 +2192,7 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
     pendingHistoryDeleteId = null;
     pendingHistoryAction = "delete";
     closeDialog("deleteHistoryPasswordDialog");
-    openHistoryOrder(id);
+    proceedEditHistory(id);
     return;
   }
   const order = state.history.find(o => o.id === id);
@@ -2394,7 +2217,6 @@ function editHistory(id) {
   pendingHistoryDeleteId = id;
   pendingHistoryType = "order";
   pendingHistoryAction = "edit";
-  document.getElementById("deleteHistoryPasswordDialog").querySelector("button.primary[type=\"submit\"]").textContent = "Conferma apertura modifica";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("h2").textContent = "Conferma modifica";
   document.getElementById("deleteHistoryPasswordDialog").querySelector("p").textContent = "Per modificare questa lista dello storico, inserisci la password di conferma.";
   document.getElementById("deleteHistoryPasswordInput").value = "";
@@ -2424,96 +2246,6 @@ function proceedEditHistory(id) {
   render();
   document.getElementById("historyDialog").close();
   toast("Lista caricata: modifica prodotti e quantità, poi tocca Aggiorna ordine.");
-}
-
-function viewHistory(type, id) {
-  const title = document.getElementById("historyViewTitle");
-  const content = document.getElementById("historyViewContent");
-  let heading = "";
-  let body = "";
-  let date = null;
-
-  if (type === "order") {
-    const record = (state.history || []).find(item => item.id === id);
-    if (!record) return;
-    heading = "Lista Ordine";
-    date = new Date(record.date);
-    let lastCategory = "";
-    const items = [...(record.items || [])].sort((a,b) =>
-      (a.category || "").localeCompare(b.category || "", "it") ||
-      (a.name || "").localeCompare(b.name || "", "it")
-    );
-    body = items.length ? items.map(item => {
-      const category = item.category || "Altri prodotti";
-      let section = "";
-      if (category !== lastCategory) {
-        lastCategory = category;
-        section = `<h3 class="history-view-section">${escapeHTML(category)}</h3>`;
-      }
-      return `${section}<div class="history-view-item"><span>${escapeHTML(item.name || "")}${category === "Vini" && (item.subtitle || WINE_SUBTITLES[item.name]) ? `<small>${escapeHTML(item.subtitle || WINE_SUBTITLES[item.name])}</small>` : ""}</span><strong>${escapeHTML(item.quantity || "")}</strong></div>`;
-    }).join("") : '<p class="empty">La lista è vuota.</p>';
-  } else if (type === "bakery") {
-    const record = (state.bakeryHistory || []).find(item => item.id === id);
-    if (!record) return;
-    heading = "Lista Forno";
-    date = new Date(record.date);
-    const lists = record.lists || {};
-    body = Object.entries(BAKERY_SECTIONS).map(([key, config]) => {
-      const items = (Array.isArray(lists[key]) ? lists[key] : []).filter(item => (Number(item.qty) || 0) > 0);
-      const rows = items.map(item => `<div class="history-view-item"><span>${escapeHTML(item.name || "")}</span><strong>x ${Number(item.qty) || 0}</strong></div>`).join("");
-      return `<h3 class="history-view-section">${escapeHTML(config.name)}</h3>${rows || '<p class="history-view-empty">Nessun prodotto</p>'}`;
-    }).join("");
-  } else {
-    return;
-  }
-
-  title.textContent = heading;
-  const dateText = date && !Number.isNaN(date.getTime()) ? date.toLocaleString("it-IT") : "";
-  content.innerHTML = `<p class="history-view-date">Data della registrazione: ${escapeHTML(dateText)}</p>${body}`;
-  document.getElementById("historyDialog").close();
-  document.getElementById("historyViewDialog").showModal();
-}
-
-function openHistoryOrder(id) {
-  const order = (state.history || []).find(item => item.id === id);
-  if (!order) return;
-  state.selected = {};
-  state.notes = [];
-  (order.items || []).forEach(item => {
-    const product = (state.products || []).find(p => p.name === item.name);
-    if (product && item.category !== "Aggiunte manuali") state.selected[product.id] = item.quantity || "x1";
-    else state.notes.push(item.name);
-  });
-  editingHistoryId = null;
-  state.activeDailyOrderId = order.id;
-  state.activeDailyOrderDate = localOrderDateKey();
-  const saveButton = document.getElementById("saveOrderButton");
-  if (saveButton) saveButton.textContent = "Registra nello storico";
-  persist();
-  render();
-  switchAppTab("order");
-  document.getElementById("historyDialog").close();
-  toast("Lista aperta: le modifiche aggiorneranno questa registrazione mantenendo la data originale.");
-}
-
-function openHistoryBakery(id) {
-  const record = (state.bakeryHistory || []).find(item => item.id === id);
-  if (!record) return;
-  bakeryLists = JSON.parse(JSON.stringify(record.lists || {remain:[],make:[],bread:[]}));
-  ["remain","make","bread"].forEach(key => { if (!Array.isArray(bakeryLists[key])) bakeryLists[key] = []; });
-  bakeryEditingHistoryId = null;
-  state.activeDailyBakeryHistoryId = record.id;
-  state.activeDailyBakeryHistoryDate = localOrderDateKey();
-  localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
-  bakeryLocalDirty = true;
-  queueBakeryRemoteSave();
-  renderBakeryList();
-  renderBakeryTotals();
-  const saveButton = document.getElementById("saveBakeryHistoryButton");
-  if (saveButton) saveButton.textContent = "Registra nello storico";
-  switchAppTab("bakery");
-  document.getElementById("historyDialog").close();
-  toast("Lista Forno aperta: le modifiche aggiorneranno questa registrazione mantenendo la data originale.");
 }
 
 function printHistory(id) {
@@ -2694,18 +2426,42 @@ document.addEventListener("touchmove", event => {
 }, {passive:false});
 
 
-try { localStorage.removeItem("ordiniRistorantePlannerRequest_v1"); } catch(e) {}
+// Piano tavoli: richieste indipendenti dall'ordine sala e dalla lista Forno.
+const PLANNER_REQUEST_KEY = "ordiniRistorantePlannerRequest_v1";
+const PLANNER_SIZES = [2,3,4,5,6,7,8,9,10,11,12];
+let plannerRequest = loadPlannerRequest();
+function loadPlannerRequest(){
+  try { const saved = JSON.parse(localStorage.getItem(PLANNER_REQUEST_KEY) || "{}"); return Object.fromEntries(PLANNER_SIZES.map(n=>[n,Math.max(0,Math.min(99,Number(saved[n])||0))])); }
+  catch(e){ return Object.fromEntries(PLANNER_SIZES.map(n=>[n,0])); }
+}
+function renderPlannerRequest(){
+  const grid=document.getElementById("plannerRequestGrid"); if(!grid) return;
+  grid.innerHTML=PLANNER_SIZES.map(n=>`<div class="planner-input"><label for="planner-size-${n}">Tavoli da ${n} persone</label><input id="planner-size-${n}" type="number" min="0" max="99" step="1" inputmode="numeric" value="${plannerRequest[n]||0}" onchange="updatePlannerRequest(${n},this.value)" oninput="updatePlannerRequest(${n},this.value)"></div>`).join("");
+  updatePlannerTotals();
+}
+function updatePlannerRequest(size,value){
+  const n=Math.max(0,Math.min(99,Math.floor(Number(value)||0)));
+  plannerRequest[size]=n;
+  const input=document.getElementById(`planner-size-${size}`); if(input && input.value!==String(n)) input.value=n;
+  updatePlannerTotals();
+  document.getElementById("plannerSaveStatus").textContent="Modifiche non ancora salvate.";
+}
+function updatePlannerTotals(){
+  let tables=0,people=0;
+  PLANNER_SIZES.forEach(n=>{const q=plannerRequest[n]||0;tables+=q;people+=q*n;});
+  const p=document.getElementById("plannerPeopleTotal"),t=document.getElementById("plannerTablesTotal");
+  if(p)p.textContent=people;if(t)t.textContent=tables;
+}
+function savePlannerRequest(){
+  try { localStorage.setItem(PLANNER_REQUEST_KEY,JSON.stringify(plannerRequest)); document.getElementById("plannerSaveStatus").textContent="Richiesta salvata su questo dispositivo."; }
+  catch(e){ document.getElementById("plannerSaveStatus").textContent="Non è stato possibile salvare la richiesta su questo dispositivo."; }
+}
+function clearPlannerRequest(){
+  plannerRequest=Object.fromEntries(PLANNER_SIZES.map(n=>[n,0]));
+  renderPlannerRequest(); savePlannerRequest();
+}
 
 render();
-document.addEventListener("DOMContentLoaded", () => {
-  try {
-    renderTabs();
-    renderProducts();
-  } catch (error) {
-    console.error("Errore nel ripristino del catalogo prodotti:", error);
-  }
-});
-startOperationalNightlyReset();
 startFirebase();
 
 if("serviceWorker" in navigator &&
@@ -2892,7 +2648,6 @@ function saveBakeryList() {
   localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
   bakeryLocalDirty = true;
   queueBakeryRemoteSave();
-  syncActiveDailyBakeryHistory();
 }
 function toggleBakeryTotals() {
   const content = document.getElementById("bakeryTotalsContent");
@@ -3251,7 +3006,7 @@ connectBakerySync();
 </script>
 <script>
 (() => {
-  const order = ["create","order","bakery"];
+  const order = ["create","order","bakery","planner"];
   const surface = document.querySelector("main");
   if (!surface) return;
   let startX = 0, startY = 0;
@@ -3265,7 +3020,7 @@ connectBakerySync();
     const dx = event.changedTouches[0].clientX - startX;
     const dy = event.changedTouches[0].clientY - startY;
     if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-    const active = order.find(key => document.getElementById(key === "create" ? "createTab" : key === "order" ? "orderTab" : "bakeryTab").classList.contains("active"));
+    const active = order.find(key => document.getElementById(key === "create" ? "createTab" : key === "order" ? "orderTab" : key === "bakery" ? "bakeryTab" : "plannerTab").classList.contains("active"));
     const index = order.indexOf(active);
     const next = dx < 0 ? Math.min(order.length - 1,index + 1) : Math.max(0,index - 1);
     if (next !== index) switchAppTab(order[next]);

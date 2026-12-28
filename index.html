@@ -861,7 +861,7 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
     <button type="button" class="add-note-button" onclick="addManualNote()"><span class="add-note-icon">＋</span><span><strong>Aggiungi nota</strong><small>Inserisci un prodotto o una richiesta fuori catalogo</small></span></button>
     <div class="order-buttons">
       <button id="saveOrderButton" class="primary" onclick="saveOrder()">Registra nello storico</button>
-      <button type="button" onclick="printOrder()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>Stampa / Condividi</button>
+      <button type="button" onclick="openOrderSharePreview()">Condividi</button>
       <button type="button" onclick="resetOrder()">Azzera selezione</button>
     </div>
   </div>
@@ -958,8 +958,8 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
   <h2>Riepilogo ordine</h2>
   <div id="printPreviewContent"></div>
   <div class="dialog-actions">
+    <button type="button" class="primary" id="printPreviewPrimaryButton" onclick="handlePrintPreviewPrimaryAction()">Crea PDF</button>
     <button type="button" onclick="closeDialog('printPreviewDialog')">Chiudi</button>
-    <button type="button" class="primary" onclick="exportOrderPDF()">Crea PDF</button>
   </div>
 </dialog>
 <dialog id="pdfReadyDialog">
@@ -1646,7 +1646,19 @@ function resetOrder() {
   }
 }
 
-function printOrder() {
+let orderPreviewShareMode = false;
+
+function openOrderSharePreview() {
+  printOrder(true);
+}
+
+function handlePrintPreviewPrimaryAction() {
+  if (orderPreviewShareMode) shareOrderPDFFromPreview();
+  else exportOrderPDF();
+}
+
+function printOrder(shareMode = false) {
+  orderPreviewShareMode = shareMode;
   activePdfOrderDate = new Date();
   const list=chosen();
   if(!list.length&&!state.notes.length){toast("Seleziona almeno un prodotto o aggiungi una nota.");return;}
@@ -1682,6 +1694,8 @@ function showPrintPreview() {
     return;
   }
   preview.innerHTML=area.innerHTML;
+  const primaryButton=document.getElementById("printPreviewPrimaryButton");
+  if(primaryButton) primaryButton.textContent=orderPreviewShareMode ? "Condividi PDF" : "Crea PDF";
   const dialog=document.getElementById("printPreviewDialog");
   if(!dialog.open) dialog.showModal();
 }
@@ -1918,6 +1932,31 @@ function buildOrderPDF() {
   });
   pdf += `trailer\n<< /Size ${objects.length+1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
   return new Blob([pdf], { type: "application/pdf" });
+}
+
+async function shareOrderPDFFromPreview() {
+  try {
+    const blob = buildOrderPDF(); // Usa esattamente il generatore PDF già esistente.
+    const filename = getOrderPdfFilename();
+    generatedOrderPDF = new File([blob], filename, {type:"application/pdf", lastModified:Date.now()});
+    if (generatedOrderPDFUrl) URL.revokeObjectURL(generatedOrderPDFUrl);
+    generatedOrderPDFUrl = URL.createObjectURL(blob);
+    const preview = document.getElementById("printPreviewDialog");
+    if (preview && preview.open) preview.close();
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[generatedOrderPDF]})) {
+      await navigator.share({files:[generatedOrderPDF], title:filename.replace(/\.pdf$/i, "")});
+    } else {
+      const link=document.createElement("a");
+      link.href=generatedOrderPDFUrl;
+      link.download=filename;
+      link.click();
+      toast("PDF scaricato. Puoi condividerlo dal tuo dispositivo.");
+    }
+  } catch(error) {
+    if (error && error.name === "AbortError") return;
+    console.error("Condivisione ordine fallita:", error);
+    toast("Non è stato possibile condividere il PDF. Riprova.");
+  }
 }
 
 function exportOrderPDF() {

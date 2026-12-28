@@ -1235,7 +1235,7 @@ function normalizeProductsCollection(value) {
     items = value;
   } else if (value && typeof value === "object") {
     items = Object.keys(value)
-      .filter(key => /^(0|[1-9]\\d*)$/.test(key))
+      .filter(key => /^(0|[1-9]\d*)$/.test(key))
       .sort((a,b) => Number(a) - Number(b))
       .map(key => value[key]);
   }

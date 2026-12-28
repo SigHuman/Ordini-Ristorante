@@ -1117,8 +1117,8 @@ function connectHistorySync() {
     const remoteHistory = snapshot.val();
     if (!historyRemoteReady && historyLocalDirty) {
       historyRef.set({
-        history: Array.isArray(state.history) ? state.history : [],
-        bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
+        history: normalizeHistoryRecords(state.history, "order"),
+        bakeryHistory: normalizeHistoryRecords(state.bakeryHistory, "bakery")
       }).then(() => {
         historyRemoteReady = true;
         historyLocalDirty = false;
@@ -1129,12 +1129,16 @@ function connectHistorySync() {
       return;
     }
     if (remoteHistory && typeof remoteHistory === "object") {
-      state.history = Array.isArray(remoteHistory.history) ? remoteHistory.history : [];
-      state.bakeryHistory = Array.isArray(remoteHistory.bakeryHistory) ? remoteHistory.bakeryHistory : [];
+      if (remoteHistory.history !== undefined && remoteHistory.history !== null) {
+        state.history = normalizeHistoryRecords(remoteHistory.history, "order");
+      }
+      if (remoteHistory.bakeryHistory !== undefined && remoteHistory.bakeryHistory !== null) {
+        state.bakeryHistory = normalizeHistoryRecords(remoteHistory.bakeryHistory, "bakery");
+      }
     } else {
       historyRef.set({
-        history: Array.isArray(state.history) ? state.history : [],
-        bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
+        history: normalizeHistoryRecords(state.history, "order"),
+        bakeryHistory: normalizeHistoryRecords(state.bakeryHistory, "bakery")
       }).catch(error => console.error("Inizializzazione storico cloud non riuscita:", error));
     }
     historyRemoteReady = true;
@@ -1154,8 +1158,8 @@ function queueHistorySync() {
   clearTimeout(historyWriteTimer);
   historyWriteTimer = setTimeout(() => {
     sharedDatabase.ref("ordiniRistorante/historyState").set({
-      history: Array.isArray(state.history) ? state.history : [],
-      bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
+      history: normalizeHistoryRecords(state.history, "order"),
+      bakeryHistory: normalizeHistoryRecords(state.bakeryHistory, "bakery")
     }).then(() => { historyLocalDirty = false; }).catch(error => {
       console.error("Scrittura storico cloud non riuscita:", error);
       toast("Modifica salvata sul dispositivo, ma lo storico non è stato sincronizzato.");
@@ -1249,6 +1253,40 @@ function normalizeProductsCollection(value) {
     }));
 }
 
+// Anche lo storico può arrivare da Realtime Database come oggetto con chiavi numeriche,
+// non necessariamente come array JavaScript. Manteniamo gli ID dei record e degli articoli.
+function normalizeArrayLike(value) {
+  if (Array.isArray(value)) return value;
+  if (!value || typeof value !== "object") return [];
+  return Object.keys(value)
+    .filter(key => /^(0|[1-9]\d*)$/.test(key))
+    .sort((a,b) => Number(a) - Number(b))
+    .map(key => value[key])
+    .filter(item => item != null);
+}
+
+function normalizeHistoryRecords(value, type) {
+  return normalizeArrayLike(value)
+    .filter(record => record && typeof record === "object")
+    .map(record => {
+      const normalized = { ...record, id: record.id || uid() };
+      if (type === "order") {
+        normalized.items = normalizeArrayLike(record.items)
+          .filter(item => item && typeof item === "object")
+          .map(item => ({ ...item }));
+      } else {
+        const sourceLists = record.lists && typeof record.lists === "object" ? record.lists : {};
+        normalized.lists = {};
+        ["remain", "make", "bread"].forEach(key => {
+          normalized.lists[key] = normalizeArrayLike(sourceLists[key])
+            .filter(item => item && typeof item === "object")
+            .map(item => ({ ...item }));
+        });
+      }
+      return normalized;
+    });
+}
+
 function initialProducts() {
   return DEFAULT.flatMap(([category,names]) =>
     names.map(name => ({id:uid(),name,category}))
@@ -1264,8 +1302,8 @@ function loadState() {
         ...saved,
         products: products.length ? products : initialProducts(),
         selected: saved.selected && typeof saved.selected === "object" ? saved.selected : {},
-        history: Array.isArray(saved.history) ? saved.history : [],
-        bakeryHistory: Array.isArray(saved.bakeryHistory) ? saved.bakeryHistory : [],
+        history: normalizeHistoryRecords(saved.history, "order"),
+        bakeryHistory: normalizeHistoryRecords(saved.bakeryHistory, "bakery"),
         notes: Array.isArray(saved.notes) ? saved.notes : []
       };
     }
@@ -1315,8 +1353,8 @@ let state = loadState();
 state.products = normalizeProductsCollection(state.products);
 if (!state.products.length) state.products = initialProducts();
 state.selected = state.selected && typeof state.selected === "object" ? state.selected : {};
-state.history = Array.isArray(state.history) ? state.history : [];
-state.bakeryHistory = Array.isArray(state.bakeryHistory) ? state.bakeryHistory : [];
+state.history = normalizeHistoryRecords(state.history, "order");
+state.bakeryHistory = normalizeHistoryRecords(state.bakeryHistory, "bakery");
 state.notes = Array.isArray(state.notes) ? state.notes : [];
 state.operationalResetDate = state.operationalResetDate || localOrderDateKey();
 // Migrazione catalogo: rinomina la vecchia categoria senza perdere prodotti o selezioni.
@@ -2086,7 +2124,7 @@ function prepareHistoryPdf(title, suffix, date, rows) {
 }
 
 function shareHistoryPDF(id) {
-  const order = (state.history || []).find(item => item.id === id);
+  const order = (state.history || []).find(item => String(item.id) === String(id));
   if (!order) return;
   const rows = [];
   let lastCategory = "";
@@ -2105,7 +2143,7 @@ function shareHistoryPDF(id) {
 }
 
 function shareBakeryHistoryPDF(id) {
-  const record = (state.bakeryHistory || []).find(item => item.id === id);
+  const record = (state.bakeryHistory || []).find(item => String(item.id) === String(id));
   if (!record) return;
   const rows = [];
   Object.entries(BAKERY_SECTIONS).forEach(([key, config]) => {
@@ -2230,6 +2268,8 @@ function saveOrder() {
 
 function openHistory() {
   const el=document.getElementById("historyList");
+  state.history = normalizeHistoryRecords(state.history, "order");
+  state.bakeryHistory = normalizeHistoryRecords(state.bakeryHistory, "bakery");
   const entries = [
     ...(state.history || []).map(o => ({type:"order", id:o.id, date:o.date, count:(o.items || []).length, data:o})),
     ...(state.bakeryHistory || []).map(o => ({type:"bakery", id:o.id, date:o.date, count:Object.values(o.lists || {}).reduce((n,items)=>n+(Array.isArray(items)?items.length:0),0), data:o}))
@@ -2326,7 +2366,7 @@ async function saveBakeryHistory() {
   }
 }
 function requestBakeryHistoryPassword(id, action) {
-  if (!(state.bakeryHistory || []).some(item => item.id === id)) return;
+  if (!(state.bakeryHistory || []).some(item => String(item.id) === String(id))) return;
   pendingBakeryHistoryId = id;
   pendingHistoryType = "bakery";
   pendingHistoryAction = action;
@@ -2344,7 +2384,7 @@ function requestBakeryHistoryPassword(id, action) {
 function editBakeryHistory(id) { requestBakeryHistoryPassword(id, "edit"); }
 function deleteBakeryHistory(id) { requestBakeryHistoryPassword(id, "delete"); }
 function printBakeryHistory(id) {
-  const record = (state.bakeryHistory || []).find(item => item.id === id);
+  const record = (state.bakeryHistory || []).find(item => String(item.id) === String(id));
   if (!record) return;
   const lists = record.lists || {};
   const sections = Object.entries(BAKERY_SECTIONS).map(([key,config]) => {
@@ -2363,7 +2403,7 @@ function printBakeryHistory(id) {
 }
 
 function deleteHistory(id) {
-  const order = state.history.find(o => o.id === id);
+  const order = state.history.find(o => String(o.id) === String(id));
   if (!order) return;
   pendingHistoryDeleteId = id;
   pendingHistoryType = "order";
@@ -2419,7 +2459,7 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
     openHistoryOrder(id);
     return;
   }
-  const order = state.history.find(o => o.id === id);
+  const order = state.history.find(o => String(o.id) === String(id));
   if (!order) {
     closeDialog("deleteHistoryPasswordDialog");
     pendingHistoryDeleteId = null;
@@ -2436,7 +2476,8 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
 });
 
 function editHistory(id) {
-  const order = state.history.find(o => o.id === id);
+  state.history = normalizeHistoryRecords(state.history, "order");
+  const order = state.history.find(o => String(o.id) === String(id));
   if (!order) return;
   pendingHistoryDeleteId = id;
   pendingHistoryType = "order";
@@ -2452,7 +2493,7 @@ function editHistory(id) {
 }
 
 function proceedEditHistory(id) {
-  const order = state.history.find(o => o.id === id);
+  const order = state.history.find(o => String(o.id) === String(id));
   if (!order) return;
   state.selected = {};
   state.notes = [];
@@ -2474,6 +2515,8 @@ function proceedEditHistory(id) {
 }
 
 function viewHistory(type, id) {
+  state.history = normalizeHistoryRecords(state.history, "order");
+  state.bakeryHistory = normalizeHistoryRecords(state.bakeryHistory, "bakery");
   const title = document.getElementById("historyViewTitle");
   const content = document.getElementById("historyViewContent");
   let heading = "";
@@ -2481,7 +2524,7 @@ function viewHistory(type, id) {
   let date = null;
 
   if (type === "order") {
-    const record = (state.history || []).find(item => item.id === id);
+    const record = (state.history || []).find(item => String(item.id) === String(id));
     if (!record) return;
     heading = "Lista Ordine";
     date = new Date(record.date);
@@ -2500,7 +2543,7 @@ function viewHistory(type, id) {
       return `${section}<div class="history-view-item"><span>${escapeHTML(item.name || "")}${category === "Vini" && (item.subtitle || WINE_SUBTITLES[item.name]) ? `<small>${escapeHTML(item.subtitle || WINE_SUBTITLES[item.name])}</small>` : ""}</span><strong>${escapeHTML(item.quantity || "")}</strong></div>`;
     }).join("") : '<p class="empty">La lista è vuota.</p>';
   } else if (type === "bakery") {
-    const record = (state.bakeryHistory || []).find(item => item.id === id);
+    const record = (state.bakeryHistory || []).find(item => String(item.id) === String(id));
     if (!record) return;
     heading = "Lista Forno";
     date = new Date(record.date);
@@ -2522,7 +2565,7 @@ function viewHistory(type, id) {
 }
 
 function openHistoryOrder(id) {
-  const order = (state.history || []).find(item => item.id === id);
+  const order = (state.history || []).find(item => String(item.id) === String(id));
   if (!order) return;
   state.selected = {};
   state.notes = [];
@@ -2544,7 +2587,7 @@ function openHistoryOrder(id) {
 }
 
 function openHistoryBakery(id) {
-  const record = (state.bakeryHistory || []).find(item => item.id === id);
+  const record = (state.bakeryHistory || []).find(item => String(item.id) === String(id));
   if (!record) return;
   bakeryLists = JSON.parse(JSON.stringify(record.lists || {remain:[],make:[],bread:[]}));
   ["remain","make","bread"].forEach(key => { if (!Array.isArray(bakeryLists[key])) bakeryLists[key] = []; });

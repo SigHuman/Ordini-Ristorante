@@ -1271,9 +1271,15 @@ function normalizeHistoryRecords(value, type) {
     .map(record => {
       const normalized = { ...record, id: record.id || uid() };
       if (type === "order") {
-        normalized.items = normalizeArrayLike(record.items)
+        const sourceItems = record.items ?? record.products ?? record.order ?? record.list ?? [];
+        normalized.items = normalizeArrayLike(sourceItems)
           .filter(item => item && typeof item === "object")
-          .map(item => ({ ...item }));
+          .map(item => ({
+            ...item,
+            name: item.name ?? item.productName ?? item.title ?? "",
+            category: item.category ?? item.group ?? "",
+            quantity: item.quantity ?? item.qty ?? item.amount ?? ""
+          }));
       } else {
         const sourceLists = record.lists && typeof record.lists === "object" ? record.lists : {};
         normalized.lists = {};
@@ -1561,7 +1567,11 @@ function switchAppTab(which) {
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", String(active));
   });
-  if (which === "bakery") renderBakeryList();
+  if (which === "order") renderOrder();
+  if (which === "bakery") {
+    renderBakeryList();
+    renderBakeryTotals();
+  }
 }
 
 
@@ -2529,7 +2539,13 @@ function viewHistory(type, id) {
     heading = "Lista Ordine";
     date = new Date(record.date);
     let lastCategory = "";
-    const items = [...(record.items || [])].sort((a,b) =>
+    const items = [...(record.items || [])].map(item => {
+      if (item.name) return item;
+      const product = (state.products || []).find(p =>
+        String(p.id) === String(item.productId ?? item.id)
+      );
+      return product ? { ...item, name: product.name, category: product.category } : item;
+    }).sort((a,b) =>
       (a.category || "").localeCompare(b.category || "", "it") ||
       (a.name || "").localeCompare(b.name || "", "it")
     );
@@ -2570,15 +2586,17 @@ function openHistoryOrder(id) {
   state.selected = {};
   state.notes = [];
   (order.items || []).forEach(item => {
-    const product = (state.products || []).find(p => p.name === item.name);
-    if (product && item.category !== "Aggiunte manuali") state.selected[product.id] = item.quantity || "x1";
-    else state.notes.push(item.name);
+    const product = (state.products || []).find(p =>
+      p.name === item.name || String(p.id) === String(item.productId ?? item.id)
+    );
+    if (product && item.category !== "Aggiunte manuali") state.selected[product.id] = item.quantity || item.qty || "x1";
+    else if (item.name) state.notes.push(item.name);
   });
-  editingHistoryId = null;
-  state.activeDailyOrderId = order.id;
-  state.activeDailyOrderDate = localOrderDateKey();
+  editingHistoryId = order.id;
+  state.activeDailyOrderId = null;
+  state.activeDailyOrderDate = null;
   const saveButton = document.getElementById("saveOrderButton");
-  if (saveButton) saveButton.textContent = "Registra nello storico";
+  if (saveButton) saveButton.textContent = "Aggiorna ordine";
   persist();
   render();
   switchAppTab("order");
@@ -2591,16 +2609,16 @@ function openHistoryBakery(id) {
   if (!record) return;
   bakeryLists = JSON.parse(JSON.stringify(record.lists || {remain:[],make:[],bread:[]}));
   ["remain","make","bread"].forEach(key => { if (!Array.isArray(bakeryLists[key])) bakeryLists[key] = []; });
-  bakeryEditingHistoryId = null;
-  state.activeDailyBakeryHistoryId = record.id;
-  state.activeDailyBakeryHistoryDate = localOrderDateKey();
+  bakeryEditingHistoryId = record.id;
+  state.activeDailyBakeryHistoryId = null;
+  state.activeDailyBakeryHistoryDate = null;
   localStorage.setItem(BAKERY_STORAGE_KEY, JSON.stringify(bakeryLists));
   bakeryLocalDirty = true;
   queueBakeryRemoteSave();
   renderBakeryList();
   renderBakeryTotals();
   const saveButton = document.getElementById("saveBakeryHistoryButton");
-  if (saveButton) saveButton.textContent = "Registra nello storico";
+  if (saveButton) saveButton.textContent = "Aggiorna lista nello storico";
   switchAppTab("bakery");
   document.getElementById("historyDialog").close();
   toast("Lista Forno aperta: le modifiche aggiorneranno questa registrazione mantenendo la data originale.");

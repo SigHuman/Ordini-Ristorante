@@ -764,6 +764,26 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 @media(max-width:760px){.header-actions button{gap:3px}.header-actions .ui-icon{width:14px;height:14px;flex-basis:14px}.main-tab{gap:4px;font-size:12px}.main-tab .ui-icon{width:16px;height:16px}}
 
 
+
+/* Schermate principali SALA / BAR */
+body {padding-bottom:82px}
+#barWorkspace {min-height:45vh}
+.bar-panel {min-height:260px}
+.bar-page-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.bar-empty-state {margin-top:18px;padding:34px 18px;text-align:center;border:1px dashed #cfc5b5;border-radius:12px;background:#faf8f4;color:#5e574c}
+.bar-empty-state strong {display:block;margin:10px 0 6px;color:#292622;font-size:16px}
+.bar-empty-state p {max-width:440px;margin:0 auto;line-height:1.5;color:#777064}
+.bar-empty-icon {font-size:35px}
+.bar-history-dialog {width:min(680px,calc(100% - 24px));max-height:85vh;overflow:auto;border:0;border-radius:14px;padding:18px;box-shadow:0 12px 40px #0003}
+.workspace-switcher {position:fixed;z-index:1000;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:#292622;border-top:1px solid #b39257;box-shadow:0 -4px 16px #0002}
+.workspace-switch {display:flex;flex-direction:row;align-items:center;justify-content:center;gap:9px;min-height:48px;background:transparent;color:#e9e1d3;border:1px solid transparent;border-radius:10px;font-size:14px;letter-spacing:.04em}
+.workspace-switch.active {background:linear-gradient(145deg,#b99a61,#9c793f);color:#fffaf0;border-color:#d0b77e}
+.workspace-icon {font-size:19px;line-height:1}
+body.bar-mode #salaHeaderActions {display:none}
+body.bar-mode #barHeaderActions {display:flex}
+body.bar-mode #appHeaderTitle {font-size:23px}
+@media(min-width:761px){.workspace-switcher{left:50%;right:auto;transform:translateX(-50%);width:min(420px,100%);border-radius:14px 14px 0 0}}
+
 </style>
 </head>
 
@@ -805,20 +825,24 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 <header>
 <div class="header-inner">
   <div>
-    <h1>✓ ORDINI RISTORANTE</h1>
+    <h1 id="appHeaderTitle">✓ SALA</h1>
     <div class="subtitle">GESTIONE ORDINI E APPROVVIGIONAMENTO</div>
   </div>
-  <div class="header-actions">
+  <div class="header-actions" id="salaHeaderActions">
     <button onclick="openHistory()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h7"/></svg>Storico</button>
     <button onclick="openManage()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Prodotti</button>
     <button onclick="downloadBackup()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Backup</button>
     <button onclick="document.getElementById('backupFile').click()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg>Importa</button>
     <input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)">
   </div>
+  <div class="header-actions" id="barHeaderActions" hidden>
+    <button type="button" onclick="openBarHistory()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h7"/></svg>Storico BAR</button>
+  </div>
 </div>
 </header>
 
 <main>
+<div id="salaWorkspace">
 <div class="stats">
   <div class="stat"><strong id="totalProducts">165</strong><span>Prodotti catalogo</span></div>
   <div class="stat"><strong id="selectedProducts">0</strong><span>Prodotti selezionati</span></div>
@@ -913,9 +937,51 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
     </div>
   </section>
 </section>
+</div><!-- /salaWorkspace -->
 
+<div id="barWorkspace" hidden>
+  <section class="panel bar-panel">
+    <div class="bar-page-heading">
+      <div>
+        <h2 class="panel-title-icon">☕ Ordine BAR</h2>
+        <p class="muted">Crea una lista separata dagli ordini della sala.</p>
+      </div>
+      <span class="count" id="barSelectedCount">0 prodotti</span>
+    </div>
+    <div id="barCatalogPlaceholder" class="bar-empty-state">
+      <div class="bar-empty-icon">☕</div>
+      <strong>Catalogo BAR da configurare</strong>
+      <p>La struttura è pronta. Inseriremo qui i prodotti che mi invierai, suddivisi per categoria e selezionabili uno per uno.</p>
+    </div>
+    <div id="barCategories" hidden></div>
+    <div class="order-buttons bar-actions" id="barOrderActions" hidden>
+      <button type="button" class="primary" onclick="openBarSharePreview()">Condividi</button>
+      <button type="button" onclick="resetBarSelection()">Azzera selezione</button>
+      <button type="button" onclick="saveBarOrder()">Registra nello storico BAR</button>
+    </div>
+  </section>
+</div>
 
 </main>
+
+<nav class="workspace-switcher" aria-label="Cambia schermata">
+  <button type="button" id="salaWorkspaceButton" class="workspace-switch active" aria-current="page" onclick="switchWorkspace('sala')"><span class="workspace-icon">▤</span><span>SALA</span></button>
+  <button type="button" id="barWorkspaceButton" class="workspace-switch" onclick="switchWorkspace('bar')"><span class="workspace-icon">☕</span><span>BAR</span></button>
+</nav>
+
+<dialog id="barHistoryDialog" class="bar-history-dialog">
+  <h2>Storico BAR</h2>
+  <div id="barHistoryList"><div class="empty">Nessun ordine BAR registrato.</div></div>
+  <div class="dialog-actions"><button type="button" onclick="closeDialog('barHistoryDialog')">Chiudi</button></div>
+</dialog>
+<dialog id="barSharePreviewDialog" class="bar-history-dialog">
+  <h2>Anteprima ordine BAR</h2>
+  <div id="barSharePreviewContent"></div>
+  <div class="dialog-actions">
+    <button type="button" class="primary" onclick="shareBarPDF()">Condividi PDF</button>
+    <button type="button" onclick="closeDialog('barSharePreviewDialog')">Chiudi</button>
+  </div>
+</dialog>
 
 <dialog id="bakeryPdfPreviewDialog" class="bakery-pdf-dialog">
   <h2>Anteprima PDF</h2>
@@ -1067,6 +1133,8 @@ function startFirebase() {
     sharedDatabase = firebase.database();
     connectSharedData();
     connectHistorySync();
+    connectBarData();
+    connectBarHistorySync();
   } catch (error) {
     console.error("Firebase non disponibile:", error);
     toast("Collegamento al database non riuscito.");
@@ -1195,6 +1263,145 @@ function queueRemoteSave() {
       toast("Sincronizzazione non riuscita. Verifica la connessione.");
     });
   }, 350);
+}
+
+// Stato BAR separato: non condivide catalogo, selezioni o storico con SALA.
+const BAR_STORAGE_KEY = "ordiniRistoranteBarState_v1";
+const BAR_HISTORY_STORAGE_KEY = "ordiniRistoranteBarHistory_v1";
+let barState = { products: [], selected: {} };
+let barHistory = [];
+let barRemoteReady = false, barHistoryRemoteReady = false;
+let barLocalDirty = false, barHistoryLocalDirty = false;
+let applyingBarRemote = false, barWriteTimer = null, barHistoryWriteTimer = null;
+try {
+  const savedBar = JSON.parse(localStorage.getItem(BAR_STORAGE_KEY) || "null");
+  if (savedBar && typeof savedBar === "object") {
+    barState = { products: Array.isArray(savedBar.products) ? savedBar.products : [], selected: savedBar.selected && typeof savedBar.selected === "object" ? savedBar.selected : {} };
+  }
+  const savedBarHistory = JSON.parse(localStorage.getItem(BAR_HISTORY_STORAGE_KEY) || "[]");
+  if (Array.isArray(savedBarHistory)) barHistory = savedBarHistory;
+} catch (error) { console.warn("Lettura dati locali BAR non riuscita:", error); }
+
+function connectBarData() {
+  if (!sharedDatabase || barRemoteReady) return;
+  const ref = sharedDatabase.ref("ordiniRistorante/barState");
+  ref.on("value", snapshot => {
+    const remote = snapshot.val();
+    if (!barRemoteReady && barLocalDirty) {
+      ref.set(barState).then(() => { barRemoteReady = true; barLocalDirty = false; }).catch(error => console.error("Prima sincronizzazione BAR non riuscita:", error));
+      return;
+    }
+    if (remote && typeof remote === "object") {
+      applyingBarRemote = true;
+      barState = { products: Array.isArray(remote.products) ? remote.products : [], selected: remote.selected && typeof remote.selected === "object" ? remote.selected : {} };
+      localStorage.setItem(BAR_STORAGE_KEY, JSON.stringify(barState));
+      renderBarPage();
+      applyingBarRemote = false;
+    } else {
+      ref.set(barState).catch(error => console.error("Inizializzazione BAR non riuscita:", error));
+    }
+    barRemoteReady = true;
+    barLocalDirty = false;
+  }, error => console.error("Lettura BAR non riuscita:", error));
+}
+function connectBarHistorySync() {
+  if (!sharedDatabase || barHistoryRemoteReady) return;
+  const ref = sharedDatabase.ref("ordiniRistorante/barHistoryState");
+  ref.on("value", snapshot => {
+    const remote = snapshot.val();
+    if (!barHistoryRemoteReady && barHistoryLocalDirty) {
+      ref.set({ history: barHistory }).then(() => { barHistoryRemoteReady = true; barHistoryLocalDirty = false; }).catch(error => console.error("Prima sincronizzazione storico BAR non riuscita:", error));
+      return;
+    }
+    barHistory = remote && Array.isArray(remote.history) ? remote.history : [];
+    localStorage.setItem(BAR_HISTORY_STORAGE_KEY, JSON.stringify(barHistory));
+    barHistoryRemoteReady = true;
+    barHistoryLocalDirty = false;
+    if (document.getElementById("barHistoryDialog")?.open) renderBarHistory();
+  }, error => console.error("Lettura storico BAR non riuscita:", error));
+}
+function persistBarState() {
+  localStorage.setItem(BAR_STORAGE_KEY, JSON.stringify(barState));
+  barLocalDirty = true;
+  if (!sharedDatabase || !barRemoteReady || applyingBarRemote) return;
+  clearTimeout(barWriteTimer);
+  barWriteTimer = setTimeout(() => sharedDatabase.ref("ordiniRistorante/barState").set(barState).catch(error => console.error("Salvataggio BAR non riuscito:", error)), 250);
+}
+function persistBarHistory() {
+  localStorage.setItem(BAR_HISTORY_STORAGE_KEY, JSON.stringify(barHistory));
+  barHistoryLocalDirty = true;
+  if (!sharedDatabase || !barHistoryRemoteReady) return;
+  clearTimeout(barHistoryWriteTimer);
+  barHistoryWriteTimer = setTimeout(() => sharedDatabase.ref("ordiniRistorante/barHistoryState").set({ history: barHistory }).then(() => { barHistoryLocalDirty = false; }).catch(error => console.error("Salvataggio storico BAR non riuscito:", error)), 250);
+}
+function switchWorkspace(which) {
+  const isBar = which === "bar";
+  document.body.classList.toggle("bar-mode", isBar);
+  document.getElementById("salaWorkspace").hidden = isBar;
+  document.getElementById("barWorkspace").hidden = !isBar;
+  document.getElementById("salaWorkspaceButton").classList.toggle("active", !isBar);
+  document.getElementById("barWorkspaceButton").classList.toggle("active", isBar);
+  document.getElementById("salaWorkspaceButton").toggleAttribute("aria-current", !isBar);
+  document.getElementById("barWorkspaceButton").toggleAttribute("aria-current", isBar);
+  document.getElementById("appHeaderTitle").textContent = isBar ? "☕ BAR" : "✓ SALA";
+  document.getElementById("salaHeaderActions").hidden = isBar;
+  document.getElementById("barHeaderActions").hidden = !isBar;
+  document.querySelector("header .subtitle").textContent = isBar ? "ORDINI E APPROVVIGIONAMENTO BAR" : "GESTIONE ORDINI E APPROVVIGIONAMENTO";
+  if (isBar) renderBarPage();
+}
+function renderBarPage() {
+  const products = Array.isArray(barState.products) ? barState.products : [];
+  const placeholder = document.getElementById("barCatalogPlaceholder");
+  const categories = document.getElementById("barCategories");
+  const actions = document.getElementById("barOrderActions");
+  if (!products.length) {
+    placeholder.hidden = false;
+    categories.hidden = true;
+    actions.hidden = true;
+    document.getElementById("barSelectedCount").textContent = "0 prodotti";
+    return;
+  }
+  placeholder.hidden = true;
+  categories.hidden = false;
+  actions.hidden = false;
+  const groups = [...new Set(products.map(p => String(p.category || "Altri").trim() || "Altri"))];
+  categories.innerHTML = groups.map(category => `<section class="bar-category"><h3>${escapeHTML(category)}</h3><div class="products">${products.filter(p => (p.category || "Altri") === category).map(p => `<label class="product"><input type="checkbox" ${barState.selected[p.id] ? "checked" : ""} onchange="toggleBarProduct('${escapeHTML(p.id)}',this.checked)"><span>${escapeHTML(p.name)}</span></label>`).join("")}</div></section>`).join("");
+  const count = products.filter(p => barState.selected[p.id]).length;
+  document.getElementById("barSelectedCount").textContent = `${count} prodotti`;
+}
+function toggleBarProduct(id, checked) { if (checked) barState.selected[id] = true; else delete barState.selected[id]; persistBarState(); renderBarPage(); }
+function resetBarSelection() { barState.selected = {}; persistBarState(); renderBarPage(); }
+function openBarHistory() { renderBarHistory(); document.getElementById("barHistoryDialog").showModal(); }
+function renderBarHistory() {
+  const list = document.getElementById("barHistoryList");
+  if (!barHistory.length) { list.innerHTML = '<div class="empty">Nessun ordine BAR registrato.</div>'; return; }
+  list.innerHTML = barHistory.slice().reverse().map(entry => `<div class="history-entry"><strong>${escapeHTML(entry.title || "Ordine BAR")}</strong><small>${escapeHTML(entry.date || "")}</small></div>`).join("");
+}
+function selectedBarProducts() { return barState.products.filter(p => barState.selected[p.id]); }
+function saveBarOrder() {
+  const selected = selectedBarProducts();
+  if (!selected.length) { toast("Seleziona almeno un prodotto BAR."); return; }
+  barHistory.push({ id: "bar-" + Date.now(), title: "Ordine BAR", date: new Date().toLocaleString("it-IT"), products: selected.map(p => ({ name:p.name, category:p.category || "Altri" })) });
+  persistBarHistory();
+  toast("Ordine BAR registrato nello storico separato.");
+}
+function openBarSharePreview() {
+  const selected = selectedBarProducts();
+  if (!selected.length) { toast("Seleziona almeno un prodotto BAR."); return; }
+  const groups = [...new Set(selected.map(p => p.category || "Altri"))];
+  document.getElementById("barSharePreviewContent").innerHTML = groups.map(category => `<h3>${escapeHTML(category)}</h3><ul>${selected.filter(p => (p.category || "Altri") === category).map(p => `<li>${escapeHTML(p.name)}</li>`).join("")}</ul>`).join("");
+  document.getElementById("barSharePreviewDialog").showModal();
+}
+async function shareBarPDF() {
+  const selected = selectedBarProducts();
+  if (!selected.length) return;
+  const groups = [...new Set(selected.map(p => p.category || "Altri"))];
+  const lines = groups.map(category => `<h2>${escapeHTML(category)}</h2><ul>${selected.filter(p => (p.category || "Altri") === category).map(p => `<li>${escapeHTML(p.name)}</li>`).join("")}</ul>`).join("");
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Ordine BAR</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#292622}h1{font-size:22px}h2{font-size:16px;background:#eee7dc;padding:8px;margin-top:22px}li{padding:5px 0;font-size:14px}</style></head><body><h1>ORDINE BAR</h1><p>Data: ${new Date().toLocaleDateString("it-IT")}</p>${lines}</body></html>`;
+  const win = window.open("", "_blank");
+  if (!win) { toast("Consenti l'apertura della finestra per creare il PDF."); return; }
+  win.document.write(html); win.document.close(); win.focus();
+  toast("Anteprima pronta: usa Condividi/Stampa del dispositivo per salvarla in PDF.");
 }
 
 const DEFAULT = [

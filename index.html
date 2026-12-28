@@ -779,6 +779,79 @@ body {padding-bottom:82px}
 .bar-order-category ul {margin:0;padding-left:20px;color:#39342d}
 .bar-order-category li {padding:3px 0}
 
+
+/* BAR: tab ben distinguibili, simmetriche e con stati attivi/inattivi chiari */
+.bar-main-tabs {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  padding:6px;
+  margin:0 0 16px;
+  background:#e9e1d4;
+  border:1px solid #d5c4a8;
+  border-radius:15px;
+  box-shadow:0 2px 7px rgba(67,49,25,.07)
+}
+.bar-main-tabs .main-tab {
+  width:100%;
+  min-width:0;
+  min-height:54px;
+  padding:10px 8px;
+  border:1px solid #cbb99b;
+  border-radius:11px;
+  background:#fffdf8;
+  color:#55452f;
+  font-size:14px;
+  font-weight:700;
+  line-height:1.2;
+  white-space:normal;
+  box-shadow:0 1px 3px rgba(55,43,25,.08);
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease
+}
+.bar-main-tabs .main-tab.active {
+  color:#fffaf0;
+  background:linear-gradient(145deg,#8b6735,#6f4d25);
+  border:1px solid #62451f;
+  box-shadow:0 3px 8px rgba(86,59,25,.24),inset 0 1px rgba(255,255,255,.16)
+}
+.bar-main-tabs .main-tab:not(.active) {
+  background:linear-gradient(180deg,#fffefa,#f5efe4);
+  border-color:#c9b895;
+  color:#55452f
+}
+.bar-main-tabs .main-tab span {
+  min-width:22px;
+  height:22px;
+  margin-left:2px;
+  padding:0 6px;
+  border:1px solid rgba(111,77,37,.18);
+  border-radius:12px;
+  background:#eadcc4;
+  color:#5f4728;
+  font-weight:800
+}
+.bar-main-tabs .main-tab.active span {
+  background:rgba(255,255,255,.18);
+  color:#fffaf0;
+  border-color:rgba(255,255,255,.28)
+}
+.bar-category-toggle {
+  min-height:44px;
+  padding:9px 14px;
+  border:1px solid #9a7849;
+  border-radius:10px;
+  background:linear-gradient(145deg,#f1e4ce,#e4d1b1);
+  color:#503b20;
+  font-weight:700;
+  box-shadow:0 2px 5px rgba(75,54,27,.12)
+}
+.bar-category-toggle:active {transform:translateY(1px)}
+.bar-category-toggle .bar-chevron {font-weight:800;color:#755326}
+.bar-category-dropdown {
+  border-color:#d3c09f;
+  background:#f7f1e7
+}
+
 .bar-main-tabs {margin-bottom:14px}
 .bar-main-tabs .main-tab {min-height:46px}
 .bar-main-tabs .main-tab span {display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:12px;background:#ffffff25;font-size:11px}
@@ -1002,7 +1075,7 @@ body.bar-mode #appHeaderTitle {font-size:23px}
     <div class="bar-page-heading">
       <div>
         <h2 class="panel-title-icon">☕ Catalogo prodotti BAR</h2>
-        <p class="muted">Seleziona dal catalogo i prodotti da aggiungere al tuo ordine.</p>
+        
       </div>
     </div>
     <div class="bar-tools">

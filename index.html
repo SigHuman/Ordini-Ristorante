@@ -804,7 +804,7 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 <section class="panel">
   <h2 class="panel-title-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>Catalogo prodotti</h2>
   <input class="search" id="search" placeholder="Cerca un alimento..." oninput="renderProducts()">
-  <details class="category-picker" id="categoryPicker">
+  <details class="category-picker" id="categoryPicker" open>
     <summary><span id="categoryPickerLabel">Categorie: Tutte</span><span class="category-chevron">⌄</span></summary>
     <div class="tabs" id="tabs"></div>
   </details>
@@ -2679,6 +2679,14 @@ document.addEventListener("touchmove", event => {
 try { localStorage.removeItem("ordiniRistorantePlannerRequest_v1"); } catch(e) {}
 
 render();
+document.addEventListener("DOMContentLoaded", () => {
+  try {
+    renderTabs();
+    renderProducts();
+  } catch (error) {
+    console.error("Errore nel ripristino del catalogo prodotti:", error);
+  }
+});
 startOperationalNightlyReset();
 startFirebase();
 

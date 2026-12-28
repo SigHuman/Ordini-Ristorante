@@ -1762,10 +1762,8 @@ async function shareBarPDF() {
         y -= 22;
       }
       if (index % 2 === 1) rect(41, y - rowH + 3, 513, rowH, "0.975 0.98 0.985");
-      rect(54, y - 10, 9, 9, "1 1 1");
-      add(`0.55 0.62 0.66 RG 0.8 w 54 ${y - 10} 9 9 re S`);
-      chunks.forEach((chunk, i) => txt(chunk, 73, y - 2 - i * 12, 9, "F1", "0.18 0.22 0.27"));
-      line(73, y - rowH + 2, 554, y - rowH + 2, "0.91 0.93 0.94");
+      chunks.forEach((chunk, i) => txt(chunk, 54, y - 2 - i * 12, 9, "F1", "0.18 0.22 0.27"));
+      line(54, y - rowH + 2, 554, y - rowH + 2, "0.91 0.93 0.94");
       y -= rowH;
     });
     y -= 8;

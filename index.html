@@ -912,10 +912,19 @@ body {padding-bottom:82px}
   font-size:12px;font-weight:500;letter-spacing:.025em;
   transition:background .18s ease,color .18s ease,border-color .18s ease
 }
-.workspace-switch.active {
-  background:#eee9df;color:#39342d;
-  border-color:#e4dccd;
-  box-shadow:inset 0 -2px 0 #b89a67
+#salaWorkspaceButton {
+  background:#e2f1ed;color:#176b5d;border-color:#c5e1d9
+}
+#barWorkspaceButton {
+  background:#e5edf8;color:#244f83;border-color:#c9d8ec
+}
+#salaWorkspaceButton.active {
+  background:#176b5d;color:#fff;border-color:#176b5d;
+  box-shadow:inset 0 -2px 0 #0f5147
+}
+#barWorkspaceButton.active {
+  background:#244f83;color:#fff;border-color:#244f83;
+  box-shadow:inset 0 -2px 0 #193b65
 }
 .workspace-icon {font-size:16px;line-height:1;opacity:.78}
 /* Mantiene nascosti i comandi della schermata non attiva anche se .header-actions usa display:flex. */

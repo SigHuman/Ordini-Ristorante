@@ -1906,7 +1906,7 @@ function saveBarOrder() {
   if (!selected.length) { toast("Seleziona almeno un prodotto BAR."); return; }
   barHistory.push({ id: "bar-" + Date.now(), title: "Ordine BAR", date: new Date().toLocaleString("it-IT"), products: selected.map(p => ({ name:p.name, category:p.category || "Altri", quantity:p.quantity || "x1" })) });
   persistBarHistory();
-  toast("Ordine BAR registrato nello storico separato.");
+  toast("Lista registrata correttamente nello storico BAR.");
 }
 function openBarSharePreview() {
   const selected = selectedBarProducts();
@@ -2893,7 +2893,7 @@ function saveOrder() {
   try {
     persist();
     queueHistorySync();
-    toast("Ordine salvato nello storico.");
+    toast("Lista registrata correttamente nello storico SALA.");
   } catch(error) {
     state.history = previousHistory;
     toast("Salvataggio non riuscito: controlla lo spazio disponibile nel browser.");
@@ -3118,9 +3118,9 @@ async function saveBakeryHistory() {
     if (sharedDatabase && remoteReady) {
       await sharedDatabase.ref("ordiniRistorante/sharedState").set(state);
       localStateDirty = false;
-      toast(index >= 0 ? "Lista Forno aggiornata nello storico e sincronizzata." : "Lista Forno registrata nello storico e sincronizzata.");
+      toast("Lista registrata correttamente nello storico SALA.");
     } else {
-      toast("Lista Forno salvata su questo dispositivo. La sincronizzazione cloud è in attesa.");
+      toast("Lista registrata correttamente nello storico SALA.");
     }
     bakeryEditingHistoryId = null;
     if (button) button.textContent = "Registra nello storico";

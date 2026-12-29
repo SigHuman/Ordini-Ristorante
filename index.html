@@ -574,64 +574,34 @@ dialog .empty {
 }
 .pin-enter:disabled {opacity:.42;cursor:default}
 body.pin-locked {overflow:hidden}
-/* Transizione cinematografica PIN → identità dell'app */
-#pinGate {isolation:isolate;overflow:hidden;perspective:1100px}
+/* Transizione PIN → identità dell'app */
 #pinTransition {
   position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
-  z-index:4;opacity:0;visibility:hidden;overflow:hidden;
-  background:radial-gradient(ellipse at center,rgba(190,151,82,.18),transparent 42%);
+  z-index:2;opacity:0;visibility:hidden;
 }
-#pinTransition::before,#pinTransition::after {
-  content:"";position:absolute;inset:-22%;pointer-events:none;opacity:0;
-  background-image:radial-gradient(circle,rgba(239,211,153,.98) 0 1.2px,transparent 1.8px),radial-gradient(circle,rgba(185,143,76,.9) 0 1px,transparent 1.7px),radial-gradient(circle,rgba(255,244,215,.9) 0 1px,transparent 1.8px);
-  background-size:53px 61px,79px 71px,113px 97px;
-  background-position:0 0,22px 31px,47px 13px;
-  filter:drop-shadow(0 0 5px rgba(222,181,111,.65));
-}
-#pinTransition::before {transform:scale(.45) rotate(-12deg)}
-#pinTransition::after {background-size:67px 83px,97px 59px,127px 109px;transform:scale(.6) rotate(14deg)}
 #pinTransition span {
-  position:relative;z-index:2;color:#f0d7a4;
-  font-family:Georgia,'Times New Roman',serif;font-size:clamp(36px,9vw,76px);
-  font-weight:700;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap;
-  background:linear-gradient(180deg,#fff3d4 5%,#e6c27f 48%,#a77b3d 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  -webkit-text-stroke:.35px rgba(255,240,203,.45);
-  text-shadow:0 5px 24px rgba(0,0,0,.45),0 0 38px rgba(214,171,98,.38);
-  transform:scaleX(.22) scaleY(.35);filter:blur(18px);opacity:0;
+  color:#d5b77e;font-family:Georgia,serif;font-size:clamp(34px,8vw,64px);
+  font-weight:700;letter-spacing:.025em;white-space:nowrap;
+  text-shadow:0 8px 35px rgba(0,0,0,.42);transform:scaleX(.18) scaleY(.3);
+  filter:blur(12px);opacity:0;
 }
-#pinGate.pin-transitioning {animation:pinGateFade 3.25s ease forwards}
-#pinGate.pin-transitioning .pin-card {transform-origin:center;animation:pinCardMelt 1.12s cubic-bezier(.16,.78,.2,1) forwards}
-#pinGate.pin-transitioning #pinTransition {visibility:visible;animation:brandLayer 3.05s ease forwards}
-#pinGate.pin-transitioning #pinTransition::before {animation:particleBurst 2.75s cubic-bezier(.16,.7,.25,1) forwards}
-#pinGate.pin-transitioning #pinTransition::after {animation:particleBurstReverse 2.85s cubic-bezier(.16,.7,.25,1) forwards}
-#pinGate.pin-transitioning #pinTransition span {animation:brandForm 2.95s cubic-bezier(.16,.82,.22,1) forwards}
+#pinGate.pin-transitioning {animation:pinGateFade 2.45s ease forwards}
+#pinGate.pin-transitioning .pin-card {transform-origin:center;animation:pinCardMelt .78s cubic-bezier(.7,0,.2,1) forwards}
+#pinGate.pin-transitioning #pinTransition {visibility:visible;animation:brandLayer 2.25s ease forwards}
+#pinGate.pin-transitioning #pinTransition span {animation:brandForm 2.15s cubic-bezier(.18,.75,.22,1) forwards}
 @keyframes pinCardMelt {
-  0% {transform:translateZ(0) scale(1) rotateX(0);opacity:1;filter:blur(0);border-radius:22px}
-  35% {transform:translateZ(80px) scale(.92,.86) rotateX(9deg);opacity:1;filter:blur(1px);border-radius:38%}
-  68% {transform:translateZ(-90px) scaleX(.24) scaleY(.55) rotateZ(-8deg);opacity:.65;filter:blur(5px);border-radius:50%}
-  100% {transform:translateZ(-180px) scale(.015,.025) rotateZ(22deg);opacity:0;filter:blur(20px);border-radius:50%}
+  0% {transform:scale(1);opacity:1;filter:blur(0)}
+  48% {transform:scaleX(.72) scaleY(.9);border-radius:48%;opacity:.9;filter:blur(1px)}
+  100% {transform:scaleX(.035) scaleY(.08);border-radius:50%;opacity:0;filter:blur(13px)}
 }
-@keyframes particleBurst {
-  0%,16% {opacity:0;transform:scale(.35) rotate(-12deg)}
-  36% {opacity:.95;transform:scale(1.08) rotate(8deg)}
-  72% {opacity:.72;transform:scale(1.28) rotate(22deg)}
-  100% {opacity:0;transform:scale(1.7) rotate(38deg)}
-}
-@keyframes particleBurstReverse {
-  0%,23% {opacity:0;transform:scale(.55) rotate(14deg)}
-  46% {opacity:.7;transform:scale(1.02) rotate(-8deg)}
-  75% {opacity:.48;transform:scale(1.35) rotate(-24deg)}
-  100% {opacity:0;transform:scale(1.8) rotate(-38deg)}
-}
-@keyframes brandLayer {0%,24%{opacity:0}38%{opacity:1}74%{opacity:1}100%{opacity:0}}
+@keyframes brandLayer {0%,28%{opacity:0}42%{opacity:1}78%{opacity:1}100%{opacity:0}}
 @keyframes brandForm {
-  0%,22% {opacity:0;transform:scaleX(.16) scaleY(.22);filter:blur(18px);letter-spacing:.65em}
-  48% {opacity:1;transform:scaleX(1.08) scaleY(1.12);filter:blur(0);letter-spacing:.13em}
-  61%,76% {opacity:1;transform:scale(1);filter:blur(0);letter-spacing:.13em}
-  100% {opacity:0;transform:scale(1.2);filter:blur(22px);letter-spacing:.28em}
+  0%,28% {opacity:0;transform:scaleX(.12) scaleY(.18);filter:blur(14px);letter-spacing:.5em}
+  52% {opacity:1;transform:scaleX(1.04) scaleY(1.08);filter:blur(0);letter-spacing:.025em}
+  68% {opacity:1;transform:scale(1);filter:blur(0)}
+  100% {opacity:0;transform:scale(1.12);filter:blur(18px)}
 }
-@keyframes pinGateFade {0%,84%{opacity:1}100%{opacity:0}}
+@keyframes pinGateFade {0%,78%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce) {
   #pinGate.pin-transitioning,#pinGate.pin-transitioning .pin-card,
   #pinGate.pin-transitioning #pinTransition,#pinGate.pin-transitioning #pinTransition span {animation-duration:.01ms}
@@ -3660,7 +3630,7 @@ if("serviceWorker" in navigator &&
       window.setTimeout(() => {
         gate.removeEventListener("animationend", onGateAnimationEnd);
         finishTransition();
-      }, 3400);
+      }, 2600);
     } else {
       error.textContent = "PIN non corretto. Riprova.";
       entered = "";

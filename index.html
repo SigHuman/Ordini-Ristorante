@@ -686,7 +686,7 @@ dialog input:focus,dialog select:focus,dialog textarea:focus {border-color:#ad8a
 dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 .dialog-actions {border-top-color:#e4dbcf}
 .manage-row {border-bottom-color:#e4dbcf}
-#toast {background:#302b26;color:#fff8ed;border:1px solid #a9874d;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+#toast {background:#66bb6a;color:#ffffff;border:1px solid #4caf50;box-shadow:0 4px 16px rgba(0,0,0,.18);font-weight:700}
 .history-day-card {background:#faf6ef;border-color:#b99a61;box-shadow:0 3px 9px rgba(53,43,31,.07)}
 .history-day-date {color:#765a2c}
 .history-day-lists {background:#fffdf9;border-color:#ded4c7}
@@ -1910,7 +1910,7 @@ function saveBarOrder() {
   if (!selected.length) { toast("Seleziona almeno un prodotto BAR."); return; }
   barHistory.push({ id: "bar-" + Date.now(), title: "Ordine BAR", date: new Date().toLocaleString("it-IT"), products: selected.map(p => ({ name:p.name, category:p.category || "Altri", quantity:p.quantity || "x1" })) });
   persistBarHistory();
-  toast("Lista registrata correttamente nello storico BAR.");
+  toast("Lista registrata correttamente nello storico BAR.", document.querySelector('[onclick="saveBarOrder()"]'));
 }
 function openBarSharePreview() {
   const selected = selectedBarProducts();
@@ -2897,7 +2897,7 @@ function saveOrder() {
   try {
     persist();
     queueHistorySync();
-    toast("Lista registrata correttamente nello storico SALA.");
+    toast("Lista registrata correttamente nello storico SALA.", document.getElementById("saveOrderButton"));
   } catch(error) {
     state.history = previousHistory;
     toast("Salvataggio non riuscito: controlla lo spazio disponibile nel browser.");
@@ -3122,9 +3122,9 @@ async function saveBakeryHistory() {
     if (sharedDatabase && remoteReady) {
       await sharedDatabase.ref("ordiniRistorante/sharedState").set(state);
       localStateDirty = false;
-      toast("Lista registrata correttamente nello storico SALA.");
+      toast("Lista registrata correttamente nello storico SALA.", button);
     } else {
-      toast("Lista registrata correttamente nello storico SALA.");
+      toast("Lista registrata correttamente nello storico SALA.", button);
     }
     bakeryEditingHistoryId = null;
     if (button) button.textContent = "Registra nello storico";
@@ -3455,7 +3455,7 @@ function closeDialog(id) {
 }
 
 let toastTimeout = null;
-function toast(message) {
+function toast(message, anchorElement = null) {
   const el=document.getElementById("toast");
   if (!el) return;
   el.textContent=message;
@@ -3467,12 +3467,14 @@ function toast(message) {
   const isControl = active && active !== document.body &&
     (active.matches("button, [role=button], input[type=button], input[type=submit]") ||
      active.closest("button, [role=button]"));
-  const anchor = isControl ? (active.closest("button, [role=button]") || active) : null;
+  const anchor = anchorElement || (isControl ? (active.closest("button, [role=button]") || active) : null);
   const rect = anchor ? anchor.getBoundingClientRect() : null;
   const toastRect = el.getBoundingClientRect();
   const centerX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
   const left = Math.max(14, Math.min(window.innerWidth - toastRect.width - 14, centerX - toastRect.width / 2));
-  const top = rect ? Math.max(8, rect.top - toastRect.height - 10) : 12;
+  // Mantiene il messaggio vicino al pulsante; se sopra non c'è spazio, lo mostra subito sotto.
+  const preferredTop = rect ? rect.top - toastRect.height - 8 : 12;
+  const top = rect ? (preferredTop >= 8 ? preferredTop : rect.bottom + 8) : 12;
   el.style.left = left + "px";
   el.style.top = top + "px";
   el.style.transform = "none";

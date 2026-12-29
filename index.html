@@ -3610,12 +3610,27 @@ if("serviceWorker" in navigator &&
       transitioning = true;
       enter.disabled = true;
       gate.classList.add("pin-transitioning");
-      gate.addEventListener("animationend", event => {
-        if (event.target !== gate || event.animationName !== "pinGateFade") return;
+      let transitionFinished = false;
+      const finishTransition = () => {
+        if (transitionFinished) return;
+        transitionFinished = true;
         gate.hidden = true;
         gate.classList.remove("pin-transitioning");
         document.body.classList.remove("pin-locked");
-      }, {once:true});
+      };
+      // Ignora gli animationend degli elementi figli: deve terminare la dissolvenza del gate.
+      const onGateAnimationEnd = event => {
+        if (event.target === gate && event.animationName === "pinGateFade") {
+          gate.removeEventListener("animationend", onGateAnimationEnd);
+          finishTransition();
+        }
+      };
+      gate.addEventListener("animationend", onGateAnimationEnd);
+      // Fallback per Safari/iOS e per le impostazioni di movimento ridotto.
+      window.setTimeout(() => {
+        gate.removeEventListener("animationend", onGateAnimationEnd);
+        finishTransition();
+      }, 2600);
     } else {
       error.textContent = "PIN non corretto. Riprova.";
       entered = "";

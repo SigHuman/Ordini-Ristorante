@@ -360,11 +360,15 @@ dialog .empty {
 }
 .manage-row button {padding:7px;font-size:11px}
 #toast {
-  position:fixed;bottom:20px;left:50%;
+  position:fixed;top:12px;left:50%;
   transform:translateX(-50%);
+  width:max-content;max-width:min( calc(100vw - 28px), 420px);
+  box-sizing:border-box;
   background:var(--green);color:white;
   padding:12px 18px;border-radius:9px;
-  display:none;z-index:20;
+  display:none;z-index:99999;
+  text-align:center;box-shadow:0 5px 18px rgba(0,0,0,.24);
+  pointer-events:none;
 }
 #printArea {display:none}
 .button {display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
@@ -3450,11 +3454,34 @@ function closeDialog(id) {
   document.getElementById(id).close();
 }
 
+let toastTimeout = null;
 function toast(message) {
   const el=document.getElementById("toast");
+  if (!el) return;
   el.textContent=message;
   el.style.display="block";
-  setTimeout(()=>el.style.display="none",2200);
+
+  // Posiziona la conferma subito sopra al controllo appena premuto.
+  // Se il focus non è su un pulsante (es. errore di validazione), usa la parte alta dello schermo.
+  const active = document.activeElement;
+  const isControl = active && active !== document.body &&
+    (active.matches("button, [role=button], input[type=button], input[type=submit]") ||
+     active.closest("button, [role=button]"));
+  const anchor = isControl ? (active.closest("button, [role=button]") || active) : null;
+  const rect = anchor ? anchor.getBoundingClientRect() : null;
+  const toastRect = el.getBoundingClientRect();
+  const centerX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const left = Math.max(14, Math.min(window.innerWidth - toastRect.width - 14, centerX - toastRect.width / 2));
+  const top = rect ? Math.max(8, rect.top - toastRect.height - 10) : 12;
+  el.style.left = left + "px";
+  el.style.top = top + "px";
+  el.style.transform = "none";
+
+  if (toastTimeout) clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(()=>{
+    el.style.display="none";
+    toastTimeout = null;
+  },2600);
 }
 
 // Blocca lo zoom con pinch e doppio tocco nell'app, mantenendo lo scorrimento normale.

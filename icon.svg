@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="0" fill="#01420b"/><g fill="none" stroke="#fff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M256 166c-47-39-105-42-164-22v190c61-19 118-15 164 24 46-39 103-43 164-24V144c-59-20-117-17-164 22Z"/><path d="M256 166v192M121 197c34-9 68-7 99 7M121 244c34-9 68-7 99 7M291 204c31-14 65-16 99-7M291 251c31-14 65-16 99-7"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="0.85" y2="1">
+    <stop offset="0" stop-color="#fff0bd"/>
+    <stop offset="0.22" stop-color="#d9a441"/>
+    <stop offset="0.48" stop-color="#fff0bd"/>
+    <stop offset="0.72" stop-color="#b87920"/>
+    <stop offset="1" stop-color="#f5d47a"/>
+  </linearGradient>
+</defs>
+<rect width="512" height="512" rx="0" fill="#211714"/>
+<g fill="none" stroke="url(#gold)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M256 166c-47-39-105-42-164-22v190c61-19 118-15 164 24 46-39 103-43 164-24V144c-59-20-117-17-164 22Z"/>
+  <path d="M256 166v192M121 197c34-9 68-7 99 7M121 244c34-9 68-7 99 7M291 204c31-14 65-16 99-7M291 251c31-14 65-16 99-7"/>
+</g></svg>

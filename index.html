@@ -1310,6 +1310,15 @@ body.bar-mode #appHeaderTitle {font-size:23px}
   <div id="barHistoryList"><div class="empty">Nessun ordine BAR registrato.</div></div>
   <div class="dialog-actions"><button type="button" onclick="closeDialog('barHistoryDialog')">Chiudi</button></div>
 </dialog>
+<dialog id="barEditConfirmDialog" class="bar-history-dialog bar-delete-confirm-dialog">
+  <h2>Modifica ordine BAR</h2>
+  <div class="bar-delete-confirm-icon" aria-hidden="true" style="background:#eee9df;color:#76552e"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></div>
+  <p>Vuoi modificare questo ordine BAR? L'ordine verrà caricato nella schermata BAR e potrai aggiornare i prodotti e le quantità.</p>
+  <div class="bar-delete-confirm-actions">
+    <button type="button" class="bar-delete-cancel" onclick="cancelBarHistoryEdit()">Annulla</button>
+    <button type="button" class="bar-delete-accept" style="background:#76552e;border-color:#674823" onclick="confirmBarHistoryEdit()">Modifica ordine</button>
+  </div>
+</dialog>
 <dialog id="barDeleteConfirmDialog" class="bar-history-dialog bar-delete-confirm-dialog">
   <h2>Elimina lista dallo storico BAR</h2>
   <div class="bar-delete-confirm-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></div>
@@ -2047,17 +2056,19 @@ function editBarHistoryOrder(id) {
   const entry = barHistory.find(item => item.id === id);
   if (!entry) return;
   pendingBarHistoryEditId = id;
-  pendingHistoryType = "bar";
-  pendingHistoryAction = "edit";
-  const dialog = document.getElementById("deleteHistoryPasswordDialog");
-  dialog.querySelector("h2").textContent = "Conferma modifica";
-  dialog.querySelector("p").textContent = "Per modificare questa lista dello storico BAR, inserisci la password di conferma.";
-  document.getElementById("deleteHistoryPasswordForm").querySelector('button[type="submit"]').textContent = "Conferma per la modifica";
-  document.getElementById("deleteHistoryPasswordInput").value = "";
-  document.getElementById("deleteHistoryPasswordError").textContent = "";
   document.getElementById("barHistoryDialog").close();
-  dialog.showModal();
-  setTimeout(() => document.getElementById("deleteHistoryPasswordInput").focus(), 80);
+  document.getElementById("barEditConfirmDialog").showModal();
+}
+function cancelBarHistoryEdit() {
+  closeDialog("barEditConfirmDialog");
+  pendingBarHistoryEditId = null;
+  openBarHistory();
+}
+function confirmBarHistoryEdit() {
+  const id = pendingBarHistoryEditId;
+  pendingBarHistoryEditId = null;
+  closeDialog("barEditConfirmDialog");
+  if (id) proceedEditBarHistory(id);
 }
 function proceedEditBarHistory(id) {
   const entry = barHistory.find(item => item.id === id);

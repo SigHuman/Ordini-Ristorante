@@ -10,3 +10,6 @@ Versione 82: categoria "Frutta fresca" rinominata in "Frutta fresca / in baratto
 Versione 84: categoria "Frutta fresca" unificata in "Frutta fresca / in barattolo". La migrazione aggiorna anche le categorie presenti nei backup importati e nello storico, senza duplicare i prodotti.
 
 Versione 87: aggiunto 'Latte in polvere' alla categoria 'Latte e derivati'. Se il prodotto era già presente in una categoria diversa, viene spostato automaticamente anche nei dati locali e sincronizzati, senza duplicarlo o perdere ordini e storico.
+
+
+Versione 88: aggiunto l'azzeramento automatico giornaliero delle liste operative alle 05:00 (fuso orario Europe/Rome). SALA e BAR azzerano le selezioni; Forno riporta a zero le quantità mantenendo gli articoli. Il reset è coordinato con una transazione Firebase unica e condivisa, quindi l'apertura dell'app da parte di un secondo operatore non provoca un nuovo azzeramento. Le liste già registrate negli storici SALA, BAR e Forno non vengono modificate. Se l'app è chiusa alle 05:00, l'azzeramento viene eseguito alla prima apertura successiva con connessione Firebase disponibile.

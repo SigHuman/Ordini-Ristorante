@@ -1473,6 +1473,9 @@ const firebaseConfig = {
   appId: "1:866179744507:web:1cc9b58087c3577cdb665e"
 };
 let sharedDatabase = null, remoteReady = false, applyingRemote = false;
+// Token della giornata operativa ricevuta da Firebase: impedisce ai dispositivi
+// rimasti indietro di riscrivere dati appartenenti al giorno precedente.
+let sharedStateDayKey = null, barStateDayKey = null, bakeryStateDayKey = null;
 let remoteWriteTimer = null;
 let localStateDirty = false;
 let historyRemoteReady = false, historyLocalDirty = false, historyWriteTimer = null;
@@ -1496,15 +1499,17 @@ function connectSharedData() {
   const sharedRef = sharedDatabase.ref("ordiniRistorante/sharedState");
   sharedRef.on("value", snapshot => {
     const remoteState = snapshot.val();
-    // Se l'utente ha modificato i dati prima del primo caricamento Firebase,
-    // conserva quelle modifiche locali e le invia al cloud invece di sovrascriverle.
+    sharedStateDayKey = (remoteState && remoteState._dayKey) || currentOperationalDayKey();
+    // Le modifiche locali prive del token corrente non possono prevalere sul cloud:
+    // potrebbero provenire da una sessione rimasta aperta durante il reset.
+    if (!remoteReady && localStateDirty && remoteState && remoteState._dayKey && state._dayKey !== remoteState._dayKey) {
+      localStateDirty = false;
+    }
+    // Se i dati locali sono della stessa giornata (o il nodo cloud è vuoto),
+    // è possibile completarene la prima sincronizzazione in modo protetto.
     if (!remoteReady && localStateDirty) {
-      sharedRef.set(state).then(() => {
-        remoteReady = true;
-        localStateDirty = false;
-      }).catch(error => {
-        console.error("Invio modifiche iniziali non riuscito:", error);
-        toast("Modifiche salvate sul dispositivo; sincronizzazione da riprovare.");
+      guardedOperationalWrite("ordiniRistorante/sharedState", state, sharedStateDayKey, "SALA").then(ok => {
+        if (ok) { remoteReady = true; localStateDirty = false; maybeRunDailyReset(); }
       });
       return;
     }
@@ -1536,20 +1541,19 @@ function connectSharedData() {
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
       render();
       if (migrated) {
-        sharedRef.set(state).catch(error => {
-          console.error(error);
-          toast("Non riesco ad aggiornare le categorie sincronizzate.");
+        guardedOperationalWrite("ordiniRistorante/sharedState", state, sharedStateDayKey, "SALA").then(ok => {
+          if (!ok) console.warn("Migrazione SALA rinviata: token giornata non più valido.");
         });
       }
     } else {
-      sharedRef.set(state).catch(error => {
-        console.error(error);
-        toast("Non riesco a inizializzare i dati condivisi.");
+      guardedOperationalWrite("ordiniRistorante/sharedState", state, sharedStateDayKey, "SALA").then(ok => {
+        if (!ok) console.warn("Inizializzazione SALA rinviata: token giornata non più valido.");
       });
     }
     applyingRemote = false;
     remoteReady = true;
     localStateDirty = false;
+    maybeRunDailyReset();
   }, error => {
     console.error(error);
     toast("Errore di sincronizzazione: controlla le regole Firebase.");
@@ -1612,12 +1616,115 @@ function queueHistorySync() {
 function queueRemoteSave() {
   if (!sharedDatabase || !remoteReady || applyingRemote) return;
   clearTimeout(remoteWriteTimer);
+  const expectedDayKey = sharedStateDayKey;
+  const payload = {...state};
   remoteWriteTimer = setTimeout(() => {
-    sharedDatabase.ref("ordiniRistorante/sharedState").set(state).catch(error => {
-      console.error(error);
-      toast("Sincronizzazione non riuscita. Verifica la connessione.");
+    guardedOperationalWrite("ordiniRistorante/sharedState", payload, expectedDayKey, "SALA").then(ok => {
+      if (!ok) toast("Modifica SALA non inviata: la giornata è stata azzerata. La lista è stata riallineata.");
     });
   }, 350);
+}
+
+
+// Azzeramento giornaliero condiviso: una sola transazione Firebase per tutti gli operatori.
+let dailyResetInFlight = false;
+let dailyResetTimer = null;
+
+function dailyResetDayKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+// La giornata operativa cambia alle 05:00 (ora di Roma), non a mezzanotte.
+function currentOperationalDayKey(date = new Date()) {
+  const hourRome = Number(new Intl.DateTimeFormat("it-IT", {
+    timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23"
+  }).format(date));
+  const today = dailyResetDayKey(date);
+  if (hourRome >= 5) return today;
+  const [year, month, day] = today.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day) - 86400000).toISOString().slice(0, 10);
+}
+
+// Ogni scrittura operativa è una transazione condizionata al token del giorno.
+// Se Firebase contiene già il token di un giorno più recente, la scrittura
+// proveniente da un dispositivo rimasto indietro viene annullata.
+function guardedOperationalWrite(path, payload, expectedDayKey, label) {
+  if (!sharedDatabase || !expectedDayKey) return Promise.resolve(false);
+  return new Promise(resolve => {
+    sharedDatabase.ref(path).transaction(current => {
+      if (current && current._dayKey && current._dayKey !== expectedDayKey) return;
+      return {...payload, _dayKey: expectedDayKey};
+    }, (error, committed) => {
+      if (error) {
+        console.error(`Sincronizzazione ${label} non riuscita:`, error);
+        resolve(false);
+        return;
+      }
+      if (!committed) {
+        console.warn(`Scrittura ${label} ignorata: giornata operativa non aggiornata.`);
+        resolve(false);
+        return;
+      }
+      resolve(true);
+    }, false);
+  });
+}
+
+function maybeRunDailyReset() {
+  if (!sharedDatabase || !remoteReady || !barRemoteReady || !bakeryRemoteReady || dailyResetInFlight) return;
+  const now = new Date();
+  const hourRome = Number(new Intl.DateTimeFormat("it-IT", {
+    timeZone: "Europe/Rome", hour: "2-digit", hourCycle: "h23"
+  }).format(now));
+  if (hourRome < 5) return;
+
+  const dayKey = dailyResetDayKey(now);
+  dailyResetInFlight = true;
+
+  // La transazione sul nodo comune rende il reset atomico per tutti gli operatori.
+  sharedDatabase.ref("ordiniRistorante").transaction(current => {
+    if (!current || typeof current !== "object") return;
+    if (current.dailyReset && current.dailyReset.lastResetDay === dayKey) return;
+
+    const next = {...current};
+    // Azzera tutte le selezioni e gli inserimenti manuali delle liste operative.
+    // Cataloghi e storico restano invariati.
+    next.sharedState = {...(next.sharedState || {}), selected:{}, notes:[], _dayKey:dayKey};
+    next.barState = {...(next.barState || {}), selected:{}, manualItems:[], _dayKey:dayKey};
+
+    const bakery = {...(next.bakeryState || {})};
+    ["remain", "make", "bread"].forEach(section => {
+      if (Array.isArray(bakery[section])) {
+        bakery[section] = bakery[section].map(item => ({...item, qty:0}));
+      }
+    });
+    bakery._dayKey = dayKey;
+    next.bakeryState = bakery;
+    next.dailyReset = {lastResetDay:dayKey, resetAt:now.toISOString()};
+    return next;
+  }, (error, committed) => {
+    dailyResetInFlight = false;
+    if (error) {
+      console.error("Azzeramento giornaliero non riuscito:", error);
+      setTimeout(maybeRunDailyReset, 60000);
+      return;
+    }
+    if (committed) toast("Nuovo giorno: liste operative azzerate.");
+  }, false);
+}
+
+function scheduleDailyReset() {
+  if (dailyResetTimer) clearTimeout(dailyResetTimer);
+  // Controlla l'orario in Europe/Rome, indipendentemente dal fuso del dispositivo.
+  // Il reset è idempotente: la transazione Firebase lo esegue una sola volta al giorno.
+  dailyResetTimer = setTimeout(() => {
+    maybeRunDailyReset();
+    scheduleDailyReset();
+  }, 30000);
 }
 
 // Catalogo BAR iniziale: separato dai prodotti e dalle selezioni SALA.
@@ -1632,7 +1739,7 @@ let applyingBarRemote = false, barWriteTimer = null, barHistoryWriteTimer = null
 try {
   const savedBar = JSON.parse(localStorage.getItem(BAR_STORAGE_KEY) || "null");
   if (savedBar && typeof savedBar === "object") {
-    barState = { products: Array.isArray(savedBar.products) && savedBar.products.length ? savedBar.products : DEFAULT_BAR_PRODUCTS.map(p => ({...p})), selected: savedBar.selected && typeof savedBar.selected === "object" ? savedBar.selected : {} };
+    barState = { products: Array.isArray(savedBar.products) && savedBar.products.length ? savedBar.products : DEFAULT_BAR_PRODUCTS.map(p => ({...p})), selected: savedBar.selected && typeof savedBar.selected === "object" ? savedBar.selected : {}, manualItems: Array.isArray(savedBar.manualItems) ? savedBar.manualItems : [], ...(savedBar._dayKey ? {_dayKey:savedBar._dayKey} : {}) };
   }
   const savedBarHistory = JSON.parse(localStorage.getItem(BAR_HISTORY_STORAGE_KEY) || "[]");
   if (Array.isArray(savedBarHistory)) barHistory = savedBarHistory;
@@ -1661,8 +1768,14 @@ function connectBarData() {
   const ref = sharedDatabase.ref("ordiniRistorante/barState");
   ref.on("value", snapshot => {
     const remote = snapshot.val();
+    barStateDayKey = (remote && remote._dayKey) || currentOperationalDayKey();
+    if (!barRemoteReady && barLocalDirty && remote && remote._dayKey && barState._dayKey !== remote._dayKey) {
+      barLocalDirty = false;
+    }
     if (!barRemoteReady && barLocalDirty) {
-      ref.set(barState).then(() => { barRemoteReady = true; barLocalDirty = false; }).catch(error => console.error("Prima sincronizzazione BAR non riuscita:", error));
+      guardedOperationalWrite("ordiniRistorante/barState", barState, barStateDayKey, "BAR").then(ok => {
+        if (ok) { barRemoteReady = true; barLocalDirty = false; maybeRunDailyReset(); }
+      });
       return;
     }
     if (remote && typeof remote === "object") {
@@ -1670,25 +1783,26 @@ function connectBarData() {
       if (remoteProducts.length) {
         applyingBarRemote = true;
         const mergedProducts = mergeDefaultBarProducts(remoteProducts);
-        barState = { products: mergedProducts, selected: remote.selected && typeof remote.selected === "object" ? remote.selected : {} };
+        barState = { products: mergedProducts, selected: remote.selected && typeof remote.selected === "object" ? remote.selected : {}, manualItems: Array.isArray(remote.manualItems) ? remote.manualItems : [], _dayKey: barStateDayKey };
         localStorage.setItem(BAR_STORAGE_KEY, JSON.stringify(barState));
         if (mergedProducts.length !== remoteProducts.length) {
-          ref.set(barState).catch(error => console.error("Aggiornamento catalogo BAR non riuscito:", error));
+          guardedOperationalWrite("ordiniRistorante/barState", barState, barStateDayKey, "BAR");
         }
         renderBarPage();
         applyingBarRemote = false;
       } else {
         // Catalogo remoto vuoto: inizializza solo BAR con il catalogo concordato.
-        barState = { products: DEFAULT_BAR_PRODUCTS.map(p => ({...p})), selected: barState.selected || {} };
+        barState = { products: DEFAULT_BAR_PRODUCTS.map(p => ({...p})), selected: barState.selected || {}, manualItems: [], _dayKey: barStateDayKey };
         localStorage.setItem(BAR_STORAGE_KEY, JSON.stringify(barState));
-        ref.set(barState).catch(error => console.error("Inizializzazione catalogo BAR non riuscita:", error));
+        guardedOperationalWrite("ordiniRistorante/barState", barState, barStateDayKey, "BAR");
         renderBarPage();
       }
     } else {
-      ref.set(barState).catch(error => console.error("Inizializzazione BAR non riuscita:", error));
+      guardedOperationalWrite("ordiniRistorante/barState", barState, barStateDayKey, "BAR");
     }
     barRemoteReady = true;
     barLocalDirty = false;
+    maybeRunDailyReset();
   }, error => console.error("Lettura BAR non riuscita:", error));
 }
 function connectBarHistorySync() {
@@ -1712,7 +1826,13 @@ function persistBarState() {
   barLocalDirty = true;
   if (!sharedDatabase || !barRemoteReady || applyingBarRemote) return;
   clearTimeout(barWriteTimer);
-  barWriteTimer = setTimeout(() => sharedDatabase.ref("ordiniRistorante/barState").set(barState).catch(error => console.error("Salvataggio BAR non riuscito:", error)), 250);
+  const expectedDayKey = barStateDayKey;
+  const payload = {...barState};
+  barWriteTimer = setTimeout(() => {
+    guardedOperationalWrite("ordiniRistorante/barState", payload, expectedDayKey, "BAR").then(ok => {
+      if (!ok) toast("Modifica BAR non inviata: la giornata è stata azzerata. La lista è stata riallineata.");
+    });
+  }, 250);
 }
 function persistBarHistory() {
   localStorage.setItem(BAR_HISTORY_STORAGE_KEY, JSON.stringify(barHistory));
@@ -3194,7 +3314,8 @@ async function saveBakeryHistory() {
   if (button) button.disabled = true;
   try {
     if (sharedDatabase && remoteReady) {
-      await sharedDatabase.ref("ordiniRistorante/sharedState").set(state);
+      const saved = await guardedOperationalWrite("ordiniRistorante/sharedState", state, sharedStateDayKey, "SALA");
+      if (!saved) throw new Error("Giornata operativa non aggiornata");
       localStateDirty = false;
       toast("Lista registrata correttamente nello storico SALA.", button);
     } else {
@@ -3571,6 +3692,7 @@ document.addEventListener("touchmove", event => {
 
 render();
 startFirebase();
+scheduleDailyReset();
 
 if("serviceWorker" in navigator &&
    (location.protocol==="https:"||location.hostname==="localhost")) {
@@ -3675,6 +3797,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(BAKERY_STORAGE_KEY) || "null");
   if (saved && typeof saved === "object") {
     Object.keys(BAKERY_SECTIONS).forEach(key => { if (Array.isArray(saved[key])) bakeryLists[key] = saved[key]; });
+    if (saved._dayKey) bakeryLists._dayKey = saved._dayKey;
   } else {
     const old = JSON.parse(localStorage.getItem("ordiniRistoranteBakeryLists_v2") || "null");
     if (old && typeof old === "object") {
@@ -3714,22 +3837,22 @@ function connectBakerySync() {
 
   bakeryRef.on("value", snapshot => {
     const remoteBakery = snapshot.val();
+    bakeryStateDayKey = (remoteBakery && remoteBakery._dayKey) || currentOperationalDayKey();
 
-    // Non perdere prodotti o quantità inseriti mentre il dispositivo attende
-    // il primo caricamento delle liste condivise.
+    // Una copia locale di una giornata precedente non deve prevalere sul cloud.
+    if (!bakeryRemoteReady && bakeryLocalDirty && remoteBakery && remoteBakery._dayKey && bakeryLists._dayKey !== remoteBakery._dayKey) {
+      bakeryLocalDirty = false;
+    }
     if (!bakeryRemoteReady && bakeryLocalDirty) {
-      bakeryRef.set(bakeryLists).then(() => {
-        bakeryRemoteReady = true;
-        bakeryLocalDirty = false;
-      }).catch(error => {
-        console.error("Invio modifiche iniziali Forno non riuscito:", error);
-        toast("Lista Forno salvata sul dispositivo; sincronizzazione da riprovare.");
+      guardedOperationalWrite("ordiniRistorante/bakeryState", bakeryLists, bakeryStateDayKey, "Forno").then(ok => {
+        if (ok) { bakeryRemoteReady = true; bakeryLocalDirty = false; maybeRunDailyReset(); }
       });
       return;
     }
 
     if (remoteBakery && typeof remoteBakery === "object") {
       applyingBakeryRemote = true;
+      bakeryLists._dayKey = bakeryStateDayKey;
       ["remain", "make", "bread"].forEach(section => {
         if (Array.isArray(remoteBakery[section])) {
           bakeryLists[section] = remoteBakery[section].map(item => ({
@@ -3749,14 +3872,12 @@ function connectBakerySync() {
       applyingBakeryRemote = false;
       bakeryRemoteReady = true;
       bakeryLocalDirty = false;
+      maybeRunDailyReset();
     } else {
       // Primo avvio cloud: importa le liste già presenti su questo dispositivo.
-      bakeryRef.set(bakeryLists).then(() => {
-        bakeryRemoteReady = true;
-        bakeryLocalDirty = false;
-      }).catch(error => {
-        console.error("Inizializzazione cloud Forno non riuscita:", error);
-        toast("Sincronizzazione Forno non riuscita.");
+      guardedOperationalWrite("ordiniRistorante/bakeryState", bakeryLists, bakeryStateDayKey, "Forno").then(ok => {
+        if (ok) { bakeryRemoteReady = true; bakeryLocalDirty = false; maybeRunDailyReset(); }
+        else toast("Inizializzazione Forno rinviata: giornata operativa non aggiornata.");
       });
     }
   }, error => {
@@ -3768,10 +3889,11 @@ function connectBakerySync() {
 function queueBakeryRemoteSave() {
   if (!sharedDatabase || !bakeryRemoteReady || applyingBakeryRemote) return;
   clearTimeout(bakerySaveTimer);
+  const expectedDayKey = bakeryStateDayKey;
+  const payload = {...bakeryLists};
   bakerySaveTimer = setTimeout(() => {
-    sharedDatabase.ref("ordiniRistorante/bakeryState").set(bakeryLists).catch(error => {
-      console.error("Scrittura cloud Forno non riuscita:", error);
-      toast("Sincronizzazione Forno non riuscita. Verifica la connessione.");
+    guardedOperationalWrite("ordiniRistorante/bakeryState", payload, expectedDayKey, "Forno").then(ok => {
+      if (!ok) toast("Modifica Forno non inviata: la giornata è stata azzerata. La lista è stata riallineata.");
     });
   }, 250);
 }

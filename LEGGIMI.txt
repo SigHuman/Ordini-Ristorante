@@ -1,15 +1,22 @@
-ORDINI RISTORANTE – PASSWORD DI CONFERMA PER ELIMINARE DALLO STORICO
+ORDINI RISTORANTE — PACCHETTO AGGIORNATO — MODIFICA STORICO BAR
 
-Quando si preme Elimina su una lista dello storico, l'app chiede la password "bellevue".
-La password errata non elimina la lista. La password corretta consente di eliminarla.
+CONTENUTO
+- index.html: applicazione completa, con codice incorporato.
+- sw.js: service worker e gestione cache/offline.
+- manifest.webmanifest: configurazione installazione PWA.
+- icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png: icone.
+- LEGGIMI.txt: queste istruzioni.
 
-Nota: questa è una protezione di conferma nell'interfaccia, non una protezione di sicurezza del database. Poiché il database è configurato senza autenticazione e con regole pubbliche, una persona tecnicamente esperta che conosce il link o accede direttamente al database potrebbe aggirare il controllo. È utile per evitare cancellazioni accidentali nell'uso normale dell'app, ma non impedisce manomissioni intenzionali.
+ISTRUZIONI
+Caricare tutti i file nella stessa cartella dell'app.
+Non rinominare i file e non separare le icone o il service worker da index.html.
+Per aggiornare l'app, sostituire i file mantenendo nomi e cartella.
 
-Versione 82: categoria "Frutta fresca" rinominata in "Frutta fresca / in barattolo"; aggiunti "Macedonia" e "Pesche sciroppate". La migrazione aggiorna automaticamente anche i cataloghi già salvati senza cancellare prodotti o selezioni.
+PULIZIA
+Esclusi backup ZIP storici, anteprime, script di controllo, duplicati e file temporanei.
+Mantenuti i file necessari all'app e alla PWA.
 
-Versione 84: categoria "Frutta fresca" unificata in "Frutta fresca / in barattolo". La migrazione aggiorna anche le categorie presenti nei backup importati e nello storico, senza duplicare i prodotti.
-
-Versione 87: aggiunto 'Latte in polvere' alla categoria 'Latte e derivati'. Se il prodotto era già presente in una categoria diversa, viene spostato automaticamente anche nei dati locali e sincronizzati, senza duplicarlo o perdere ordini e storico.
-
-
-Versione 88: aggiunto l'azzeramento automatico giornaliero delle liste operative alle 05:00 (fuso orario Europe/Rome). SALA e BAR azzerano le selezioni; Forno riporta a zero le quantità mantenendo gli articoli. Il reset è coordinato con una transazione Firebase unica e condivisa, quindi l'apertura dell'app da parte di un secondo operatore non provoca un nuovo azzeramento. Le liste già registrate negli storici SALA, BAR e Forno non vengono modificate. Se l'app è chiusa alle 05:00, l'azzeramento viene eseguito alla prima apertura successiva con connessione Firebase disponibile.
+RESET GIORNALIERO
+Azzeramento operativo previsto alle 05:00 (Europe/Rome).
+Lo storico resta separato dalle liste operative.
+La verifica definitiva della sincronizzazione richiede un test sul progetto Firebase effettivamente in uso.

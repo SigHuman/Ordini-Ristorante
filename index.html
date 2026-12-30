@@ -2024,6 +2024,7 @@ function renderBarHistory() {
     <div class="history-day-list-info"><strong>${escapeHTML(entry.title || "Ordine BAR")}</strong><span>${escapeHTML(entry.date || "")} · ${(entry.products || []).length} prodotti</span></div>
     <div class="history-day-list-actions">
       <button type="button" onclick="viewBarHistoryOrder('${entry.id}')">Visualizza</button>
+      <button type="button" onclick="editBarHistoryOrder('${entry.id}')">Modifica</button>
       <button type="button" onclick="shareBarHistoryPDF('${entry.id}')">Condividi</button>
       <button type="button" class="danger history-delete-button" aria-label="Elimina ordine" title="Elimina ordine" onclick="deleteBarHistoryOrder('${entry.id}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></button>
     </div>
@@ -2041,6 +2042,58 @@ function viewBarHistoryOrder(id) {
   }).join("");
   document.getElementById("barHistoryDialog").close();
   document.getElementById("barHistoryViewDialog").showModal();
+}
+function editBarHistoryOrder(id) {
+  const entry = barHistory.find(item => item.id === id);
+  if (!entry) return;
+  pendingBarHistoryEditId = id;
+  pendingHistoryType = "bar";
+  pendingHistoryAction = "edit";
+  const dialog = document.getElementById("deleteHistoryPasswordDialog");
+  dialog.querySelector("h2").textContent = "Conferma modifica";
+  dialog.querySelector("p").textContent = "Per modificare questa lista dello storico BAR, inserisci la password di conferma.";
+  document.getElementById("deleteHistoryPasswordForm").querySelector('button[type="submit"]').textContent = "Conferma per la modifica";
+  document.getElementById("deleteHistoryPasswordInput").value = "";
+  document.getElementById("deleteHistoryPasswordError").textContent = "";
+  document.getElementById("barHistoryDialog").close();
+  dialog.showModal();
+  setTimeout(() => document.getElementById("deleteHistoryPasswordInput").focus(), 80);
+}
+function proceedEditBarHistory(id) {
+  const entry = barHistory.find(item => item.id === id);
+  if (!entry) {
+    toast("Lista BAR non trovata nello storico.");
+    return;
+  }
+  const products = Array.isArray(entry.products) ? entry.products : [];
+  const selected = {};
+  const manualItems = [];
+  products.forEach((item, index) => {
+    const product = (barState.products || []).find(p =>
+      String(p.name || "").trim().toLocaleLowerCase("it") === String(item.name || "").trim().toLocaleLowerCase("it")
+    );
+    if (product) {
+      selected[product.id] = item.quantity || "x1";
+    } else {
+      manualItems.push({
+        id: "bar-manual-edit-" + Date.now() + "-" + index,
+        name: item.name || "",
+        category: item.category || "Prodotti aggiunti",
+        quantity: item.quantity || "x1"
+      });
+    }
+  });
+  barState.selected = selected;
+  barState.manualItems = manualItems;
+  editingBarHistoryId = id;
+  persistBarState();
+  renderBarPage();
+  const saveButton = document.querySelector('#barOrderActions button[onclick="saveBarOrder()"]');
+  if (saveButton) saveButton.textContent = "Aggiorna ordine BAR";
+  closeDialog("deleteHistoryPasswordDialog");
+  switchWorkspace("bar");
+  switchBarTab("order");
+  toast("Lista BAR caricata: modifica prodotti e quantità, poi tocca Aggiorna ordine BAR.");
 }
 function deleteBarHistoryOrder(id) {
   const entry = barHistory.find(item => item.id === id);
@@ -2101,7 +2154,23 @@ function addBarManualProduct() {
 function saveBarOrder() {
   const selected = selectedBarProducts();
   if (!selected.length) { toast("Seleziona almeno un prodotto BAR."); return; }
-  barHistory.push({ id: "bar-" + Date.now(), title: "Ordine BAR", date: new Date().toLocaleString("it-IT"), products: selected.map(p => ({ name:p.name, category:p.category || "Altri", quantity:p.quantity || "x1" })) });
+  const products = selected.map(p => ({ name:p.name, category:p.category || "Altri", quantity:p.quantity || "x1" }));
+  if (editingBarHistoryId) {
+    const index = barHistory.findIndex(item => item.id === editingBarHistoryId);
+    if (index >= 0) {
+      barHistory[index] = { ...barHistory[index], products };
+      persistBarHistory();
+      editingBarHistoryId = null;
+      const saveButton = document.querySelector('#barOrderActions button[onclick="saveBarOrder()"]');
+      if (saveButton) saveButton.textContent = "Registra nello storico BAR";
+      toast("Lista BAR aggiornata correttamente nello storico.");
+      return;
+    }
+    editingBarHistoryId = null;
+    const saveButton = document.querySelector('#barOrderActions button[onclick="saveBarOrder()"]');
+    if (saveButton) saveButton.textContent = "Registra nello storico BAR";
+  }
+  barHistory.push({ id: "bar-" + Date.now(), title: "Ordine BAR", date: new Date().toLocaleString("it-IT"), products });
   persistBarHistory();
   toast("Lista registrata correttamente nello storico BAR.", document.querySelector('[onclick="saveBarOrder()"]'));
 }
@@ -3291,6 +3360,8 @@ let pendingHistoryAction = "delete";
 let pendingHistoryType = "order";
 let pendingBakeryHistoryId = null;
 let pendingBarDeleteId = null;
+let pendingBarHistoryEditId = null;
+let editingBarHistoryId = null;
 
 async function saveBakeryHistory() {
   const snapshot = {
@@ -3389,6 +3460,15 @@ document.getElementById("deleteHistoryPasswordForm").addEventListener("submit", 
   if (password !== "bellevue") {
     document.getElementById("deleteHistoryPasswordError").textContent = "Password non corretta. Operazione non eseguita.";
     document.getElementById("deleteHistoryPasswordInput").select();
+    return;
+  }
+  if (pendingHistoryType === "bar" && pendingHistoryAction === "edit") {
+    const barId = pendingBarHistoryEditId;
+    pendingBarHistoryEditId = null;
+    pendingHistoryType = "order";
+    pendingHistoryAction = "delete";
+    closeDialog("deleteHistoryPasswordDialog");
+    proceedEditBarHistory(barId);
     return;
   }
   if (pendingHistoryType === "bakery") {

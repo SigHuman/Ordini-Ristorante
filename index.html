@@ -1033,9 +1033,24 @@ body {padding-bottom:82px}
 /* Seconda transizione: la linea dorata si disegna e i reparti entrano in dissolvenza. */
 #workspacePicker.workspace-picker-enter .workspace-picker-divider {transform:scaleY(0);transform-origin:center;animation:pickerDividerReveal .85s cubic-bezier(.2,.7,.2,1) 1.55s both}
 #workspacePicker.workspace-picker-enter .workspace-choice {animation:pickerChoiceReveal .72s cubic-bezier(.2,.75,.25,1) 1.55s both}
+/* Ritorno da Home: avvio immediato, senza il ritardo previsto solo per l'ingresso dal PIN. */
+#workspacePicker.workspace-picker-return.workspace-picker-enter .workspace-picker-divider {animation-delay:0s}
+#workspacePicker.workspace-picker-return.workspace-picker-enter .workspace-choice {animation-delay:.12s}
 @keyframes pickerDividerReveal {from{transform:scaleY(0);opacity:.25}to{transform:scaleY(1);opacity:1}}
 @keyframes pickerChoiceReveal {from{opacity:0;transform:translateY(12px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.workspace-choice-circle{transition:none}#workspacePicker.workspace-picker-enter .workspace-picker-divider,#workspacePicker.workspace-picker-enter .workspace-choice{animation:none;transform:none;opacity:1}}
+
+
+/* Home evidenziato in oro, coerente con la linea e l'icona dell'app. */
+.header-actions button.home-button {
+  background:linear-gradient(145deg,#e0c078 0%,#c49a45 48%,#a77b32 100%) !important;
+  color:#211a0e !important;
+  border:1px solid #e8cc8d !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 2px 7px rgba(0,0,0,.22) !important;
+  font-weight:800;
+}
+.header-actions button.home-button .ui-icon {color:#211a0e !important;stroke:#211a0e !important;}
+.header-actions button.home-button:active {filter:brightness(.96);}
 
 </style>
 </head>
@@ -1087,13 +1102,13 @@ body {padding-bottom:82px}
     <button onclick="openManage()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Prodotti</button>
     <button onclick="downloadBackup()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Backup</button>
     <button onclick="document.getElementById('backupFile').click()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg>Importa</button>
-    <button type="button" onclick="returnToWorkspacePicker()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button type="button" onclick="returnToWorkspacePicker()" class="home-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
     <input id="backupFile" type="file" accept=".json" hidden onchange="importBackup(event)">
   </div>
   <div class="header-actions" id="barHeaderActions" hidden>
     <button type="button" onclick="openBarHistory()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h7"/></svg>Storico BAR</button>
     <button type="button" onclick="openBarCatalogManage()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Prodotti</button>
-    <button type="button" onclick="returnToWorkspacePicker()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button type="button" onclick="returnToWorkspacePicker()" class="home-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   </div>
 </div>
 </header>
@@ -1868,11 +1883,15 @@ function selectWorkspace(which) {
 }
 function returnToWorkspacePicker() {
   const picker = document.getElementById("workspacePicker");
-  // Riporta alla scelta SALA/BAR riavviando l'animazione della linea e dei pulsanti.
-  picker.classList.remove("workspace-picker-enter");
+  // Feedback immediato: riavvia l'animazione senza il ritardo usato nel passaggio iniziale dal PIN.
+  picker.classList.remove("workspace-picker-enter", "workspace-picker-return");
   picker.hidden = false;
   void picker.offsetWidth;
-  picker.classList.add("workspace-picker-enter");
+  picker.classList.add("workspace-picker-return", "workspace-picker-enter");
+  window.clearTimeout(picker._returnAnimationTimer);
+  picker._returnAnimationTimer = window.setTimeout(() => {
+    picker.classList.remove("workspace-picker-return");
+  }, 1100);
 }
 function switchWorkspace(which) {
   const isBar = which === "bar";

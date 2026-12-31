@@ -804,6 +804,9 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
 .add-note-button{display:flex;align-items:center;gap:10px}
 .add-note-button .add-note-icon{display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:760px){.header-actions button{gap:3px}.header-actions .ui-icon{width:14px;height:14px;flex-basis:14px}.main-tab{gap:4px;font-size:12px}.main-tab .ui-icon{width:16px;height:16px}}
+/* Barra BAR: tre pulsanti distribuiti e contenuti allineati al centro della cornice. */
+@media(max-width:760px){#barHeaderActions{grid-template-columns:repeat(3,minmax(0,1fr));}#barHeaderActions button{width:100%;min-width:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;line-height:1.15;padding:7px 5px;gap:4px;}#barHeaderActions button .ui-icon{flex:0 0 14px;}}
+#barHeaderActions button{box-sizing:border-box;text-align:center;justify-content:center;align-items:center;} 
 
 
 

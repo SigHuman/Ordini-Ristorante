@@ -1009,44 +1009,19 @@ body {padding-bottom:82px}
 .bar-share-dialog-actions .bar-share-close {background:#f1ece4;color:#493d2d;border:1px solid #d6c9b5}
 @media(max-width:420px){.bar-share-dialog-actions{gap:8px}.bar-share-dialog-actions button{font-size:14px;padding:10px 6px}}
 
-.workspace-switcher {
-  position:fixed;z-index:1000;left:0;right:0;bottom:0;
-  display:grid;grid-template-columns:1fr 1fr;gap:6px;
-  padding:5px 12px calc(5px + env(safe-area-inset-bottom));
-  background:rgba(250,248,244,.96);
-  border-top:1px solid #e8e1d7;
-  box-shadow:0 -2px 8px rgba(41,38,34,.045);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
-}
-.workspace-switch {
-  display:flex;flex-direction:row;align-items:center;justify-content:center;
-  gap:7px;min-height:38px;padding:5px 12px;
-  background:transparent;color:#756d61;
-  border:1px solid transparent;border-radius:8px;
-  font-size:12px;font-weight:500;letter-spacing:.025em;
-  transition:background .18s ease,color .18s ease,border-color .18s ease
-}
-#salaWorkspaceButton {
-  background:#e2f1ed;color:#176b5d;border-color:#c5e1d9
-}
-#barWorkspaceButton {
-  background:#e5edf8;color:#244f83;border-color:#c9d8ec
-}
-#salaWorkspaceButton.active {
-  background:#176b5d;color:#fff;border-color:#176b5d;
-  box-shadow:inset 0 -2px 0 #0f5147
-}
-#barWorkspaceButton.active {
-  background:#244f83;color:#fff;border-color:#244f83;
-  box-shadow:inset 0 -2px 0 #193b65
-}
-.workspace-icon {font-size:16px;line-height:1;opacity:.78}
-/* Mantiene nascosti i comandi della schermata non attiva anche se .header-actions usa display:flex. */
-#salaHeaderActions[hidden], #barHeaderActions[hidden] {display:none !important}
-body.bar-mode #salaHeaderActions {display:none}
-body.bar-mode #barHeaderActions:not([hidden]) {display:flex}
-body.bar-mode #appHeaderTitle {font-size:23px}
-@media(min-width:761px){.workspace-switcher{left:50%;right:auto;transform:translateX(-50%);width:min(420px,100%);border-radius:14px 14px 0 0}}
+/* Selettore iniziale a schermo intero: reparti centrati e divisore verticale esteso */
+#workspacePicker {position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;z-index:9000;display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);grid-template-rows:1fr;align-items:stretch;justify-items:stretch;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px);box-sizing:border-box;background:radial-gradient(ellipse at 50% 35%,#3b3329 0%,#211f1d 68%);color:#f8f2e7;overflow:hidden}
+#workspacePicker[hidden] {display:none}
+.workspace-picker-divider {width:1px;height:82%;min-height:0;align-self:center;background:linear-gradient(transparent,#b99a61 8%,#b99a61 92%,transparent);box-shadow:0 0 12px #b99a6140}
+.workspace-choice {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;width:100%;height:100%;min-height:0;padding:12px;border:0;background:transparent;color:#f8f2e7;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.workspace-choice-circle {display:grid;place-items:center;width:clamp(112px,20vw,190px);height:clamp(112px,20vw,190px);border:2px solid #b99a61;border-radius:50%;background:radial-gradient(circle at 30% 25%,#514332 0%,#292622 70%);box-shadow:0 10px 32px #0005,inset 0 1px 10px #d5b77e20;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.workspace-choice svg {width:52%;height:52%;fill:none;stroke:#e2c17e;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 5px #0005)}
+.workspace-choice-label {font-family:Georgia,serif;font-size:clamp(20px,3vw,28px);font-weight:700;letter-spacing:.11em;color:#e5c88f;text-shadow:0 2px 12px #0008}
+.workspace-choice:active .workspace-choice-circle {transform:scale(.96)}
+.workspace-choice:focus-visible {outline:2px solid #e5c88f;outline-offset:8px;border-radius:16px}
+@media(hover:hover){.workspace-choice:hover .workspace-choice-circle{transform:translateY(-4px);border-color:#e2c17e;box-shadow:0 16px 38px #0007,inset 0 1px 14px #d5b77e35}}
+@media(max-width:520px){#workspacePicker{padding-left:8px;padding-right:8px}.workspace-choice{gap:14px;padding:8px}.workspace-choice-circle{width:clamp(100px,29vw,145px);height:clamp(100px,29vw,145px)}.workspace-choice-label{font-size:19px;letter-spacing:.08em}.workspace-picker-divider{height:84%}}
+@media(prefers-reduced-motion:reduce){.workspace-choice-circle{transition:none}}
 
 </style>
 </head>
@@ -1265,10 +1240,21 @@ body.bar-mode #appHeaderTitle {font-size:23px}
 
 </main>
 
-<nav class="workspace-switcher" aria-label="Cambia schermata">
-  <button type="button" id="salaWorkspaceButton" class="workspace-switch active" aria-current="page" onclick="switchWorkspace('sala')"><span class="workspace-icon">▤</span><span>SALA</span></button>
-  <button type="button" id="barWorkspaceButton" class="workspace-switch" onclick="switchWorkspace('bar')"><span class="workspace-icon">☕</span><span>BAR</span></button>
-</nav>
+<section id="workspacePicker" hidden aria-label="Seleziona reparto">
+  <button type="button" class="workspace-choice" onclick="selectWorkspace('sala')" aria-label="Apri la scheda Sala">
+    <span class="workspace-choice-circle" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><path d="M12 15h40v7H12zM17 22v8c0 8 6 14 15 14s15-6 15-14v-8M22 44v7M42 44v7M18 53h28M32 10v5M25 30h14"/><path d="M22 30h20"/></svg>
+    </span>
+    <span class="workspace-choice-label">SALA</span>
+  </button>
+  <div class="workspace-picker-divider" aria-hidden="true"></div>
+  <button type="button" class="workspace-choice" onclick="selectWorkspace('bar')" aria-label="Apri la scheda Bar">
+    <span class="workspace-choice-circle" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><path d="M13 18h38l-4 25H17zM17 43h30M24 50h16M32 50v-7M20 13c0-3 3-3 3-6M31 13c0-3 3-3 3-6M42 13c0-3 3-3 3-6"/></svg>
+    </span>
+    <span class="workspace-choice-label">BAR</span>
+  </button>
+</section>
 
 <dialog id="barCatalogManageDialog" class="bar-history-dialog bar-catalog-manage-dialog">
   <h2>Gestione prodotti BAR</h2>
@@ -1860,15 +1846,15 @@ function switchBarTab(which) {
   document.getElementById("barCatalogTabButton").setAttribute("aria-selected", String(!isOrder));
   document.getElementById("barOrderTabButton").setAttribute("aria-selected", String(isOrder));
 }
+function selectWorkspace(which) {
+  document.getElementById("workspacePicker").hidden = true;
+  switchWorkspace(which);
+}
 function switchWorkspace(which) {
   const isBar = which === "bar";
   document.body.classList.toggle("bar-mode", isBar);
   document.getElementById("salaWorkspace").hidden = isBar;
   document.getElementById("barWorkspace").hidden = !isBar;
-  document.getElementById("salaWorkspaceButton").classList.toggle("active", !isBar);
-  document.getElementById("barWorkspaceButton").classList.toggle("active", isBar);
-  document.getElementById("salaWorkspaceButton").toggleAttribute("aria-current", !isBar);
-  document.getElementById("barWorkspaceButton").toggleAttribute("aria-current", isBar);
   document.getElementById("appHeaderTitle").textContent = isBar ? "☕ BAR" : "✓ SALA";
   document.getElementById("salaHeaderActions").hidden = isBar;
   document.getElementById("barHeaderActions").hidden = !isBar;
@@ -3861,6 +3847,7 @@ if("serviceWorker" in navigator &&
         gate.hidden = true;
         gate.classList.remove("pin-transitioning");
         document.body.classList.remove("pin-locked");
+        document.getElementById("workspacePicker").hidden = false;
       };
       // Ignora gli animationend degli elementi figli: deve terminare la dissolvenza del gate.
       const onGateAnimationEnd = event => {

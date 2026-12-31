@@ -47,6 +47,8 @@ header {
   gap:12px;
 }
 h1 {margin:0;font-size:23px}
+#appHeaderTitle{display:flex;align-items:center;gap:9px}
+.section-title-icon{width:29px;height:29px;flex:0 0 29px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .subtitle {font-size:11px;color:#d4e4dc;margin-top:5px}
 .header-actions {display:flex;gap:7px;flex-wrap:wrap}
 /* Mostra esclusivamente i comandi della scheda attiva: SALA e BAR mantengono barre indipendenti. */
@@ -1097,7 +1099,7 @@ body {padding-bottom:82px}
 <header>
 <div class="header-inner">
   <div>
-    <h1 id="appHeaderTitle">✓ SALA</h1>
+    <h1 id="appHeaderTitle"><svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 15h40v7H12zM17 22v8c0 8 6 14 15 14s15-6 15-14v-8M22 44v7M42 44v7M18 53h28M32 10v5M25 30h14"/><path d="M22 30h20"/></svg><span>SALA</span></h1>
     <div class="subtitle">GESTIONE ORDINI E APPROVVIGIONAMENTO</div>
   </div>
   <div class="header-actions" id="salaHeaderActions">
@@ -1901,7 +1903,7 @@ function switchWorkspace(which) {
   document.body.classList.toggle("bar-mode", isBar);
   document.getElementById("salaWorkspace").hidden = isBar;
   document.getElementById("barWorkspace").hidden = !isBar;
-  document.getElementById("appHeaderTitle").textContent = isBar ? "☕ BAR" : "✓ SALA";
+  document.getElementById("appHeaderTitle").innerHTML = isBar ? "☕ BAR" : '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 15h40v7H12zM17 22v8c0 8 6 14 15 14s15-6 15-14v-8M22 44v7M42 44v7M18 53h28M32 10v5M25 30h14"/><path d="M22 30h20"/></svg><span>SALA</span>';
   document.getElementById("salaHeaderActions").hidden = isBar;
   document.getElementById("barHeaderActions").hidden = !isBar;
   document.querySelector("header .subtitle").textContent = isBar ? "ORDINI E APPROVVIGIONAMENTO BAR" : "GESTIONE ORDINI E APPROVVIGIONAMENTO";

@@ -574,6 +574,9 @@ dialog .empty {
 }
 .pin-enter:disabled {opacity:.42;cursor:default}
 body.pin-locked {overflow:hidden}
+/* Durante il PIN e la prima transizione nasconde l'app sottostante:
+   evita che la scheda principale affiori mentre il gate sfuma. */
+body.pin-locked > :not(#pinGate):not(#workspacePicker) {visibility:hidden!important}
 /* Transizione PIN → identità dell'app */
 #pinTransition {
   position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;

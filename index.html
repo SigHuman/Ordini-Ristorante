@@ -1025,8 +1025,8 @@ body {padding-bottom:82px}
 @media(hover:hover){.workspace-choice:hover .workspace-choice-circle{transform:translateY(-4px);border-color:#e2c17e;box-shadow:0 16px 38px #0007,inset 0 1px 14px #d5b77e35}}
 @media(max-width:520px){#workspacePicker{padding-left:8px;padding-right:8px}.workspace-choice{gap:14px;padding:8px}.workspace-choice-circle{width:clamp(100px,29vw,145px);height:clamp(100px,29vw,145px)}.workspace-choice-label{font-size:19px;letter-spacing:.08em}.workspace-picker-divider{height:84%}}
 /* Seconda transizione: la linea dorata si disegna e i reparti entrano in dissolvenza. */
-#workspacePicker.workspace-picker-enter .workspace-picker-divider {transform:scaleY(0);transform-origin:center;animation:pickerDividerReveal .85s cubic-bezier(.2,.7,.2,1) .08s both}
-#workspacePicker.workspace-picker-enter .workspace-choice {animation:pickerChoiceReveal .72s cubic-bezier(.2,.75,.25,1) .42s both}
+#workspacePicker.workspace-picker-enter .workspace-picker-divider {transform:scaleY(0);transform-origin:center;animation:pickerDividerReveal .85s cubic-bezier(.2,.7,.2,1) 0s both}
+#workspacePicker.workspace-picker-enter .workspace-choice {animation:pickerChoiceReveal .72s cubic-bezier(.2,.75,.25,1) 0s both}
 @keyframes pickerDividerReveal {from{transform:scaleY(0);opacity:.25}to{transform:scaleY(1);opacity:1}}
 @keyframes pickerChoiceReveal {from{opacity:0;transform:translateY(12px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.workspace-choice-circle{transition:none}#workspacePicker.workspace-picker-enter .workspace-picker-divider,#workspacePicker.workspace-picker-enter .workspace-choice{animation:none;transform:none;opacity:1}}
@@ -3852,13 +3852,15 @@ if("serviceWorker" in navigator &&
       const finishTransition = () => {
         if (transitionFinished) return;
         transitionFinished = true;
+        const picker = document.getElementById("workspacePicker");
+        // Mostra prima il selettore già con il suo sfondo scuro, poi rimuove il gate:
+        // evita qualsiasi fotogramma bianco o la comparsa della scheda sottostante.
+        picker.classList.remove("workspace-picker-enter");
+        picker.hidden = false;
+        picker.classList.add("workspace-picker-enter");
         gate.hidden = true;
         gate.classList.remove("pin-transitioning");
         document.body.classList.remove("pin-locked");
-        const picker = document.getElementById("workspacePicker");
-        picker.classList.remove("workspace-picker-enter");
-        picker.hidden = false;
-        requestAnimationFrame(() => picker.classList.add("workspace-picker-enter"));
       };
       // Ignora gli animationend degli elementi figli: deve terminare la dissolvenza del gate.
       const onGateAnimationEnd = event => {

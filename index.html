@@ -847,11 +847,22 @@ body {padding-bottom:82px}
 .bar-order-row-actions .remove {padding:6px 8px;white-space:nowrap}
 /* Catalogo BAR: stessa griglia e spaziatura del catalogo SALA. */
 .bar-category .products {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media(max-width:760px){.bar-category .products{grid-template-columns:1fr;gap:7px}}
+@media(max-width:760px){
+  /* BAR: replica la griglia compatta a due colonne già usata in SALA */
+  .bar-category .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .bar-category{margin-top:12px;padding:10px}
+  .bar-category h3{margin:0 0 8px;padding:0 0 7px;font-size:14px}
+}
 
 .bar-product-card {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;box-sizing:border-box}
 .bar-product-card {padding:7px 8px;border-radius:9px;min-height:44px}
-@media(max-width:760px){.bar-product-card{gap:5px;padding:7px 6px;border-radius:10px}}
+@media(max-width:760px){
+  .bar-product-card{gap:5px;padding:7px 6px;border-radius:10px;min-height:44px;justify-content:flex-start}
+  .bar-product-card .product-info{gap:5px;width:auto;flex:1 1 0;min-width:0}
+  .bar-product-card .product-info input[type="checkbox"]{flex:0 0 16px;width:16px;height:16px}
+  .bar-product-card .product-info span{font-size:11px;line-height:1.18;overflow-wrap:anywhere}
+  .bar-product-card .catalog-quantity{flex:0 0 45px;width:45px;min-width:45px;min-height:34px;padding:4px 1px;font-size:11px}
+}
 .bar-product-card .product-info {display:flex;align-items:center;gap:9px;flex:1 1 0;width:calc(100% - 62px);min-width:0}
 .bar-product-card .product-info input[type="checkbox"] {flex:0 0 18px;width:18px;height:18px;margin:0}
 .bar-product-card .product-info span {display:block;flex:1 1 auto;width:100%;min-width:0;white-space:normal;word-break:normal;overflow-wrap:normal;line-height:1.3;font-size:13px}

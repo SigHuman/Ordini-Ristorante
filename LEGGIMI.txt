@@ -54,3 +54,16 @@ OCR TABLEAU - revisione 2
 - Miglioramento del contrasto del ritaglio e ingrandimento prima della lettura.
 - Ritorno al riconoscimento generale se il ritaglio non produce risultati sufficienti.
 - Anteprima e correzione manuale obbligatorie prima dell'importazione.
+
+
+OCR TABLEAU - correzione intestazioni
+- Se l'OCR non riconosce le intestazioni stampate, prova un secondo parser basato sulla posizione fissa delle colonne del modello Bellevue.
+- Il parser alternativo non dipende dalla lettura delle parole Data/Cliente/Gruppo/Pax/Notti/Data Part./Arr.
+- Le righe riconosciute restano in anteprima e devono essere controllate prima dell'importazione.
+
+
+OCR TABLEAU - revisione con segmentazione righe
+- Secondo passaggio OCR sul ritaglio della tabella con modalità Tesseract PSM 4, più adatta a righe stampate.
+- Parser alternativo basato su coordinate delle colonne e raggruppamento verticale delle parole del cliente, senza dipendere dalla lettura delle intestazioni.
+- Il periodo viene ricavato dal primo passaggio sull'intera foto.
+- L'anteprima resta obbligatoria; verificare sempre tutte le righe prima di importare.

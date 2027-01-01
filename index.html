@@ -5024,6 +5024,120 @@ function tableauPhotoPreprocess(file) {
   });
 }
 
+
+
+
+function tableauPhotoExtractRowsFromCrop(words, period) {
+  const usable=(words||[]).filter(w=>w.bbox && String(w.text||"").trim());
+  if(!usable.length)return [];
+  const maxX=Math.max(...usable.map(w=>w.bbox.x1));
+  // Coordinate delle colonne sul ritaglio TABLEAU, senza intestazioni.
+  const ranges=[["arrival",.045,.115],["client",.115,.365],["group",.365,.555],["pax",.555,.625],["nights",.625,.705],["departure",.705,.825],["treatment",.825,.93]];
+  const mapped=usable.map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2}));
+  const clients=mapped.filter(w=>w.cx/maxX>=.115&&w.cx/maxX<.365&&/[A-Za-zÀ-ÿ]/.test(w.text));
+  // Cluster delle parole del cliente per riga: passo variabile in base all'altezza del testo.
+  const anchors=[];
+  for(const w of clients.sort((a,b)=>a.cy-b.cy)){
+    const tolerance=Math.max(15,Math.min(25,(w.bbox.y1-w.bbox.y0)*.42));
+    let g=anchors.find(a=>Math.abs(a.y-w.cy)<tolerance);
+    if(!g){g={y:w.cy,words:[]};anchors.push(g);}
+    g.words.push(w);g.y=g.words.reduce((s,q)=>s+q.cy,0)/g.words.length;
+  }
+  const rawRows=[];
+  for(const anchor of anchors.sort((a,b)=>a.y-b.y)){
+    const row={};
+    for(const [key,x0,x1] of ranges){
+      const selected=mapped.filter(w=>w.cx/maxX>=x0&&w.cx/maxX<x1&&Math.abs(w.cy-anchor.y)<26)
+        .sort((a,b)=>a.cx-b.cx);
+      row[key]=selected.map(w=>w.text).join(" ").trim();
+    }
+    row.client=anchor.words.sort((a,b)=>a.cx-b.cx).map(w=>w.text).join(" ")
+      .replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ .'-]+$/g,"").trim();
+    if(row.client.length<3||/cliente|nominativo|totale/i.test(row.client))continue;
+    rawRows.push(row);
+  }
+  // Giorno di arrivo: usa quello letto nella riga; se manca, il giorno più frequente
+  // tra le righe vicine (utile quando l'OCR confonde "02" con segni della griglia).
+  const dayCounts={};
+  for(const r of rawRows){const m=r.arrival.match(/\b(\d{1,2})\b/);if(m){const d=Number(m[1]);if(d>=1&&d<=31)dayCounts[d]=(dayCounts[d]||0)+1;}}
+  const defaultDay=Number(Object.entries(dayCounts).sort((a,b)=>b[1]-a[1])[0]?.[0]||0);
+  const rows=[];
+  for(const r of rawRows){
+    const dm=r.arrival.match(/\b(\d{1,2})\b/);
+    const day=dm?Number(dm[1]):defaultDay;
+    if(day<1||day>31)continue;
+    const arrival=tableauPhotoDateInPeriod(String(day),period,new Date());
+    const pax=Number((r.pax.match(/\d{1,2}/)||[])[0]||0);
+    const nights=Number((r.nights.match(/\d{1,2}/)||[])[0]||0);
+    const tr=r.treatment.toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const treatment=/BB/.test(tr)?"BB":/(HB|[14]B)/.test(tr)?"HB":"";
+    if(!arrival||pax<1||pax>30||nights<1||nights>60||!treatment)continue;
+    let departure=tableauPhotoDateInPeriod(r.departure,period,new Date(arrival+"T12:00:00"));
+    if(!departure)departure=tableauPhotoAddMonth(arrival,nights);
+    rows.push({id:"photo-"+Date.now()+"-"+rows.length,room:"",table:"",arrival,client:r.client,group:r.group.replace(/[|]/g,"").trim(),pax,nights,departure,treatment,verified:false});
+  }
+  const seen=new Set();
+  return rows.filter(r=>{const k=[tableauPhotoNorm(r.client),r.arrival,tableauPhotoNorm(r.group)].join("|");if(seen.has(k))return false;seen.add(k);return true;});
+}
+
+
+function tableauPhotoExtractRowsByLayout(words, detectedLines) {
+  const usable=(words||[]).filter(w=>String(w.text||"").trim() && Number(w.confidence??100)>=24 && w.bbox);
+  if(!usable.length) return [];
+  const maxX=Math.max(...usable.map(w=>w.bbox.x1));
+  // Coordinate normalizzate sull'intera larghezza della foto originale.
+  // Il modello stampato Bellevue ha colonne in posizioni sostanzialmente fisse.
+  const ranges=[
+    ["arrival",.185,.245],
+    ["client",.245,.455],
+    ["group",.455,.515],
+    ["pax",.515,.555],
+    ["nights",.555,.590],
+    ["departure",.590,.680],
+    ["treatment",.680,.735]
+  ];
+  let sourceLines;
+  if(Array.isArray(detectedLines)&&detectedLines.length){
+    sourceLines=detectedLines.map(l=>l.words||[]);
+  } else {
+    const sorted=usable.map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2})).sort((a,b)=>a.cy-b.cy);
+    const grouped=[];
+    for(const w of sorted){
+      let line=grouped.find(l=>Math.abs(l.cy-w.cy)<7);
+      if(!line){line={cy:w.cy,words:[]};grouped.push(line);}
+      line.words.push(w);line.cy=line.words.reduce((s,q)=>s+q.cy,0)/line.words.length;
+    }
+    sourceLines=grouped.map(l=>l.words);
+  }
+  sourceLines=sourceLines.map(line=>line.map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2})));
+  const rows=[];
+  for(const lineWords of sourceLines){
+    const wordsIn=(lineWords||[]).filter(w=>w.bbox && Number(w.confidence??100)>=24);
+    if(!wordsIn.length)continue;
+    const cells={};
+    for(const w of wordsIn){
+      const x=w.cx/maxX;
+      const col=ranges.find(([k,a,b])=>x>=a&&x<b);
+      if(col)(cells[col[0]] ||= []).push(w);
+    }
+    const raw={};
+    for(const [k,arr] of Object.entries(cells))raw[k]=arr.sort((a,b)=>a.cx-b.cx).map(w=>w.text).join(" ").trim();
+    let client=(raw.client||"").replace(/^[^A-Za-zÀ-ÿ]+/,"").replace(/[^A-Za-zÀ-ÿ .'-]+$/,"").trim();
+    if(!client || client.length<3 || /cliente|nominativo|totale|tot\\.?/i.test(client))continue;
+    const arrival=tableauPhotoDateInPeriod(raw.arrival,null,new Date());
+    const pax=Number((raw.pax||"").match(/\d{1,2}/)?.[0]||0);
+    const nights=Number((raw.nights||"").match(/\d{1,2}/)?.[0]||0);
+    const tr=(raw.treatment||"").toUpperCase().replace(/[^A-Z]/g,"");
+    const treatment=/BB/.test(tr)?"BB":/(HB|[14]B)/.test(tr)?"HB":"";
+    if(!arrival || pax<1 || pax>30 || nights<1 || nights>60 || !treatment)continue;
+    let departure=tableauPhotoDateInPeriod(raw.departure,null,new Date(arrival+"T12:00:00"));
+    if(!departure)departure=tableauPhotoAddMonth(arrival,nights);
+    rows.push({id:"photo-"+Date.now()+"-"+rows.length,room:"",table:"",arrival,client,group:(raw.group||"").trim(),pax,nights,departure,treatment,verified:false});
+  }
+  const seen=new Set();
+  return rows.filter(r=>{const k=[tableauPhotoNorm(r.client),r.arrival,tableauPhotoNorm(r.group)].join("|");if(seen.has(k))return false;seen.add(k);return true;});
+}
+
 function tableauPhotoExtractRows(words, detectedLines) {
   // Ignora le parole molto incerte: sono spesso annotazioni a penna o rumore.
   const usable=(words||[]).filter(w=>Number(w.confidence??w.conf??100)>=38);
@@ -5031,7 +5145,13 @@ function tableauPhotoExtractRows(words, detectedLines) {
     ? detectedLines.map(line=>({cy:(line.bbox?.y0+line.bbox?.y1)/2,words:(line.words||[]).filter(w=>Number(w.confidence??w.conf??100)>=38).map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2})).sort((a,b)=>a.cx-b.cx)})).filter(line=>line.words.length).sort((a,b)=>a.cy-b.cy)
     : tableauPhotoLines(usable);
   const header=tableauPhotoHeaderMap(lines);
-  if(!header)throw new Error("Non riesco a individuare le intestazioni. Fotografa il foglio intero, diritto e con buona luce.");
+  if(!header){
+    // Fallback per moduli stampati Bellevue: usa la posizione fissa delle colonne
+    // anche quando il motore OCR non riesce a leggere le intestazioni.
+    const fallback=tableauPhotoExtractRowsByLayout(usable,detectedLines);
+    if(fallback.length)return fallback;
+    throw new Error("Non riesco a leggere le intestazioni né a ricostruire righe valide. Puoi provare un ritaglio più ravvicinato oppure inserire le prenotazioni manualmente.");
+  }
   const entries=Object.entries(header.cols).filter(([,w])=>w).sort((a,b)=>a[1].cx-b[1].cx);
   const centers=entries.map(([key,w])=>({key,x:w.cx}));
   const boundaries=centers.map((c,i)=>i===0?-Infinity:(centers[i-1].x+c.x)/2);
@@ -5141,13 +5261,21 @@ async function runTableauPhotoOCR() {
     let result=await tableauPhotoWorker.recognize(prepared);
     let parsed=[];
     try{parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);}catch(_){}
+    if(parsed.length<8) parsed=tableauPhotoExtractRowsByLayout(result.data.words||[],result.data.lines||[]);
     // Seconda lettura mirata: ritaglia la zona stampata delle prenotazioni,
     // escludendo la colonna Annotazioni e le scritte a penna esterne.
     if(parsed.length<8){
       tableauPhotoStatus("Seconda lettura: esclusione delle annotazioni laterali…");
       const crop=await tableauPhotoCreateTableCrop(file);
-      result=await tableauPhotoWorker.recognize(crop);
-      parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);
+      // PSM 4: assume a single column of variable-size text blocks; this helps
+      // Tesseract keep the printed rows separate on the cropped table.
+      await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"4"});
+      try { result=await tableauPhotoWorker.recognize(crop); }
+      finally { await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"3"}); }
+      parsed=tableauPhotoExtractRowsFromCrop(result.data.words||[],period);
+      if(parsed.length<8){
+        try{parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);}catch(_){}
+      }
     }
     if(!parsed.length)throw new Error("Non ho trovato prenotazioni complete. Prova una fotografia più frontale e ravvicinata.");
     tableauPhotoDraftRows=parsed;

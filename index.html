@@ -5218,6 +5218,144 @@ function editTableauPhotoDraft(index) {
 }
 
 
+
+async function tableauPhotoReadColumnsByOCR(file, worker, period) {
+  const url=URL.createObjectURL(file);
+  try {
+    const image=await new Promise((resolve,reject)=>{
+      const im=new Image();
+      im.onload=()=>resolve(im);
+      im.onerror=()=>reject(new Error("Impossibile aprire la fotografia."));
+      im.src=url;
+    });
+    const W=image.naturalWidth,H=image.naturalHeight;
+    const columns=[
+      {key:"arrival",x0:.200,x1:.250,psm:"6"},
+      {key:"client",x0:.230,x1:.420,psm:"11"},
+      {key:"group",x0:.405,x1:.505,psm:"6"},
+      {key:"pax",x0:.495,x1:.550,psm:"6"},
+      {key:"nights",x0:.540,x1:.595,psm:"6"},
+      {key:"departure",x0:.585,x1:.665,psm:"6"},
+      {key:"treatment",x0:.655,x1:.715,psm:"6"}
+    ];
+    const all={};
+    const y0=.220,y1=.700,scale=4;
+    for(let i=0;i<columns.length;i++){
+      const col=columns[i];
+      tableauPhotoStatus("Lettura separata colonna "+(i+1)+" di 7…");
+      const sx=Math.round(W*col.x0),sy=Math.round(H*y0);
+      const sw=Math.round(W*(col.x1-col.x0)),sh=Math.round(H*(y1-y0));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.round(sw*scale);canvas.height=Math.round(sh*scale);
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      ctx.drawImage(image,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),p=pixels.data;
+      for(let j=0;j<p.length;j+=4){
+        const gray=.299*p[j]+.587*p[j+1]+.114*p[j+2];
+        const value=Math.max(0,Math.min(255,(gray-116)*1.38+128));
+        p[j]=p[j+1]=p[j+2]=value;
+      }
+      ctx.putImageData(pixels,0,0);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Ritaglio colonna non riuscito.")),"image/png"));
+      await worker.setParameters({tessedit_pageseg_mode:col.psm});
+      const result=await worker.recognize(blob);
+      const found=(result.data.words||[]).filter(w=>w.text?.trim()&&w.bbox);
+      all[col.key]=found.map(w=>({
+        text:String(w.text).trim(),confidence:Number(w.confidence??0),
+        x:(sx+w.bbox.x0/scale),x1:(sx+w.bbox.x1/scale),
+        y0:(sy+w.bbox.y0/scale),y1:(sy+w.bbox.y1/scale),
+        cy:(sy+(w.bbox.y0+w.bbox.y1)/(2*scale))
+      }));
+    }
+    await worker.setParameters({tessedit_pageseg_mode:"3"});
+    return tableauPhotoRowsFromColumnOCR(all,period);
+  } finally {
+    URL.revokeObjectURL(url);
+    try{await worker.setParameters({tessedit_pageseg_mode:"3"});}catch(_){}
+  }
+}
+
+function tableauPhotoRowsFromColumnOCR(columns, period) {
+  const clientWords=(columns.client||[]).filter(w=>/[A-Za-zÀ-ÿ]/.test(w.text));
+  const anchors=[];
+  for(const word of clientWords.sort((a,b)=>a.cy-b.cy)){
+    let group=anchors.find(g=>Math.abs(g.y-word.cy)<8.8);
+    if(!group){group={y:word.cy,words:[]};anchors.push(group);}
+    group.words.push(word);
+    group.y=group.words.reduce((sum,w)=>sum+w.cy,0)/group.words.length;
+  }
+  const cleanClient=words=>words
+    .filter(w=>!(/^(re|ut|si|yi|rl|ru|rus|cliente|nominativo|sab)$/i.test(w.text)) && !(w.text.length<=2&&Number(w.confidence)<65))
+    .sort((a,b)=>a.x-b.x).map(w=>w.text.replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ.'-]+$/g,""))
+    .filter(Boolean).join(" ").replace(/\s+/g," ").trim();
+  const nearest=(key,y,tolerance=9)=>(columns[key]||[])
+    .filter(w=>Math.abs(w.cy-y)<=tolerance)
+    .sort((a,b)=>Math.abs(a.cy-y)-Math.abs(b.cy-y));
+  const numeric=(key,y,max)=>{
+    for(const w of nearest(key,y,8.5)){
+      const match=w.text.replace(/[Oo]/g,"0").replace(/[Il]/g,"1").match(/\d{1,2}/);
+      if(match){const n=Number(match[0]);if(n>=1&&n<=max)return n;}
+    }
+    return 0;
+  };
+  const fullDate=(key,y)=>{
+    for(const w of nearest(key,y,9.5)){
+      const s=w.text.replace(/[Oo]/g,"0").replace(/[Il]/g,"1").replace(/,/g,"/");
+      const match=s.match(/\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}/);
+      if(match)return tableauPhotoDateInPeriod(match[0],period,new Date());
+    }
+    return "";
+  };
+  const dayForAnchor=anchor=>{
+    for(const w of nearest("arrival",anchor.y,9.5)){
+      const digits=w.text.replace(/[Oo]/g,"0").replace(/[^0-9]/g,"");
+      const match=digits.match(/^(0?[1-9]|[12]\d|3[01])/);
+      if(match)return Number(match[1]);
+    }
+    return 0;
+  };
+  const dayCounts={};
+  anchors.forEach(a=>{const d=dayForAnchor(a);if(d)dayCounts[d]=(dayCounts[d]||0)+1;});
+  const defaultDay=Number(Object.entries(dayCounts).sort((a,b)=>b[1]-a[1])[0]?.[0]||0);
+  const rows=[];
+  for(const anchor of anchors.sort((a,b)=>a.y-b.y)){
+    const client=cleanClient(anchor.words);
+    if(client.length<3||/cliente|nominativo|totale|^data$/i.test(client))continue;
+    const pax=numeric("pax",anchor.y,30);
+    const rawNights=numeric("nights",anchor.y,60);
+    const treatment=nearest("treatment",anchor.y,9.5).some(w=>/H[B8]|[14]B/i.test(w.text))?"HB":
+      (nearest("treatment",anchor.y,9.5).some(w=>/BB/i.test(w.text))?"BB":"");
+    const rawDay=dayForAnchor(anchor);
+    const departure=fullDate("departure",anchor.y);
+    let arrivalDay=rawDay===defaultDay?rawDay:0;
+    if(departure&&rawNights>=3&&rawNights<=8){
+      const d=new Date(departure+"T12:00:00");d.setDate(d.getDate()-rawNights);
+      if((rawDay&&d.getDate()===rawDay)||!rawDay)arrivalDay=d.getDate();
+    }
+    let arrival=arrivalDay?tableauPhotoDateInPeriod(String(arrivalDay),period,new Date()):"";
+    if(!arrival&&defaultDay)arrival=tableauPhotoDateInPeriod(String(defaultDay),period,new Date());
+    if(!arrival&&period)arrival=period.start;
+    if(!arrival)continue;
+    let finalNights=rawNights;
+    if(departure){
+      const diff=Math.round((new Date(departure+"T12:00:00")-new Date(arrival+"T12:00:00"))/86400000);
+      if(diff>0&&diff<=60)finalNights=diff;
+    }
+    const finalDeparture=departure||(finalNights?tableauPhotoAddMonth(arrival,finalNights):"");
+    const group=nearest("group",anchor.y,9.5).map(w=>w.text).join(" ");
+    rows.push({
+      id:"photo-"+Date.now()+"-"+rows.length,room:"",table:"",arrival,client,
+      group:/[UJR]SSOTTO|RUSSOTTO/i.test(group)?"RUSSOTTO":"",
+      pax:pax||0,nights:finalNights||0,departure:finalDeparture,treatment,verified:false
+    });
+  }
+  const seen=new Set();
+  return rows.filter(r=>{
+    const key=[tableauPhotoNorm(r.client),r.arrival,tableauPhotoNorm(r.group)].join("|");
+    if(seen.has(key))return false;seen.add(key);return true;
+  });
+}
+
 async function tableauPhotoCreateTableCrop(file) {
   const url=URL.createObjectURL(file);
   try{
@@ -5262,31 +5400,31 @@ async function runTableauPhotoOCR() {
     // Ricava subito il periodo dal primo OCR, prima del parser del ritaglio.
     // Il secondo passaggio è limitato alla tabella e può non contenere l'intestazione.
     const period=tableauPhotoDocumentPeriod(result.data.words||[]);
+    tableauPhotoStatus("Lettura indipendente delle colonne e ricostruzione delle righe…");
     let parsed=[];
-    try{parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);}catch(_){}
-    if(parsed.length<8) parsed=tableauPhotoExtractRowsByLayout(result.data.words||[],result.data.lines||[]);
-    // Seconda lettura mirata: ritaglia la zona stampata delle prenotazioni,
-    // escludendo la colonna Annotazioni e le scritte a penna esterne.
-    if(parsed.length<8){
-      tableauPhotoStatus("Seconda lettura: esclusione delle annotazioni laterali…");
-      const crop=await tableauPhotoCreateTableCrop(file);
-      // PSM 6: treat the cropped table as a uniform text block; on this
-      // Bellevue layout it preserves more of the printed row contents.
-      await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"6"});
-      try { result=await tableauPhotoWorker.recognize(crop); }
-      finally { await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"3"}); }
-      parsed=tableauPhotoExtractRowsFromCrop(result.data.words||[],period);
-      if(parsed.length<8){
+    try{parsed=await tableauPhotoReadColumnsByOCR(file,tableauPhotoWorker,period);}catch(columnError){
+      console.warn("OCR per colonne non riuscito, uso metodo alternativo:",columnError);
+    }
+    if(parsed.length<20){
+      let fallback=[];
+      try{fallback=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);}catch(_){}
+      if(fallback.length<8){
         try{
-          const fallback=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);
-          if(fallback.length>parsed.length)parsed=fallback;
+          const crop=await tableauPhotoCreateTableCrop(file);
+          await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"6"});
+          try { result=await tableauPhotoWorker.recognize(crop); }
+          finally { await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"3"}); }
+          const cropRows=tableauPhotoExtractRowsFromCrop(result.data.words||[],period);
+          if(cropRows.length>fallback.length)fallback=cropRows;
         }catch(_){}
       }
+      if(fallback.length>parsed.length)parsed=fallback;
     }
     if(!parsed.length)throw new Error("Non ho trovato prenotazioni complete. Prova una fotografia più frontale e ravvicinata.");
     tableauPhotoDraftRows=parsed;
     renderTableauPhotoDraft();
-    tableauPhotoStatus("Riconosciute "+tableauPhotoDraftRows.length+" prenotazioni."+(period?" Periodo: "+formatTableauDate(period.start)+"–"+formatTableauDate(period.end)+".":" Controlla attentamente le date.")+" Verifica e correggi i dati prima di confermare.");
+    const incomplete=tableauPhotoDraftRows.filter(r=>!r.pax||!r.nights||!r.departure||!r.treatment).length;
+    tableauPhotoStatus("Riconosciute "+tableauPhotoDraftRows.length+" prenotazioni."+(period?" Periodo: "+formatTableauDate(period.start)+"–"+formatTableauDate(period.end)+".":" Controlla attentamente le date.")+(incomplete?" "+incomplete+" righe hanno almeno un campo da completare.":"")+" Controlla nomi e dati nell'anteprima prima di confermare.");
   }catch(error){
     console.error("OCR Tableau:",error);
     tableauPhotoStatus(error.message||"Errore durante la lettura della fotografia.");

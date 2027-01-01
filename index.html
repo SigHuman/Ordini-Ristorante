@@ -1060,6 +1060,44 @@ body {padding-bottom:82px}
 .stats { display: none !important; }
 
 
+
+/* TABLEAU HOTEL - registrazione tavoli e piano */
+.tableau-main-tabs{display:flex;gap:10px;border-bottom:1px solid #e6e1d7;margin:4px 0 20px;padding-bottom:10px}
+.tableau-main-tab{border:1px solid #d8d0c2;background:#fff;color:#554b3b;border-radius:999px;padding:11px 18px;font-weight:750;cursor:pointer}
+.tableau-main-tab.active{background:#292622;color:#f5e8ca;border-color:#292622}
+.tableau-tab-page[hidden]{display:none!important}
+.tableau-register-intro{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px;border:1px solid #e9e3d8;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#faf7f0 100%)}
+.tableau-register-intro h3,.tableau-floor-heading h3{margin:0;color:#292622;font-size:19px}
+.tableau-register-intro p,.tableau-floor-heading p{margin:6px 0 0;color:#718078;font-size:13px}
+.tableau-register-button{white-space:nowrap;min-height:46px;padding:0 20px;font-weight:750}
+.tableau-register-summary{margin-top:14px;color:#718078;font-size:13px}
+.tableau-floor-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 18px}
+.tableau-floor-count{border-radius:999px;background:#eee7d9;color:#5e4720;padding:7px 12px;font-size:12px;font-weight:800;white-space:nowrap}
+.tableau-floor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px;align-items:start}
+.tableau-floor-card{min-width:0;border:1px solid #ded7c9;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(41,38,34,.06);padding:15px}
+.tableau-floor-card-top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee9df;padding-bottom:12px}
+.tableau-floor-label,.tableau-floor-card-details span{font-size:10px;letter-spacing:.08em;font-weight:800;color:#8a806e}
+.tableau-floor-number{display:grid;place-items:center;min-width:42px;height:42px;padding:0 8px;border-radius:12px;background:#292622;color:#f5e8ca;font-size:21px;font-weight:850}
+.tableau-floor-card-details{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 0}
+.tableau-floor-card-details div{display:flex;flex-direction:column;gap:5px}
+.tableau-floor-card-details strong{font-size:19px;color:#292622}
+.tableau-floor-card-actions{display:flex;gap:8px;border-top:1px solid #eee9df;padding-top:10px}
+.tableau-floor-card-actions button{flex:1;border:1px solid #ddd5c8;border-radius:8px;background:#faf8f3;padding:8px 6px;font-size:11px;font-weight:700;color:#514938;cursor:pointer}
+.tableau-floor-card-actions .tableau-delete-button{color:#93433b}
+.tableau-floor-empty{grid-column:1/-1;text-align:center;padding:35px 18px;border:1px dashed #d8d0c2;border-radius:14px;color:#7a756b;background:#faf9f6}
+.tableau-registration-grid{grid-template-columns:1fr 1fr 1fr}
+.tableau-registration-grid input{font-size:16px}
+@media(max-width:600px){
+ .tableau-register-intro{align-items:stretch;flex-direction:column;padding:17px}
+ .tableau-register-button{width:100%}
+ .tableau-floor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .tableau-floor-card{padding:12px}
+ .tableau-floor-card-details strong{font-size:17px}
+ .tableau-floor-card-actions{flex-direction:column}
+ .tableau-main-tab{flex:1;padding:11px 8px;font-size:13px}
+ .tableau-registration-grid{grid-template-columns:1fr}
+}
+
 /* TABLEAU HOTEL */
 #tableauWorkspace[hidden]{display:none!important}
 .tableau-panel{padding:18px}
@@ -1332,58 +1370,59 @@ body {padding-bottom:82px}
 <div id="tableauWorkspace" hidden>
   <section class="panel tableau-panel">
     <div class="tableau-heading">
-      <div><h2>TABLEAU HOTEL</h2><p class="tableau-subtitle">Arrivi e soggiorni settimanali</p></div>
-      <div class="tableau-heading-actions">
-        <button type="button" onclick="openTableauPhotoImport()">▧ Importa da foto</button>
-        <button type="button" class="primary" onclick="openTableauEditor()">＋ Aggiungi prenotazione</button>
+      <div>
+        <h2>TABLEAU HOTEL</h2>
+        <p class="tableau-subtitle">Registrazione e disposizione dei tavoli</p>
       </div>
     </div>
-    <div class="tableau-scroll" role="region" aria-label="Tabella prenotazioni" tabindex="0">
-      <table class="tableau-table">
-        <thead><tr><th class="verify-col" aria-label="Verifica"></th><th>Stanza</th><th>Tavolo</th><th>Data arrivo</th><th>Cliente</th><th>Gruppo</th><th>Pax</th><th>Notti</th><th>Data partenza</th><th>Tratt.</th></tr></thead>
-        <tbody id="tableauRows"><tr><td colspan="10" class="tableau-empty">Nessuna prenotazione inserita. Premi “Aggiungi prenotazione”.</td></tr></tbody>
-      </table>
+    <div class="tableau-main-tabs" role="tablist" aria-label="Gestione tavoli">
+      <button type="button" class="tableau-main-tab active" id="registerTableTab" role="tab" aria-selected="true" aria-controls="registerTablePage" onclick="switchTableauTab('register')">Registra tavolo</button>
+      <button type="button" class="tableau-main-tab" id="floorPlanTab" role="tab" aria-selected="false" aria-controls="floorPlanPage" onclick="switchTableauTab('floor')">Piano tavoli</button>
     </div>
-    <p class="tableau-hint">Su iPhone puoi scorrere la tabella orizzontalmente. Tocca una riga per modificarla.</p>
+    <section id="registerTablePage" class="tableau-tab-page active" role="tabpanel" aria-labelledby="registerTableTab">
+      <div class="tableau-register-intro">
+        <div>
+          <h3>Registra un nuovo tavolo</h3>
+          <p>Inserisci il numero del tavolo, la camera e il numero di persone.</p>
+        </div>
+        <button type="button" class="primary tableau-register-button" onclick="openTableRegistration()">＋ Registra tavolo</button>
+      </div>
+      <div class="tableau-register-summary" id="tableauRegisterSummary">Nessun tavolo registrato.</div>
+    </section>
+    <section id="floorPlanPage" class="tableau-tab-page" role="tabpanel" aria-labelledby="floorPlanTab" hidden>
+      <div class="tableau-floor-heading">
+        <div><h3>Piano tavoli</h3><p>Riquadri ordinati per numero di tavolo.</p></div>
+        <span id="tableauFloorCount" class="tableau-floor-count">0 tavoli</span>
+      </div>
+      <div id="tableauFloorGrid" class="tableau-floor-grid">
+        <div class="tableau-floor-empty">Non ci sono ancora tavoli. Vai su “Registra tavolo” per aggiungerne uno.</div>
+      </div>
+    </section>
     <div id="tableauSyncStatus" class="tableau-sync-status" aria-live="polite">Salvataggio locale attivo</div>
   </section>
 </div>
 
-<dialog id="tableauPhotoImportDialog" class="tableau-import-dialog">
-  <h2>Importa tableau da fotografia</h2>
-  <p class="tableau-import-help">Carica una foto nitida e completa del foglio, possibilmente scattata dall'alto. Il riconoscimento automatico prepara una bozza: potrai controllare i dati prima di importarli. Le colonne Stanza e Tavolo restano manuali.</p>
-  <label for="tableauPhotoFile"><strong>Fotografia del tableau</strong></label>
-  <input id="tableauPhotoFile" type="file" accept="image/*" capture="environment">
-  <div id="tableauPhotoStatus" class="tableau-import-status" aria-live="polite">Seleziona una fotografia per iniziare.</div>
-  <div id="tableauPhotoPreviewWrap" class="tableau-import-table-scroll" hidden>
-    <table class="tableau-import-preview">
-      <thead><tr><th>Importa</th><th>Arrivo</th><th>Cliente</th><th>Gruppo</th><th>Pax</th><th>Notti</th><th>Partenza</th><th>Tratt.</th><th>Controllo</th></tr></thead>
-      <tbody id="tableauPhotoPreviewRows"></tbody>
-    </table>
-  </div>
-  <div class="tableau-import-actions">
-    <button type="button" onclick="closeTableauPhotoImport()">Annulla</button>
-    <button type="button" id="tableauPhotoRunButton" class="primary" onclick="runTableauPhotoOCR()">Leggi fotografia</button>
-    <button type="button" id="tableauPhotoConfirmButton" class="primary" onclick="confirmTableauPhotoImport()" disabled>Conferma importazione</button>
-  </div>
-</dialog>
-
-<dialog id="tableauEditorDialog" class="tableau-dialog">
-  <form id="tableauEditorForm">
-    <h2 id="tableauEditorTitle">Aggiungi prenotazione</h2>
-    <input type="hidden" id="tableauEditId">
-    <div class="tableau-form-grid">
-      <div class="field"><label for="tableauRoom">Stanza</label><input id="tableauRoom" inputmode="numeric" maxlength="3" placeholder="Es. 102"></div>
-      <div class="field"><label for="tableauTable">Tavolo</label><input id="tableauTable" inputmode="numeric" maxlength="3" placeholder="Es. 12"></div>
-      <div class="field"><label for="tableauArrival">Data arrivo</label><input id="tableauArrival" type="date" required></div>
-      <div class="field"><label for="tableauClient">Cliente</label><input id="tableauClient" maxlength="120" required placeholder="Nome cliente"></div>
-      <div class="field"><label for="tableauGroup">Gruppo</label><input id="tableauGroup" maxlength="120" placeholder="Nome gruppo"></div>
-      <div class="field"><label for="tableauPax">Pax</label><input id="tableauPax" type="number" min="1" max="999" step="1" required></div>
-      <div class="field"><label for="tableauNights">Notti</label><input id="tableauNights" type="number" min="1" max="999" step="1" required></div>
-      <div class="field"><label for="tableauDeparture">Data partenza</label><input id="tableauDeparture" type="date" required></div>
-      <div class="field"><label for="tableauTreatment">Trattamento</label><select id="tableauTreatment" required><option value="HB">HB</option><option value="BB">BB</option></select></div>
+<dialog id="tableRegistrationDialog" class="tableau-dialog">
+  <form id="tableRegistrationForm">
+    <h2>Registra tavolo</h2>
+    <div class="tableau-form-grid tableau-registration-grid">
+      <div class="field">
+        <label for="registrationTableNumber">N. tavolo</label>
+        <input id="registrationTableNumber" type="text" inputmode="text" autocomplete="off" maxlength="12" placeholder="Es. 12" required>
+      </div>
+      <div class="field">
+        <label for="registrationRoomNumber">Camera</label>
+        <input id="registrationRoomNumber" type="text" inputmode="text" autocomplete="off" maxlength="12" placeholder="Es. 204" required>
+      </div>
+      <div class="field">
+        <label for="registrationPax">Pax</label>
+        <input id="registrationPax" type="text" inputmode="text" autocomplete="off" maxlength="4" placeholder="Es. 3" required>
+      </div>
     </div>
-    <div class="dialog-actions"><button type="button" onclick="closeTableauEditor()">Annulla</button><button class="primary" type="submit">Salva prenotazione</button></div>
+    <div class="dialog-actions">
+      <button type="button" onclick="closeTableRegistration()">Annulla</button>
+      <button class="primary" type="submit">Salva tavolo</button>
+    </div>
   </form>
 </dialog>
 
@@ -4194,106 +4233,118 @@ function escapeTableau(value) {
   })[char]);
 }
 
-function renderTableau() {
-  const body = document.getElementById("tableauRows");
-  if (!body) return;
-  tableauRows.sort((a,b) => (a.arrival || "").localeCompare(b.arrival || "") || a.client.localeCompare(b.client,"it"));
-  if (!tableauRows.length) {
-    body.innerHTML = '<tr><td colspan="10" class="tableau-empty">Nessuna prenotazione inserita. Premi “Aggiungi prenotazione”.</td></tr>';
-    return;
-  }
-  body.innerHTML = tableauRows.map(row => `
-    <tr class="${row.verified ? "verified" : ""}" data-tableau-id="${escapeTableau(row.id)}" onclick="openTableauEditor('${escapeTableau(row.id)}')" title="Tocca per modificare">
-      <td><input class="tableau-check" type="checkbox" aria-label="Arrivo verificato: ${escapeTableau(row.client)}" ${row.verified ? "checked" : ""} onclick="event.stopPropagation();toggleTableauVerified('${escapeTableau(row.id)}',this.checked)"></td>
-      <td>${escapeTableau(row.room)}</td><td>${escapeTableau(row.table)}</td>
-      <td>${formatTableauDate(row.arrival)}</td><td class="tableau-client">${escapeTableau(row.client)}</td>
-      <td>${escapeTableau(row.group)}</td><td>${row.pax || ""}</td><td>${row.nights || ""}</td>
-      <td>${formatTableauDate(row.departure)}</td><td><span class="tableau-treatment">${escapeTableau(row.treatment)}</span></td>
-    </tr>`).join("");
+let editingRegisteredTableId = "";
+
+function switchTableauTab(which) {
+  const isRegister = which === "register";
+  document.getElementById("registerTablePage").hidden = !isRegister;
+  document.getElementById("floorPlanPage").hidden = isRegister;
+  document.getElementById("registerTablePage").classList.toggle("active", isRegister);
+  document.getElementById("floorPlanPage").classList.toggle("active", !isRegister);
+  document.getElementById("registerTableTab").classList.toggle("active", isRegister);
+  document.getElementById("floorPlanTab").classList.toggle("active", !isRegister);
+  document.getElementById("registerTableTab").setAttribute("aria-selected", String(isRegister));
+  document.getElementById("floorPlanTab").setAttribute("aria-selected", String(!isRegister));
+  if (!isRegister) renderTableau();
 }
 
-function openTableauEditor(id) {
-  const form = document.getElementById("tableauEditorForm");
+function openTableRegistration(id = "") {
+  const form = document.getElementById("tableRegistrationForm");
   form.reset();
+  editingRegisteredTableId = id;
   const row = id ? tableauRows.find(item => item.id === id) : null;
-  document.getElementById("tableauEditorTitle").textContent = row ? "Modifica prenotazione" : "Aggiungi prenotazione";
-  document.getElementById("tableauEditId").value = row ? row.id : "";
-  document.getElementById("tableauRoom").value = row ? row.room : "";
-  document.getElementById("tableauTable").value = row ? row.table : "";
-  document.getElementById("tableauArrival").value = row ? row.arrival : "";
-  document.getElementById("tableauClient").value = row ? row.client : "";
-  document.getElementById("tableauGroup").value = row ? row.group : "";
-  document.getElementById("tableauPax").value = row ? row.pax : "";
-  document.getElementById("tableauNights").value = row ? row.nights : "";
-  document.getElementById("tableauDeparture").value = row ? row.departure : "";
-  document.getElementById("tableauTreatment").value = row ? row.treatment : "HB";
-  document.getElementById("tableauEditorDialog").showModal();
+  document.getElementById("registrationTableNumber").value = row ? row.table : "";
+  document.getElementById("registrationRoomNumber").value = row ? row.room : "";
+  document.getElementById("registrationPax").value = row ? String(row.pax || "") : "";
+  document.querySelector("#tableRegistrationDialog h2").textContent = row ? "Modifica tavolo" : "Registra tavolo";
+  document.querySelector("#tableRegistrationForm button[type='submit']").textContent = row ? "Salva modifiche" : "Salva tavolo";
+  document.getElementById("tableRegistrationDialog").showModal();
+  setTimeout(() => document.getElementById("registrationTableNumber").focus(), 50);
 }
 
-function closeTableauEditor() {
-  document.getElementById("tableauEditorDialog").close();
+function closeTableRegistration() {
+  document.getElementById("tableRegistrationDialog").close();
+  editingRegisteredTableId = "";
 }
 
-function toggleTableauVerified(id, checked) {
+function deleteRegisteredTable(id) {
   const row = tableauRows.find(item => item.id === id);
   if (!row) return;
-  row.verified = !!checked;
+  if (!confirm("Vuoi eliminare il tavolo " + row.table + "?")) return;
+  tableauRows = tableauRows.filter(item => item.id !== id);
   saveTableauRows();
   renderTableau();
 }
 
-document.getElementById("tableauEditorForm").addEventListener("submit", event => {
+document.getElementById("tableRegistrationForm").addEventListener("submit", event => {
   event.preventDefault();
-  const id = document.getElementById("tableauEditId").value;
-  const arrival = document.getElementById("tableauArrival").value;
-  const departure = document.getElementById("tableauDeparture").value;
-  const client = document.getElementById("tableauClient").value.trim();
-  const pax = Number(document.getElementById("tableauPax").value);
-  const nights = Number(document.getElementById("tableauNights").value);
-  if (!client || !arrival || !departure || !Number.isInteger(pax) || pax < 1 || !Number.isInteger(nights) || nights < 1) {
-    alert("Controlla i campi obbligatori.");
+  const table = document.getElementById("registrationTableNumber").value.trim();
+  const room = document.getElementById("registrationRoomNumber").value.trim();
+  const paxText = document.getElementById("registrationPax").value.trim();
+  const pax = Number(paxText);
+  if (!table || !room || !paxText || !Number.isInteger(pax) || pax < 1 || pax > 999) {
+    alert("Inserisci numero tavolo, camera e un numero di pax valido.");
     return;
   }
-  if (departure <= arrival) {
-    alert("La data di partenza deve essere successiva alla data di arrivo.");
+  const duplicate = tableauRows.find(item =>
+    item.table.toLocaleLowerCase("it") === table.toLocaleLowerCase("it") &&
+    item.id !== editingRegisteredTableId
+  );
+  if (duplicate) {
+    alert("Il tavolo " + table + " è già registrato. Modifica il tavolo esistente oppure scegli un altro numero.");
     return;
   }
-  if (typeof tableauPhotoCorrectionIndex === "number" && tableauPhotoCorrectionIndex >= 0) {
-    const index = tableauPhotoCorrectionIndex;
-    tableauPhotoDraftRows[index] = normalizeTableauRow({
-      ...tableauPhotoDraftRows[index],
-      room: document.getElementById("tableauRoom").value.trim(),
-      table: document.getElementById("tableauTable").value.trim(),
-      arrival, client,
-      group: document.getElementById("tableauGroup").value.trim(),
-      pax, nights, departure,
-      treatment: document.getElementById("tableauTreatment").value
-    });
-    tableauPhotoCorrectionIndex = -1;
-    closeTableauEditor();
-    renderTableauPhotoDraft();
-    return;
-  }
-  const previous = id ? tableauRows.find(item => item.id === id) : null;
+  const id = editingRegisteredTableId || ("table-" + Date.now() + "-" + Math.random().toString(36).slice(2,7));
+  const existing = tableauRows.find(item => item.id === id);
   const updated = normalizeTableauRow({
-    id: id || ("tableau-" + Date.now() + "-" + Math.random().toString(36).slice(2,7)),
-    room: document.getElementById("tableauRoom").value.trim(),
-    table: document.getElementById("tableauTable").value.trim(),
-    arrival,
-    client,
-    group: document.getElementById("tableauGroup").value.trim(),
-    pax,
-    nights,
-    departure,
-    treatment: document.getElementById("tableauTreatment").value,
-    verified: previous ? previous.verified : false
+    id, table, room, pax,
+    arrival: "", client: "", group: "", nights: 0, departure: "", treatment: "HB",
+    verified: existing ? existing.verified : false
   });
-  if (previous) tableauRows = tableauRows.map(item => item.id === id ? updated : item);
+  if (existing) tableauRows = tableauRows.map(item => item.id === id ? updated : item);
   else tableauRows.push(updated);
   saveTableauRows();
   renderTableau();
-  closeTableauEditor();
+  closeTableRegistration();
 });
+
+function renderTableau() {
+  const sorted = [...tableauRows].sort((a,b) => {
+    const an = Number.parseInt(a.table,10), bn = Number.parseInt(b.table,10);
+    const aNumeric = Number.isFinite(an) && String(an) === a.table.trim();
+    const bNumeric = Number.isFinite(bn) && String(bn) === b.table.trim();
+    if (aNumeric && bNumeric && an !== bn) return an-bn;
+    if (aNumeric !== bNumeric) return aNumeric ? -1 : 1;
+    return a.table.localeCompare(b.table,"it",{numeric:true,sensitivity:"base"});
+  });
+  const grid = document.getElementById("tableauFloorGrid");
+  const count = document.getElementById("tableauFloorCount");
+  const summary = document.getElementById("tableauRegisterSummary");
+  if (count) count.textContent = sorted.length + (sorted.length === 1 ? " tavolo" : " tavoli");
+  if (summary) summary.textContent = sorted.length
+    ? sorted.length + (sorted.length === 1 ? " tavolo registrato." : " tavoli registrati.") + " Apri “Piano tavoli” per visualizzarli in ordine."
+    : "Nessun tavolo registrato.";
+  if (!grid) return;
+  if (!sorted.length) {
+    grid.innerHTML = '<div class="tableau-floor-empty">Non ci sono ancora tavoli. Vai su “Registra tavolo” per aggiungerne uno.</div>';
+    return;
+  }
+  grid.innerHTML = sorted.map(row => `
+    <article class="tableau-floor-card" data-table-card="${escapeTableau(row.id)}">
+      <div class="tableau-floor-card-top">
+        <span class="tableau-floor-label">TAVOLO</span>
+        <span class="tableau-floor-number">${escapeTableau(row.table)}</span>
+      </div>
+      <div class="tableau-floor-card-details">
+        <div><span>CAMERA</span><strong>${escapeTableau(row.room)}</strong></div>
+        <div><span>PAX</span><strong>${row.pax || ""}</strong></div>
+      </div>
+      <div class="tableau-floor-card-actions">
+        <button type="button" onclick="openTableRegistration('${escapeTableau(row.id)}')">Modifica</button>
+        <button type="button" class="tableau-delete-button" onclick="deleteRegisteredTable('${escapeTableau(row.id)}')">Elimina</button>
+      </div>
+    </article>`).join("");
+}
 
 
 render();
@@ -4745,7 +4796,58 @@ function buildBakeryPreviewHTML() {
     .remain-note{margin:8px 0 0;padding:11px 12px;border:1px solid #c5a66b;border-left:4px solid #a9874d;border-radius:7px;background:#f4ead8;color:#5d4728;font-size:11px;line-height:1.5}
     .empty{font-size:13px;color:#66756d;margin-top:22px}
     @media(max-width:480px){.paper{padding:24px 18px}.remain-layout{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:8px}.item{font-size:11px;padding:7px 4px}.item strong{font-size:11px}.remain-note{font-size:10px;padding:8px}}
-  </style></head><body><main class="paper"><h1>LISTA FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;
+  
+/* TABLEAU HOTEL v131 - schede Piano Tavoli più compatte */
+.tableau-floor-grid{
+  grid-template-columns:repeat(auto-fill,minmax(145px,1fr));
+  gap:9px;
+}
+.tableau-floor-card{
+  padding:10px;
+  border-radius:11px;
+  box-shadow:0 2px 7px rgba(41,38,34,.05);
+}
+.tableau-floor-card-top{
+  padding-bottom:7px;
+}
+.tableau-floor-label,.tableau-floor-card-details span{
+  font-size:9px;
+}
+.tableau-floor-number{
+  min-width:32px;
+  height:32px;
+  border-radius:9px;
+  font-size:17px;
+}
+.tableau-floor-card-details{
+  gap:7px;
+  padding:8px 0;
+}
+.tableau-floor-card-details div{
+  flex-direction:row;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:5px;
+}
+.tableau-floor-card-details strong{
+  font-size:15px;
+}
+.tableau-floor-card-actions{
+  gap:6px;
+  padding-top:7px;
+}
+.tableau-floor-card-actions button{
+  padding:6px 4px;
+  font-size:10px;
+  border-radius:7px;
+}
+@media(max-width:600px){
+  .tableau-floor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tableau-floor-card{padding:9px}
+  .tableau-floor-card-actions{flex-direction:row}
+}
+
+</style></head><body><main class="paper"><h1>LISTA FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;
 }
 function shareBakeryList() {
   try {
@@ -4869,436 +4971,6 @@ connectBakerySync();
 })();
 </script>
 
-<script>
-/* TABLEAU HOTEL - importazione fotografica con OCR e anteprima prima del merge. */
-let tableauPhotoDraftRows = [];
-let tableauPhotoCorrectionIndex = -1;
-let tableauPhotoWorker = null;
-let tableauPhotoOCRBusy = false;
 
-function openTableauPhotoImport() {
-  const dialog = document.getElementById("tableauPhotoImportDialog");
-  document.getElementById("tableauPhotoFile").value = "";
-  document.getElementById("tableauPhotoStatus").textContent = "Seleziona una fotografia per iniziare.";
-  document.getElementById("tableauPhotoPreviewWrap").hidden = true;
-  document.getElementById("tableauPhotoPreviewRows").innerHTML = "";
-  document.getElementById("tableauPhotoConfirmButton").disabled = true;
-  tableauPhotoDraftRows = [];
-  dialog.showModal();
-}
-function closeTableauPhotoImport() {
-  if (!tableauPhotoOCRBusy) document.getElementById("tableauPhotoImportDialog").close();
-}
-function tableauPhotoStatus(message) {
-  document.getElementById("tableauPhotoStatus").textContent = message;
-}
-function loadTableauTesseract() {
-  if (window.Tesseract) return Promise.resolve(window.Tesseract);
-  if (window.tableauTesseractLoading) return window.tableauTesseractLoading;
-  window.tableauTesseractLoading = new Promise((resolve,reject) => {
-    const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
-    script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("Libreria OCR non disponibile"));
-    script.onerror = () => reject(new Error("Impossibile caricare il motore OCR. Controlla la connessione internet."));
-    document.head.appendChild(script);
-  });
-  return window.tableauTesseractLoading;
-}
-function tableauPhotoNorm(s) {
-  return String(s || "").toLocaleLowerCase("it-IT").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
-}
-function tableauPhotoLines(words) {
-  const sorted = (words || []).filter(w => w.text && w.bbox).map(w => ({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2}));
-  sorted.sort((a,b)=>a.cy-b.cy || a.cx-b.cx);
-  const lines=[];
-  for (const word of sorted) {
-    let line=lines.find(l=>Math.abs(l.cy-word.cy)<Math.max(15,(word.bbox.y1-word.bbox.y0)*0.65));
-    if(!line){line={cy:word.cy,words:[]};lines.push(line);}
-    line.words.push(word); line.cy=line.words.reduce((s,w)=>s+w.cy,0)/line.words.length;
-  }
-  lines.forEach(l=>l.words.sort((a,b)=>a.cx-b.cx));
-  return lines.sort((a,b)=>a.cy-b.cy);
-}
-function tableauPhotoHeaderMap(lines) {
-  const candidates=[];
-  for(let i=0;i<Math.min(lines.length,45);i++){
-    const words=lines[i].words,all=words.map(w=>tableauPhotoNorm(w.text)).join(" ");
-    const score=["cliente","pax","notti"].filter(k=>all.includes(k)).length+
-      (all.includes("gruppo")?1:0)+(all.includes("arr")||all.includes("art")?1:0)+(all.includes("part")?1:0);
-    if(score>=3)candidates.push({line:lines[i],score});
-  }
-  if(!candidates.length)return null;
-  candidates.sort((a,b)=>b.score-a.score);
-  const words=candidates[0].line.words;
-  const find=tests=>words.find(w=>tests.some(t=>tableauPhotoNorm(w.text).includes(t)));
-  const gruppo=find(["gruppo"]),part=find(["part"]),treatment=find(["arr","art","tratt","pensione"]);
-  if(!gruppo||!part||!treatment)return null;
-  const gap=treatment.cx-gruppo.cx;
-  const dateWords=words.filter(w=>tableauPhotoNorm(w.text)==="data");
-  const pax=find(["pax","persone"]),notti=find(["notti"]);
-  // OCR spesso fonde "Pax Notti" e perde "Data Cliente".
-  // Le colonne mancanti vengono ricostruite rispetto agli ancoraggi stampati Gruppo/Part./Arr.
-  const arrival=dateWords.find(w=>w.cx<gruppo.cx-gap*.55) || {cx:gruppo.cx-gap*.98,cy:candidates[0].line.cy};
-  const client=find(["cliente","nominativo","ospite"]) || {cx:gruppo.cx-gap*.50,cy:candidates[0].line.cy};
-  const paxAnchor=pax || {cx:gruppo.cx+gap*.34,cy:candidates[0].line.cy};
-  const nightsAnchor=notti || {cx:gruppo.cx+gap*.53,cy:candidates[0].line.cy};
-  const departure=part || {cx:gruppo.cx+gap*.80,cy:candidates[0].line.cy};
-  const cols={arrival,client,group:gruppo,pax:paxAnchor,nights:nightsAnchor,departure,treatment};
-  return {cols,headerY:candidates[0].line.cy,headerWords:words};
-}
-function tableauPhotoParseCell(words) {
-  return words.sort((a,b)=>a.cx-b.cx).map(w=>w.text).join(" ").replace(/\s+/g," ").trim();
-}
-function tableauPhotoDate(raw, reference) {
-  const s=String(raw||"").replace(/[Oo]/g,"0").replace(/[Il]/g,"1").trim();
-  const full=s.match(/(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?/);
-  if(full){
-    let day=Number(full[1]),month=Number(full[2]),year=full[3]?Number(full[3]):reference.getFullYear();
-    if(year<100)year+=2000;
-    if(day>=1&&day<=31&&month>=1&&month<=12)return `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
-  }
-  const m=s.match(/\b(\d{1,2})\b/);
-  if(!m)return "";
-  const day=Number(m[1]); if(day<1||day>31)return "";
-  let year=reference.getFullYear(),month=reference.getMonth()+1;
-  let candidate=new Date(year,month-1,day,12);
-  const delta=(candidate-reference)/(86400000);
-  if(delta < -10) { month++; if(month===13){month=1;year++;} }
-  return `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
-}
-function tableauPhotoAddMonth(iso,days) {
-  const d=new Date(iso+"T12:00:00"); if(!iso||isNaN(d))return "";
-  d.setDate(d.getDate()+days);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-}
-
-function tableauPhotoDocumentPeriod(words) {
-  const text=(words||[]).map(w=>w.text||"").join(" ").replace(/\s+/g," ");
-  const match=text.match(/dal\s+(\d{1,2})[\s./-](\d{1,2})[\s./-](\d{2,4})\s+al\s+(\d{1,2})[\s./-](\d{1,2})[\s./-](\d{2,4})/i);
-  if(!match)return null;
-  const make=(d,m,y)=>{y=Number(y);if(y<100)y+=2000;return `${y}-${String(Number(m)).padStart(2,"0")}-${String(Number(d)).padStart(2,"0")}`;};
-  return {start:make(match[1],match[2],match[3]),end:make(match[4],match[5],match[6])};
-}
-function tableauPhotoDateInPeriod(raw, period, reference) {
-  const s=String(raw||"").replace(/[Oo]/g,"0").replace(/[Il]/g,"1").trim();
-  if(/\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}/.test(s)) return tableauPhotoDate(s,reference);
-  const m=s.match(/\b(\d{1,2})\b/);
-  if(!m)return "";
-  const day=Number(m[1]); if(day<1||day>31)return "";
-  if(period){
-    const start=new Date(period.start+"T12:00:00");
-    const end=new Date(period.end+"T12:00:00");
-    const matches=[];
-    for(let offset=-1;offset<=1;offset++){
-      const d=new Date(start.getFullYear(),start.getMonth()+offset,day,12);
-      if(d>=start && d<=end)matches.push(d);
-    }
-    if(matches.length===1){const d=matches[0];return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
-  }
-  return tableauPhotoDate(s,reference);
-}
-function tableauPhotoPreprocess(file) {
-  return new Promise((resolve,reject)=>{
-    const url=URL.createObjectURL(file), image=new Image();
-    image.onload=()=>{
-      try{
-        const scale=Math.min(2,Math.max(1.35,1800/Math.max(image.naturalWidth,image.naturalHeight)));
-        const canvas=document.createElement("canvas");
-        canvas.width=Math.round(image.naturalWidth*scale);canvas.height=Math.round(image.naturalHeight*scale);
-        const ctx=canvas.getContext("2d",{willReadFrequently:true});
-        ctx.drawImage(image,0,0,canvas.width,canvas.height);
-        const frame=ctx.getImageData(0,0,canvas.width,canvas.height),p=frame.data;
-        // Grigio + contrasto leggero: aumenta la leggibilità della stampa senza
-        // cancellare i caratteri sottili o alterare le coordinate delle colonne.
-        for(let i=0;i<p.length;i+=4){
-          const gray=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];
-          const value=Math.max(0,Math.min(255,(gray-118)*1.32+128));
-          p[i]=p[i+1]=p[i+2]=value;
-        }
-        ctx.putImageData(frame,0,0);
-        canvas.toBlob(blob=>{URL.revokeObjectURL(url);blob?resolve(blob):reject(new Error("Preparazione immagine non riuscita."));},"image/png");
-      }catch(e){URL.revokeObjectURL(url);reject(e);}
-    };
-    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Impossibile aprire la fotografia."));};
-    image.src=url;
-  });
-}
-
-
-
-
-function tableauPhotoExtractRowsFromCrop(words, period) {
-  const usable=(words||[]).filter(w=>w.bbox && String(w.text||"").trim());
-  if(!usable.length)return [];
-  const maxX=Math.max(...usable.map(w=>w.bbox.x1));
-  // Coordinate delle colonne sul ritaglio TABLEAU, senza intestazioni.
-  const ranges=[["arrival",.045,.115],["client",.115,.365],["group",.365,.555],["pax",.555,.625],["nights",.625,.705],["departure",.705,.825],["treatment",.825,.93]];
-  const mapped=usable.map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2}));
-  const clients=mapped.filter(w=>w.cx/maxX>=.115&&w.cx/maxX<.365&&/[A-Za-zÀ-ÿ]/.test(w.text));
-  // Cluster delle parole del cliente per riga: passo variabile in base all'altezza del testo.
-  const anchors=[];
-  for(const w of clients.sort((a,b)=>a.cy-b.cy)){
-    const tolerance=Math.max(15,Math.min(25,(w.bbox.y1-w.bbox.y0)*.42));
-    let g=anchors.find(a=>Math.abs(a.y-w.cy)<tolerance);
-    if(!g){g={y:w.cy,words:[]};anchors.push(g);}
-    g.words.push(w);g.y=g.words.reduce((s,q)=>s+q.cy,0)/g.words.length;
-  }
-  const rawRows=[];
-  for(const anchor of anchors.sort((a,b)=>a.y-b.y)){
-    const row={};
-    for(const [key,x0,x1] of ranges){
-      const selected=mapped.filter(w=>w.cx/maxX>=x0&&w.cx/maxX<x1&&Math.abs(w.cy-anchor.y)<26)
-        .sort((a,b)=>a.cx-b.cx);
-      row[key]=selected.map(w=>w.text).join(" ").trim();
-    }
-    row.client=anchor.words.sort((a,b)=>a.cx-b.cx).map(w=>w.text).join(" ")
-      .replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ .'-]+$/g,"").trim();
-    if(row.client.length<3||/cliente|nominativo|totale/i.test(row.client))continue;
-    rawRows.push(row);
-  }
-  // Giorno di arrivo: usa quello letto nella riga; se manca, il giorno più frequente
-  // tra le righe vicine (utile quando l'OCR confonde "02" con segni della griglia).
-  const dayCounts={};
-  for(const r of rawRows){const m=r.arrival.match(/\b(\d{1,2})\b/);if(m){const d=Number(m[1]);if(d>=1&&d<=31)dayCounts[d]=(dayCounts[d]||0)+1;}}
-  const defaultDay=Number(Object.entries(dayCounts).sort((a,b)=>b[1]-a[1])[0]?.[0]||0);
-  const rows=[];
-  for(const r of rawRows){
-    const dm=r.arrival.match(/\b(\d{1,2})\b/);
-    const day=dm?Number(dm[1]):defaultDay;
-    if(day<1||day>31)continue;
-    const arrival=tableauPhotoDateInPeriod(String(day),period,new Date());
-    const pax=Number((r.pax.match(/\d{1,2}/)||[])[0]||0);
-    const nights=Number((r.nights.match(/\d{1,2}/)||[])[0]||0);
-    const tr=r.treatment.toUpperCase().replace(/[^A-Z0-9]/g,"");
-    const treatment=/BB/.test(tr)?"BB":/(HB|[14]B)/.test(tr)?"HB":"";
-    if(!arrival||pax<1||pax>30||nights<1||nights>60||!treatment)continue;
-    let departure=tableauPhotoDateInPeriod(r.departure,period,new Date(arrival+"T12:00:00"));
-    if(!departure)departure=tableauPhotoAddMonth(arrival,nights);
-    rows.push({id:"photo-"+Date.now()+"-"+rows.length,room:"",table:"",arrival,client:r.client,group:r.group.replace(/[|]/g,"").trim(),pax,nights,departure,treatment,verified:false});
-  }
-  const seen=new Set();
-  return rows.filter(r=>{const k=[tableauPhotoNorm(r.client),r.arrival,tableauPhotoNorm(r.group)].join("|");if(seen.has(k))return false;seen.add(k);return true;});
-}
-
-
-function tableauPhotoExtractRowsByLayout(words, detectedLines) {
-  const usable=(words||[]).filter(w=>String(w.text||"").trim() && Number(w.confidence??100)>=24 && w.bbox);
-  if(!usable.length) return [];
-  const maxX=Math.max(...usable.map(w=>w.bbox.x1));
-  // Coordinate normalizzate sull'intera larghezza della foto originale.
-  // Il modello stampato Bellevue ha colonne in posizioni sostanzialmente fisse.
-  const ranges=[
-    ["arrival",.185,.245],
-    ["client",.245,.455],
-    ["group",.455,.515],
-    ["pax",.515,.555],
-    ["nights",.555,.590],
-    ["departure",.590,.680],
-    ["treatment",.680,.735]
-  ];
-  let sourceLines;
-  if(Array.isArray(detectedLines)&&detectedLines.length){
-    sourceLines=detectedLines.map(l=>l.words||[]);
-  } else {
-    const sorted=usable.map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2})).sort((a,b)=>a.cy-b.cy);
-    const grouped=[];
-    for(const w of sorted){
-      let line=grouped.find(l=>Math.abs(l.cy-w.cy)<7);
-      if(!line){line={cy:w.cy,words:[]};grouped.push(line);}
-      line.words.push(w);line.cy=line.words.reduce((s,q)=>s+q.cy,0)/line.words.length;
-    }
-    sourceLines=grouped.map(l=>l.words);
-  }
-  sourceLines=sourceLines.map(line=>line.map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2})));
-  const rows=[];
-  for(const lineWords of sourceLines){
-    const wordsIn=(lineWords||[]).filter(w=>w.bbox && Number(w.confidence??100)>=24);
-    if(!wordsIn.length)continue;
-    const cells={};
-    for(const w of wordsIn){
-      const x=w.cx/maxX;
-      const col=ranges.find(([k,a,b])=>x>=a&&x<b);
-      if(col)(cells[col[0]] ||= []).push(w);
-    }
-    const raw={};
-    for(const [k,arr] of Object.entries(cells))raw[k]=arr.sort((a,b)=>a.cx-b.cx).map(w=>w.text).join(" ").trim();
-    let client=(raw.client||"").replace(/^[^A-Za-zÀ-ÿ]+/,"").replace(/[^A-Za-zÀ-ÿ .'-]+$/,"").trim();
-    if(!client || client.length<3 || /cliente|nominativo|totale|tot\\.?/i.test(client))continue;
-    const arrival=tableauPhotoDateInPeriod(raw.arrival,null,new Date());
-    const pax=Number((raw.pax||"").match(/\d{1,2}/)?.[0]||0);
-    const nights=Number((raw.nights||"").match(/\d{1,2}/)?.[0]||0);
-    const tr=(raw.treatment||"").toUpperCase().replace(/[^A-Z]/g,"");
-    const treatment=/BB/.test(tr)?"BB":/(HB|[14]B)/.test(tr)?"HB":"";
-    if(!arrival || pax<1 || pax>30 || nights<1 || nights>60 || !treatment)continue;
-    let departure=tableauPhotoDateInPeriod(raw.departure,null,new Date(arrival+"T12:00:00"));
-    if(!departure)departure=tableauPhotoAddMonth(arrival,nights);
-    rows.push({id:"photo-"+Date.now()+"-"+rows.length,room:"",table:"",arrival,client,group:(raw.group||"").trim(),pax,nights,departure,treatment,verified:false});
-  }
-  const seen=new Set();
-  return rows.filter(r=>{const k=[tableauPhotoNorm(r.client),r.arrival,tableauPhotoNorm(r.group)].join("|");if(seen.has(k))return false;seen.add(k);return true;});
-}
-
-function tableauPhotoExtractRows(words, detectedLines) {
-  // Ignora le parole molto incerte: sono spesso annotazioni a penna o rumore.
-  const usable=(words||[]).filter(w=>Number(w.confidence??w.conf??100)>=38);
-  const lines=Array.isArray(detectedLines)&&detectedLines.length
-    ? detectedLines.map(line=>({cy:(line.bbox?.y0+line.bbox?.y1)/2,words:(line.words||[]).filter(w=>Number(w.confidence??w.conf??100)>=38).map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2})).sort((a,b)=>a.cx-b.cx)})).filter(line=>line.words.length).sort((a,b)=>a.cy-b.cy)
-    : tableauPhotoLines(usable);
-  const header=tableauPhotoHeaderMap(lines);
-  if(!header){
-    // Fallback per moduli stampati Bellevue: usa la posizione fissa delle colonne
-    // anche quando il motore OCR non riesce a leggere le intestazioni.
-    const fallback=tableauPhotoExtractRowsByLayout(usable,detectedLines);
-    if(fallback.length)return fallback;
-    throw new Error("Non riesco a leggere le intestazioni né a ricostruire righe valide. Puoi provare un ritaglio più ravvicinato oppure inserire le prenotazioni manualmente.");
-  }
-  const entries=Object.entries(header.cols).filter(([,w])=>w).sort((a,b)=>a[1].cx-b[1].cx);
-  const centers=entries.map(([key,w])=>({key,x:w.cx}));
-  const boundaries=centers.map((c,i)=>i===0?-Infinity:(centers[i-1].x+c.x)/2);
-  const next=centers.map((c,i)=>i===centers.length-1?Infinity:(c.x+centers[i+1].x)/2);
-  const period=tableauPhotoDocumentPeriod(usable);
-  const reference=period?new Date(period.start+"T12:00:00"):new Date();
-  reference.setHours(12,0,0,0);
-  const rows=[];
-  for(const line of lines){
-    if(line.cy<=header.headerY+5)continue;
-    const cells={};
-    for(const word of line.words){
-      // La colonna Annotazioni è a destra di Arr.: non entra mai nei dati.
-      const idx=centers.findIndex((c,i)=>word.cx>=boundaries[i]&&word.cx<next[i]);
-      if(idx<0)continue;
-      const key=centers[idx].key;
-      const confidence=Number(word.confidence??word.conf??100);
-      // Il campo Gruppo è spesso vuoto: evita di interpretare scarabocchi
-      // e annotazioni come nomi di gruppo.
-      if(key==="group" && confidence<72)continue;
-      (cells[key] ||= []).push(word);
-    }
-    const raw={};for(const key of Object.keys(cells))raw[key]=tableauPhotoParseCell(cells[key]);
-    const client=(raw.client||"").replace(/[|]/g," ").trim();
-    const paxMatch=(raw.pax||"").match(/\b\d{1,3}\b/);
-    const nightsMatch=(raw.nights||"").match(/\b\d{1,2}\b/);
-    const pax=Number(paxMatch?.[0]||0),nights=Number(nightsMatch?.[0]||0);
-    const treatmentText=(raw.treatment||"").toUpperCase().replace(/[^A-Z]/g,"");
-    const treatment=treatmentText.includes("BB")?"BB":treatmentText.includes("HB")?"HB":"";
-    const arrival=tableauPhotoDateInPeriod(raw.arrival,period,reference);
-    if(!client||!arrival||!pax||!nights||!treatment)continue;
-    let departure=tableauPhotoDateInPeriod(raw.departure,period,new Date(arrival+"T12:00:00"));
-    if(!departure)departure=tableauPhotoAddMonth(arrival,nights);
-    const ad=new Date(arrival+"T12:00:00"),dd=new Date(departure+"T12:00:00");
-    if(dd<=ad && /^\d{1,2}$/.test((raw.departure||"").trim())){
-      const day=Number(raw.departure.trim()),nextMonth=new Date(ad.getFullYear(),ad.getMonth()+1,1,12);
-      const lastDay=new Date(nextMonth.getFullYear(),nextMonth.getMonth()+1,0,12).getDate();
-      nextMonth.setDate(Math.min(day,lastDay));
-      departure=`${nextMonth.getFullYear()}-${String(nextMonth.getMonth()+1).padStart(2,"0")}-${String(nextMonth.getDate()).padStart(2,"0")}`;
-    }
-    rows.push({id:"photo-"+Date.now()+"-"+rows.length,room:"",table:"",arrival,client,group:(raw.group||"").trim(),pax,nights,departure,treatment,verified:false});
-  }
-  const seen=new Set();
-  return rows.filter(r=>{const k=[tableauPhotoNorm(r.client),r.arrival,tableauPhotoNorm(r.group)].join("|");if(seen.has(k))return false;seen.add(k);return true;});
-}
-
-function renderTableauPhotoDraft() {
-  const body=document.getElementById("tableauPhotoPreviewRows");
-  body.innerHTML=tableauPhotoDraftRows.map((r,i)=>`<tr>
-    <td><input type="checkbox" class="tableau-photo-include" data-index="${i}" checked aria-label="Importa ${escapeTableau(r.client)}"></td>
-    <td>${formatTableauDate(r.arrival)}</td><td><strong>${escapeTableau(r.client)}</strong></td>
-    <td>${escapeTableau(r.group)}</td><td>${r.pax}</td><td>${r.nights}</td><td>${formatTableauDate(r.departure)}</td><td>${r.treatment}</td>
-    <td><button type="button" onclick="editTableauPhotoDraft(${i})">Correggi</button></td></tr>`).join("");
-  document.getElementById("tableauPhotoPreviewWrap").hidden=false;
-  document.getElementById("tableauPhotoConfirmButton").disabled=!tableauPhotoDraftRows.length;
-}
-function editTableauPhotoDraft(index) {
-  const r=tableauPhotoDraftRows[index]; if(!r)return;
-  tableauPhotoCorrectionIndex=index;
-  openTableauEditor();
-  const fields={tableauRoom:r.room,tableauTable:r.table,tableauArrival:r.arrival,tableauClient:r.client,tableauGroup:r.group,tableauPax:r.pax,tableauNights:r.nights,tableauDeparture:r.departure,tableauTreatment:r.treatment};
-  Object.entries(fields).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value;});
-  document.getElementById("tableauEditorTitle").textContent="Correggi dati riconosciuti";
-}
-
-
-async function tableauPhotoCreateTableCrop(file) {
-  const url=URL.createObjectURL(file);
-  try{
-    const im=await new Promise((resolve,reject)=>{
-      const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error("Impossibile aprire la fotografia."));image.src=url;
-    });
-    const sx=Math.round(im.naturalWidth*.175),sy=Math.round(im.naturalHeight*.185);
-    const sw=Math.round(im.naturalWidth*.595),sh=Math.round(im.naturalHeight*.575);
-    const canvas=document.createElement("canvas");
-    const scale=Math.min(3,Math.max(1.8,1900/Math.max(sw,sh)));
-    canvas.width=Math.round(sw*scale);canvas.height=Math.round(sh*scale);
-    const ctx=canvas.getContext("2d",{willReadFrequently:true});
-    ctx.drawImage(im,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
-    const frame=ctx.getImageData(0,0,canvas.width,canvas.height),p=frame.data;
-    for(let i=0;i<p.length;i+=4){
-      const gray=.299*p[i]+.587*p[i+1]+.114*p[i+2];
-      const v=Math.max(0,Math.min(255,(gray-118)*1.3+128));
-      p[i]=p[i+1]=p[i+2]=v;
-    }
-    ctx.putImageData(frame,0,0);
-    return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Ritaglio non riuscito.")),"image/png"));
-  }finally{URL.revokeObjectURL(url);}
-}
-
-async function runTableauPhotoOCR() {
-  if(tableauPhotoOCRBusy)return;
-  const file=document.getElementById("tableauPhotoFile").files[0];
-  if(!file){tableauPhotoStatus("Prima seleziona una fotografia.");return;}
-  if(!file.type.startsWith("image/")){tableauPhotoStatus("Il file selezionato non è un'immagine.");return;}
-  tableauPhotoOCRBusy=true;
-  const runButton=document.getElementById("tableauPhotoRunButton");runButton.disabled=true;
-  try{
-    tableauPhotoStatus("Caricamento del motore OCR… (serve una connessione internet)");
-    const T=await loadTableauTesseract();
-    if(!tableauPhotoWorker)tableauPhotoWorker=await T.createWorker("ita+eng",1,{logger:m=>{
-      if(m.status==="recognizing text")tableauPhotoStatus("Lettura OCR: "+Math.round((m.progress||0)*100)+"%");
-    }});
-    tableauPhotoStatus("Preparazione della fotografia…");
-    const prepared=await tableauPhotoPreprocess(file);
-    tableauPhotoStatus("Lettura della tabella stampata…");
-    let result=await tableauPhotoWorker.recognize(prepared);
-    let parsed=[];
-    try{parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);}catch(_){}
-    if(parsed.length<8) parsed=tableauPhotoExtractRowsByLayout(result.data.words||[],result.data.lines||[]);
-    // Seconda lettura mirata: ritaglia la zona stampata delle prenotazioni,
-    // escludendo la colonna Annotazioni e le scritte a penna esterne.
-    if(parsed.length<8){
-      tableauPhotoStatus("Seconda lettura: esclusione delle annotazioni laterali…");
-      const crop=await tableauPhotoCreateTableCrop(file);
-      // PSM 4: assume a single column of variable-size text blocks; this helps
-      // Tesseract keep the printed rows separate on the cropped table.
-      await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"4"});
-      try { result=await tableauPhotoWorker.recognize(crop); }
-      finally { await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"3"}); }
-      parsed=tableauPhotoExtractRowsFromCrop(result.data.words||[],period);
-      if(parsed.length<8){
-        try{parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);}catch(_){}
-      }
-    }
-    if(!parsed.length)throw new Error("Non ho trovato prenotazioni complete. Prova una fotografia più frontale e ravvicinata.");
-    tableauPhotoDraftRows=parsed;
-    renderTableauPhotoDraft();
-    const period=tableauPhotoDocumentPeriod(result.data.words||[]);
-    tableauPhotoStatus("Riconosciute "+tableauPhotoDraftRows.length+" prenotazioni."+(period?" Periodo: "+formatTableauDate(period.start)+"–"+formatTableauDate(period.end)+".":" Controlla attentamente le date.")+" Verifica e correggi i dati prima di confermare.");
-  }catch(error){
-    console.error("OCR Tableau:",error);
-    tableauPhotoStatus(error.message||"Errore durante la lettura della fotografia.");
-  }finally{
-    tableauPhotoOCRBusy=false;runButton.disabled=false;
-  }
-}
-
-function confirmTableauPhotoImport() {
-  const include=[...document.querySelectorAll(".tableau-photo-include")].map(el=>el.checked);
-  const selected=tableauPhotoDraftRows.filter((r,i)=>include[i]);
-  if(!selected.length){tableauPhotoStatus("Seleziona almeno una prenotazione da importare.");return;}
-  const result=mergeTableauImportRows(selected);
-  tableauPhotoStatus("Importazione completata: "+result.added+" nuove prenotazioni, "+result.updated+" aggiornate. Stanza, tavolo e verifica delle prenotazioni riconosciute sono stati conservati.");
-  document.getElementById("tableauPhotoConfirmButton").disabled=true;
-  setTimeout(()=>document.getElementById("tableauPhotoImportDialog").close(),1200);
-}
-</script>
 </body>
 </html>

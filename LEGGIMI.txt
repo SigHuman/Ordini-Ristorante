@@ -67,3 +67,8 @@ OCR TABLEAU - revisione con segmentazione righe
 - Parser alternativo basato su coordinate delle colonne e raggruppamento verticale delle parole del cliente, senza dipendere dalla lettura delle intestazioni.
 - Il periodo viene ricavato dal primo passaggio sull'intera foto.
 - L'anteprima resta obbligatoria; verificare sempre tutte le righe prima di importare.
+
+
+OCR TABLEAU - fix variabile periodo
+- Il periodo del documento viene calcolato subito dopo la prima lettura OCR, prima del secondo passaggio sul ritaglio.
+- Corretto l'accesso alla variabile period prima della sua inizializzazione.

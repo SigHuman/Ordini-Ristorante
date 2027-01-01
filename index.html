@@ -5259,6 +5259,9 @@ async function runTableauPhotoOCR() {
     const prepared=await tableauPhotoPreprocess(file);
     tableauPhotoStatus("Lettura della tabella stampata…");
     let result=await tableauPhotoWorker.recognize(prepared);
+    // Ricava subito il periodo dal primo OCR, prima del parser del ritaglio.
+    // Il secondo passaggio è limitato alla tabella e può non contenere l'intestazione.
+    const period=tableauPhotoDocumentPeriod(result.data.words||[]);
     let parsed=[];
     try{parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);}catch(_){}
     if(parsed.length<8) parsed=tableauPhotoExtractRowsByLayout(result.data.words||[],result.data.lines||[]);
@@ -5280,7 +5283,6 @@ async function runTableauPhotoOCR() {
     if(!parsed.length)throw new Error("Non ho trovato prenotazioni complete. Prova una fotografia più frontale e ravvicinata.");
     tableauPhotoDraftRows=parsed;
     renderTableauPhotoDraft();
-    const period=tableauPhotoDocumentPeriod(result.data.words||[]);
     tableauPhotoStatus("Riconosciute "+tableauPhotoDraftRows.length+" prenotazioni."+(period?" Periodo: "+formatTableauDate(period.start)+"–"+formatTableauDate(period.end)+".":" Controlla attentamente le date.")+" Verifica e correggi i dati prima di confermare.");
   }catch(error){
     console.error("OCR Tableau:",error);

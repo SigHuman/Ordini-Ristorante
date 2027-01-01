@@ -72,3 +72,14 @@ OCR TABLEAU - revisione con segmentazione righe
 OCR TABLEAU - fix variabile periodo
 - Il periodo del documento viene calcolato subito dopo la prima lettura OCR, prima del secondo passaggio sul ritaglio.
 - Corretto l'accesso alla variabile period prima della sua inizializzazione.
+
+
+OCR TABLEAU - correzione bande orizzontali
+- Spostato il margine sinistro della banda Cliente: nel ritaglio le prime lettere del nome cadevano fuori dalla banda, impedendo di creare le righe.
+- Ricalibrate le bande di tutte le colonne sul ritaglio effettivo.
+- Ridotta la tolleranza verticale per evitare che parole della riga vicina vengano associate alla prenotazione.
+
+
+OCR TABLEAU - PSM e anteprima parziale
+- Sostituita la segmentazione PSM 4 con PSM 6 sul ritaglio: il test locale sulla foto campione ha restituito più parole utili.
+- Se il parser principale trova poche righe, mantiene il risultato migliore tra i parser disponibili invece di sovrascriverlo con una lettura peggiore.

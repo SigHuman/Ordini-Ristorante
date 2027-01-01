@@ -5032,9 +5032,9 @@ function tableauPhotoExtractRowsFromCrop(words, period) {
   if(!usable.length)return [];
   const maxX=Math.max(...usable.map(w=>w.bbox.x1));
   // Coordinate delle colonne sul ritaglio TABLEAU, senza intestazioni.
-  const ranges=[["arrival",.045,.115],["client",.115,.365],["group",.365,.555],["pax",.555,.625],["nights",.625,.705],["departure",.705,.825],["treatment",.825,.93]];
+  const ranges=[["arrival",0,.105],["client",.095,.385],["group",.385,.555],["pax",.555,.625],["nights",.625,.705],["departure",.705,.845],["treatment",.845,.965]];
   const mapped=usable.map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2}));
-  const clients=mapped.filter(w=>w.cx/maxX>=.115&&w.cx/maxX<.365&&/[A-Za-zÀ-ÿ]/.test(w.text));
+  const clients=mapped.filter(w=>w.cx/maxX>=.095&&w.cx/maxX<.385&&/[A-Za-zÀ-ÿ]/.test(w.text));
   // Cluster delle parole del cliente per riga: passo variabile in base all'altezza del testo.
   const anchors=[];
   for(const w of clients.sort((a,b)=>a.cy-b.cy)){
@@ -5047,7 +5047,7 @@ function tableauPhotoExtractRowsFromCrop(words, period) {
   for(const anchor of anchors.sort((a,b)=>a.y-b.y)){
     const row={};
     for(const [key,x0,x1] of ranges){
-      const selected=mapped.filter(w=>w.cx/maxX>=x0&&w.cx/maxX<x1&&Math.abs(w.cy-anchor.y)<26)
+      const selected=mapped.filter(w=>w.cx/maxX>=x0&&w.cx/maxX<x1&&Math.abs(w.cy-anchor.y)<20)
         .sort((a,b)=>a.cx-b.cx);
       row[key]=selected.map(w=>w.text).join(" ").trim();
     }
@@ -5270,14 +5270,17 @@ async function runTableauPhotoOCR() {
     if(parsed.length<8){
       tableauPhotoStatus("Seconda lettura: esclusione delle annotazioni laterali…");
       const crop=await tableauPhotoCreateTableCrop(file);
-      // PSM 4: assume a single column of variable-size text blocks; this helps
-      // Tesseract keep the printed rows separate on the cropped table.
-      await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"4"});
+      // PSM 6: treat the cropped table as a uniform text block; on this
+      // Bellevue layout it preserves more of the printed row contents.
+      await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"6"});
       try { result=await tableauPhotoWorker.recognize(crop); }
       finally { await tableauPhotoWorker.setParameters({tessedit_pageseg_mode:"3"}); }
       parsed=tableauPhotoExtractRowsFromCrop(result.data.words||[],period);
       if(parsed.length<8){
-        try{parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);}catch(_){}
+        try{
+          const fallback=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);
+          if(fallback.length>parsed.length)parsed=fallback;
+        }catch(_){}
       }
     }
     if(!parsed.length)throw new Error("Non ho trovato prenotazioni complete. Prova una fotografia più frontale e ravvicinata.");

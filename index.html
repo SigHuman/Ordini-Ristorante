@@ -1022,7 +1022,7 @@ body {padding-bottom:82px}
 @media(max-width:420px){.bar-share-dialog-actions{gap:8px}.bar-share-dialog-actions button{font-size:14px;padding:10px 6px}}
 
 /* Selettore iniziale a schermo intero: reparti centrati e divisore verticale esteso */
-#workspacePicker {background-color:#211f1d;position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;z-index:9000;display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);grid-template-rows:1fr;align-items:stretch;justify-items:stretch;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px);box-sizing:border-box;background:radial-gradient(ellipse at 50% 35%,#3b3329 0%,#211f1d 68%);color:#f8f2e7;overflow:hidden}
+#workspacePicker {background-color:#211f1d;position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;z-index:9000;display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr) 1px minmax(0,1fr);grid-template-rows:1fr;align-items:stretch;justify-items:stretch;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px);box-sizing:border-box;background:radial-gradient(ellipse at 50% 35%,#3b3329 0%,#211f1d 68%);color:#f8f2e7;overflow:hidden}
 #workspacePicker[hidden] {display:none}
 .workspace-picker-divider {width:1px;height:82%;min-height:0;align-self:center;background:linear-gradient(transparent,#b99a61 8%,#b99a61 92%,transparent);box-shadow:0 0 12px #b99a6140}
 .workspace-choice {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;width:100%;height:100%;min-height:0;padding:12px;border:0;background:transparent;color:#f8f2e7;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1032,7 +1032,7 @@ body {padding-bottom:82px}
 .workspace-choice:active .workspace-choice-circle {transform:scale(.96)}
 .workspace-choice:focus-visible {outline:2px solid #e5c88f;outline-offset:8px;border-radius:16px}
 @media(hover:hover){.workspace-choice:hover .workspace-choice-circle{transform:translateY(-4px);border-color:#e2c17e;box-shadow:0 16px 38px #0007,inset 0 1px 14px #d5b77e35}}
-@media(max-width:520px){#workspacePicker{padding-left:8px;padding-right:8px}.workspace-choice{gap:14px;padding:8px}.workspace-choice-circle{width:clamp(100px,29vw,145px);height:clamp(100px,29vw,145px)}.workspace-choice-label{font-size:19px;letter-spacing:.08em}.workspace-picker-divider{height:84%}}
+@media(max-width:520px){#workspacePicker{padding-left:8px;padding-right:8px}.workspace-choice{gap:14px;padding:8px}.workspace-choice-circle{width:clamp(82px,24vw,125px);height:clamp(82px,24vw,125px)}.workspace-choice-label{font-size:clamp(14px,3.8vw,19px);letter-spacing:.06em}.workspace-picker-divider{height:84%}}
 /* Seconda transizione: la linea dorata si disegna e i reparti entrano in dissolvenza. */
 #workspacePicker.workspace-picker-enter .workspace-picker-divider {transform:scaleY(0);transform-origin:center;animation:pickerDividerReveal .85s cubic-bezier(.2,.7,.2,1) 1.55s both}
 #workspacePicker.workspace-picker-enter .workspace-choice {animation:pickerChoiceReveal .72s cubic-bezier(.2,.75,.25,1) 1.55s both}
@@ -1058,6 +1058,57 @@ body {padding-bottom:82px}
 
 /* Nasconde i riquadri riepilogativi del catalogo SALA */
 .stats { display: none !important; }
+
+
+/* TABLEAU HOTEL */
+#tableauWorkspace[hidden]{display:none!important}
+.tableau-panel{padding:18px}
+.tableau-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.tableau-heading h2{margin:0;color:#292622;letter-spacing:.04em}
+.tableau-subtitle{margin:5px 0 0;color:#718078;font-size:12px}
+.tableau-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #e1e8e3;border-radius:10px;-webkit-overflow-scrolling:touch}
+.tableau-table{width:100%;min-width:920px;border-collapse:separate;border-spacing:0;font-size:12px}
+.tableau-table th{position:sticky;top:0;background:#292622;color:#f5e8ca;padding:11px 8px;text-align:left;white-space:nowrap;font-size:11px}
+.tableau-table td{padding:10px 8px;border-bottom:1px solid #e8ece8;white-space:nowrap;background:#fff}
+.tableau-table tbody tr:last-child td{border-bottom:0}
+.tableau-table tbody tr{cursor:pointer}
+.tableau-table tbody tr:hover td{background:#f8f6f0}
+.tableau-table tbody tr.verified td{background:#e5f3e2}
+.tableau-table tbody tr.verified:hover td{background:#dcefd8}
+.tableau-table th:first-child,.tableau-table td:first-child{width:38px;text-align:center}
+.tableau-table th:nth-child(2),.tableau-table th:nth-child(3){width:48px}
+.tableau-table th:nth-child(5){min-width:170px}
+.tableau-table th:nth-child(6){min-width:110px}
+.tableau-check{width:19px;height:19px;accent-color:#478b43;vertical-align:middle;cursor:pointer}
+.tableau-client{font-weight:700;color:#292622}
+.tableau-treatment{display:inline-block;padding:3px 7px;border-radius:6px;background:#eee7d9;color:#5e4720;font-weight:700}
+.tableau-empty{text-align:center!important;color:#718078;padding:24px!important}
+.tableau-hint{margin:10px 0 0;color:#718078;font-size:11px}
+.tableau-sync-status{margin-top:10px;font-size:11px;color:#718078}
+.tableau-dialog{width:min(560px,calc(100vw - 24px));max-width:560px;border:0;border-radius:16px;padding:20px;box-shadow:0 18px 60px #0004}
+.tableau-dialog::backdrop{background:#17141199;backdrop-filter:blur(2px)}
+.tableau-dialog h2{margin:0 0 16px}
+.tableau-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tableau-form-grid .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.tableau-form-grid label{font-size:12px;font-weight:700;color:#53645a}
+.tableau-form-grid input,.tableau-form-grid select{width:100%;min-width:0;padding:11px;border:1px solid #dce4dc;border-radius:9px;background:#fff;color:#243129}
+.tableau-dialog .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.tableau-heading-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tableau-import-dialog{width:min(900px,calc(100vw - 24px));max-width:900px;max-height:90dvh;overflow:auto;border:0;border-radius:16px;padding:20px;box-shadow:0 18px 60px #0004}
+.tableau-import-dialog::backdrop{background:#17141199;backdrop-filter:blur(2px)}
+.tableau-import-status{padding:10px 12px;border-radius:9px;background:#f4f1e9;color:#51452f;font-size:13px;margin:12px 0}
+.tableau-import-preview{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}
+.tableau-import-preview th,.tableau-import-preview td{padding:8px 6px;border-bottom:1px solid #e5e8e4;text-align:left;vertical-align:top}
+.tableau-import-preview th{background:#292622;color:#f5e8ca;position:sticky;top:0}
+.tableau-import-preview td:first-child{text-align:center}
+.tableau-import-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tableau-import-help{font-size:12px;color:#68756c;line-height:1.45}
+.tableau-import-dialog input[type=file]{max-width:100%}
+@media(max-width:600px){.tableau-heading-actions{width:100%}.tableau-heading-actions button{flex:1}.tableau-import-dialog{padding:14px}.tableau-import-preview{min-width:700px}.tableau-import-table-scroll{overflow:auto}}
+
+@media(max-width:600px){.tableau-heading{align-items:flex-start;flex-direction:column}.tableau-heading>button{width:100%}.tableau-panel{padding:12px}.tableau-table{min-width:900px}.tableau-form-grid{grid-template-columns:1fr 1fr}.tableau-dialog{padding:16px;max-height:88dvh;overflow-y:auto}}
+@media(max-width:360px){.tableau-form-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 
@@ -1114,6 +1165,9 @@ body {padding-bottom:82px}
   <div class="header-actions" id="barHeaderActions" hidden>
     <button type="button" onclick="openBarHistory()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h7"/></svg>Storico BAR</button>
     <button type="button" onclick="openBarCatalogManage()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Prodotti</button>
+    <button type="button" onclick="returnToWorkspacePicker()" class="home-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  </div>
+  <div class="header-actions" id="tableauHeaderActions" hidden>
     <button type="button" onclick="returnToWorkspacePicker()" class="home-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   </div>
 </div>
@@ -1275,6 +1329,64 @@ body {padding-bottom:82px}
   </div>
 </div>
 
+<div id="tableauWorkspace" hidden>
+  <section class="panel tableau-panel">
+    <div class="tableau-heading">
+      <div><h2>TABLEAU HOTEL</h2><p class="tableau-subtitle">Arrivi e soggiorni settimanali</p></div>
+      <div class="tableau-heading-actions">
+        <button type="button" onclick="openTableauPhotoImport()">▧ Importa da foto</button>
+        <button type="button" class="primary" onclick="openTableauEditor()">＋ Aggiungi prenotazione</button>
+      </div>
+    </div>
+    <div class="tableau-scroll" role="region" aria-label="Tabella prenotazioni" tabindex="0">
+      <table class="tableau-table">
+        <thead><tr><th class="verify-col" aria-label="Verifica"></th><th>Stanza</th><th>Tavolo</th><th>Data arrivo</th><th>Cliente</th><th>Gruppo</th><th>Pax</th><th>Notti</th><th>Data partenza</th><th>Tratt.</th></tr></thead>
+        <tbody id="tableauRows"><tr><td colspan="10" class="tableau-empty">Nessuna prenotazione inserita. Premi “Aggiungi prenotazione”.</td></tr></tbody>
+      </table>
+    </div>
+    <p class="tableau-hint">Su iPhone puoi scorrere la tabella orizzontalmente. Tocca una riga per modificarla.</p>
+    <div id="tableauSyncStatus" class="tableau-sync-status" aria-live="polite">Salvataggio locale attivo</div>
+  </section>
+</div>
+
+<dialog id="tableauPhotoImportDialog" class="tableau-import-dialog">
+  <h2>Importa tableau da fotografia</h2>
+  <p class="tableau-import-help">Carica una foto nitida e completa del foglio, possibilmente scattata dall'alto. Il riconoscimento automatico prepara una bozza: potrai controllare i dati prima di importarli. Le colonne Stanza e Tavolo restano manuali.</p>
+  <label for="tableauPhotoFile"><strong>Fotografia del tableau</strong></label>
+  <input id="tableauPhotoFile" type="file" accept="image/*" capture="environment">
+  <div id="tableauPhotoStatus" class="tableau-import-status" aria-live="polite">Seleziona una fotografia per iniziare.</div>
+  <div id="tableauPhotoPreviewWrap" class="tableau-import-table-scroll" hidden>
+    <table class="tableau-import-preview">
+      <thead><tr><th>Importa</th><th>Arrivo</th><th>Cliente</th><th>Gruppo</th><th>Pax</th><th>Notti</th><th>Partenza</th><th>Tratt.</th><th>Controllo</th></tr></thead>
+      <tbody id="tableauPhotoPreviewRows"></tbody>
+    </table>
+  </div>
+  <div class="tableau-import-actions">
+    <button type="button" onclick="closeTableauPhotoImport()">Annulla</button>
+    <button type="button" id="tableauPhotoRunButton" class="primary" onclick="runTableauPhotoOCR()">Leggi fotografia</button>
+    <button type="button" id="tableauPhotoConfirmButton" class="primary" onclick="confirmTableauPhotoImport()" disabled>Conferma importazione</button>
+  </div>
+</dialog>
+
+<dialog id="tableauEditorDialog" class="tableau-dialog">
+  <form id="tableauEditorForm">
+    <h2 id="tableauEditorTitle">Aggiungi prenotazione</h2>
+    <input type="hidden" id="tableauEditId">
+    <div class="tableau-form-grid">
+      <div class="field"><label for="tableauRoom">Stanza</label><input id="tableauRoom" inputmode="numeric" maxlength="3" placeholder="Es. 102"></div>
+      <div class="field"><label for="tableauTable">Tavolo</label><input id="tableauTable" inputmode="numeric" maxlength="3" placeholder="Es. 12"></div>
+      <div class="field"><label for="tableauArrival">Data arrivo</label><input id="tableauArrival" type="date" required></div>
+      <div class="field"><label for="tableauClient">Cliente</label><input id="tableauClient" maxlength="120" required placeholder="Nome cliente"></div>
+      <div class="field"><label for="tableauGroup">Gruppo</label><input id="tableauGroup" maxlength="120" placeholder="Nome gruppo"></div>
+      <div class="field"><label for="tableauPax">Pax</label><input id="tableauPax" type="number" min="1" max="999" step="1" required></div>
+      <div class="field"><label for="tableauNights">Notti</label><input id="tableauNights" type="number" min="1" max="999" step="1" required></div>
+      <div class="field"><label for="tableauDeparture">Data partenza</label><input id="tableauDeparture" type="date" required></div>
+      <div class="field"><label for="tableauTreatment">Trattamento</label><select id="tableauTreatment" required><option value="HB">HB</option><option value="BB">BB</option></select></div>
+    </div>
+    <div class="dialog-actions"><button type="button" onclick="closeTableauEditor()">Annulla</button><button class="primary" type="submit">Salva prenotazione</button></div>
+  </form>
+</dialog>
+
 </main>
 
 <section id="workspacePicker" hidden aria-label="Seleziona reparto">
@@ -1290,6 +1402,13 @@ body {padding-bottom:82px}
       <svg viewBox="0 0 64 64"><path d="M13 18h38l-4 25H17zM17 43h30M24 50h16M32 50v-7M20 13c0-3 3-3 3-6M31 13c0-3 3-3 3-6M42 13c0-3 3-3 3-6"/></svg>
     </span>
     <span class="workspace-choice-label">BAR</span>
+  </button>
+  <div class="workspace-picker-divider" aria-hidden="true"></div>
+  <button type="button" class="workspace-choice" onclick="selectWorkspace('tableau')" aria-label="Apri la scheda Tableau Hotel">
+    <span class="workspace-choice-circle" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="40" rx="3"/><path d="M10 23h44M22 12v40M35 12v40M10 34h44M10 44h44"/></svg>
+    </span>
+    <span class="workspace-choice-label">TABLEAU</span>
   </button>
 </section>
 
@@ -1521,6 +1640,7 @@ function startFirebase() {
     connectHistorySync();
     connectBarData();
     connectBarHistorySync();
+    connectTableauSync();
   } catch (error) {
     console.error("Firebase non disponibile:", error);
     toast("Collegamento al database non riuscito.");
@@ -1915,14 +2035,24 @@ function returnToWorkspacePicker() {
 }
 function switchWorkspace(which) {
   const isBar = which === "bar";
+  const isTableau = which === "tableau";
   document.body.classList.toggle("bar-mode", isBar);
-  document.getElementById("salaWorkspace").hidden = isBar;
+  document.body.classList.toggle("tableau-mode", isTableau);
+  document.getElementById("salaWorkspace").hidden = isBar || isTableau;
   document.getElementById("barWorkspace").hidden = !isBar;
-  document.getElementById("appHeaderTitle").innerHTML = isBar ? '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 18h38l-4 25H17zM17 43h30M24 50h16M32 50v-7M20 13c0-3 3-3 3-6M31 13c0-3 3-3 3-6M42 13c0-3 3-3 3-6"/></svg><span>BAR</span>' : '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 15h40v7H12zM17 22v8c0 8 6 14 15 14s15-6 15-14v-8M22 44v7M42 44v7M18 53h28M32 10v5M25 30h14"/><path d="M22 30h20"/></svg><span>SALA</span>';
-  document.getElementById("salaHeaderActions").hidden = isBar;
+  document.getElementById("tableauWorkspace").hidden = !isTableau;
+  const title = document.getElementById("appHeaderTitle");
+  if (isTableau) {
+    title.innerHTML = '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="12" width="44" height="40" rx="3"/><path d="M10 23h44M22 12v40M35 12v40M10 34h44M10 44h44"/></svg><span>TABLEAU HOTEL</span>';
+  } else {
+    title.innerHTML = isBar ? '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 18h38l-4 25H17zM17 43h30M24 50h16M32 50v-7M20 13c0-3 3-3 3-6M31 13c0-3 3-3 3-6M42 13c0-3 3-3 3-6"/></svg><span>BAR</span>' : '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 15h40v7H12zM17 22v8c0 8 6 14 15 14s15-6 15-14v-8M22 44v7M42 44v7M18 53h28M32 10v5M25 30h14"/><path d="M22 30h20"/></svg><span>SALA</span>';
+  }
+  document.getElementById("salaHeaderActions").hidden = isBar || isTableau;
   document.getElementById("barHeaderActions").hidden = !isBar;
-  document.querySelector("header .subtitle").textContent = isBar ? "ORDINI E APPROVVIGIONAMENTO BAR" : "GESTIONE ORDINI E APPROVVIGIONAMENTO";
+  document.getElementById("tableauHeaderActions").hidden = !isTableau;
+  document.querySelector("header .subtitle").textContent = isTableau ? "ARRIVI E SOGGIORNI" : (isBar ? "ORDINI E APPROVVIGIONAMENTO BAR" : "GESTIONE ORDINI E APPROVVIGIONAMENTO");
   if (isBar) renderBarPage();
+  if (isTableau) renderTableau();
 }
 let barSearchTerm = "";
 let barCategoryFilter = "";
@@ -3512,7 +3642,10 @@ function printBakeryHistory(id) {
     return `<h2>${escapeHTML(config.name)}</h2>${content}`;
   }).join("");
   const dateLabel = new Date(record.date).toLocaleDateString("it-IT");
-  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lista Forno ${dateLabel}</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f1ece4}.toolbar{display:flex;gap:10px;padding:12px;background:#292622;border-radius:0 0 14px 14px;margin:-18px -18px 22px}.toolbar button{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;flex:1}.printbtn{background:#dcebdd;color:#292622}.closebtn{background:#fff;color:#292622}.sheet{background:#fff;border-radius:12px;padding:22px;max-width:760px;margin:0 auto}h1{font-size:21px;color:#292622;margin:0 0 6px}h2{font-size:16px;color:#292622;background:#eee7dc;padding:9px;border-radius:6px;margin:22px 0 8px}p{color:#66756d;margin:0 0 20px}.print-item{display:flex;align-items:baseline;gap:10px;padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}.print-item strong{color:#292622;background:#f4ead8;border-radius:5px;padding:2px 7px}.remain-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.remain-note{padding:10px;background:#f4ead8;border-radius:7px;font-size:12px}@media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{padding:0}}</style></head><body><div class="toolbar"><button class="printbtn" onclick="window.print()">Stampa</button><button class="closebtn" onclick="window.close()">Chiudi finestra</button></div><main class="sheet"><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${dateLabel}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</main></body></html>`;
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lista Forno ${dateLabel}</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#243129;padding:18px;margin:0;background:#f1ece4}.toolbar{display:flex;gap:10px;padding:12px;background:#292622;border-radius:0 0 14px 14px;margin:-18px -18px 22px}.toolbar button{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;flex:1}.printbtn{background:#dcebdd;color:#292622}.closebtn{background:#fff;color:#292622}.sheet{background:#fff;border-radius:12px;padding:22px;max-width:760px;margin:0 auto}h1{font-size:21px;color:#292622;margin:0 0 6px}h2{font-size:16px;color:#292622;background:#eee7dc;padding:9px;border-radius:6px;margin:22px 0 8px}p{color:#66756d;margin:0 0 20px}.print-item{display:flex;align-items:baseline;gap:10px;padding:10px 9px;border-bottom:1px solid #dfe7e1;font-size:15px}.print-item strong{color:#292622;background:#f4ead8;border-radius:5px;padding:2px 7px}.remain-layout{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.remain-note{padding:10px;background:#f4ead8;border-radius:7px;font-size:12px}@media print{body{padding:0;background:#fff}.toolbar{display:none}.sheet{padding:0}}</style></head><body><div class="toolbar"><button class="printbtn" onclick="window.print()">Stampa</button><button class="closebtn" onclick="window.close()">Chiudi finestra</button></div><main class="sheet"><h1>PRODUZIONE CORNETTI E FORNO</h1><p>Data: ${dateLabel}</p>${sections || "<p>Nessun alimento con quantità maggiore di zero.</p>"}</main>
+
+
+</body></html>`;
   const win = window.open("", "_blank");
   if (!win) { alert("Consenti l'apertura della finestra per ristampare la lista."); return; }
   win.document.open(); win.document.write(html); win.document.close();
@@ -3879,8 +4012,293 @@ document.addEventListener("touchmove", event => {
 }, {passive:false});
 
 
+
+// TABLEAU HOTEL: dati indipendenti da SALA, BAR e relativi storici.
+const TABLEAU_STORAGE_KEY = "hotelBellevueTableau_v1";
+const TABLEAU_FIREBASE_PATH = "ordiniRistorante/tableauHotelState";
+let tableauRows = [];
+let tableauArchiveRows = [];
+let tableauExpiryTimer = null;
+let tableauRemoteReady = false;
+let applyingTableauRemote = false;
+let tableauSaveTimer = null;
+
+try {
+  const savedTableau = JSON.parse(localStorage.getItem(TABLEAU_STORAGE_KEY) || "[]");
+  if (Array.isArray(savedTableau)) tableauRows = savedTableau.map(normalizeTableauRow).filter(Boolean);
+  else if (savedTableau && typeof savedTableau === "object") {
+    tableauRows = Array.isArray(savedTableau.rows) ? savedTableau.rows.map(normalizeTableauRow).filter(Boolean) : [];
+    tableauArchiveRows = Array.isArray(savedTableau.archiveRows) ? savedTableau.archiveRows.map(normalizeTableauRow).filter(Boolean) : [];
+  }
+} catch (error) {
+  console.warn("Dati Tableau locali non leggibili:", error);
+}
+
+function connectTableauSync() {
+  if (!sharedDatabase || tableauRemoteReady) return;
+  const ref = sharedDatabase.ref(TABLEAU_FIREBASE_PATH);
+  ref.on("value", snapshot => {
+    const remote = snapshot.val();
+    applyingTableauRemote = true;
+    let remoteHadExpiredRows = false;
+    if (remote && Array.isArray(remote.rows)) {
+      tableauRows = remote.rows.map(normalizeTableauRow).filter(Boolean);
+      tableauArchiveRows = Array.isArray(remote.archiveRows) ? remote.archiveRows.map(normalizeTableauRow).filter(Boolean) : [];
+      remoteHadExpiredRows = expireTableauRows(false);
+      try { localStorage.setItem(TABLEAU_STORAGE_KEY, JSON.stringify({rows: tableauRows, archiveRows: tableauArchiveRows})); } catch (_) {}
+      renderTableau();
+    } else if (!remote) {
+      // Primo avvio: inizializza il ramo dedicato con eventuali dati locali.
+      ref.set({rows: tableauRows, archiveRows: tableauArchiveRows}).catch(error => {
+        console.error("Inizializzazione Tableau Firebase non riuscita:", error);
+        setTableauSyncStatus("Sincronizzazione non disponibile");
+      });
+    }
+    applyingTableauRemote = false;
+    tableauRemoteReady = true;
+    if (remoteHadExpiredRows) saveTableauRows();
+    setTableauSyncStatus("Sincronizzato");
+  }, error => {
+    console.error("Sincronizzazione Tableau non riuscita:", error);
+    setTableauSyncStatus("Errore di sincronizzazione");
+  });
+}
+
+function normalizeTableauRow(row) {
+  if (!row || typeof row !== "object") return null;
+  return {
+    id: String(row.id || ("t-" + Date.now() + "-" + Math.random().toString(36).slice(2,8))),
+    room: String(row.room || "").slice(0,3),
+    table: String(row.table || "").slice(0,3),
+    arrival: String(row.arrival || ""),
+    client: String(row.client || ""),
+    group: String(row.group || ""),
+    pax: Math.max(0, Number(row.pax) || 0),
+    nights: Math.max(0, Number(row.nights) || 0),
+    departure: String(row.departure || ""),
+    treatment: row.treatment === "BB" ? "BB" : "HB",
+    verified: !!row.verified
+  };
+}
+
+function saveTableauRows() {
+  try { localStorage.setItem(TABLEAU_STORAGE_KEY, JSON.stringify({rows: tableauRows, archiveRows: tableauArchiveRows})); } catch (error) {
+    console.error("Salvataggio locale Tableau non riuscito:", error);
+    setTableauSyncStatus("Errore di salvataggio locale");
+  }
+  if (!sharedDatabase || !tableauRemoteReady || applyingTableauRemote) {
+    if (!sharedDatabase) setTableauSyncStatus("Salvato su questo dispositivo; Firebase in attesa");
+    return;
+  }
+  clearTimeout(tableauSaveTimer);
+  setTableauSyncStatus("Salvataggio…");
+  tableauSaveTimer = setTimeout(() => {
+    sharedDatabase.ref(TABLEAU_FIREBASE_PATH).set({rows: tableauRows, archiveRows: tableauArchiveRows}).then(() => {
+      setTableauSyncStatus("Sincronizzato");
+    }).catch(error => {
+      console.error("Salvataggio Tableau Firebase non riuscito:", error);
+      setTableauSyncStatus("Errore di sincronizzazione");
+    });
+  }, 250);
+}
+
+// Le giorno di partenza la prenotazione resta visibile fino alle 09:30
+// comprese (ora locale del dispositivo); viene archiviata dalle 09:31.
+function tableauHasExpired(row, now = new Date()) {
+  if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(row.departure || "")) return false;
+  const today = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0");
+  if (row.departure < today) return true;
+  if (row.departure > today) return false;
+  return (now.getHours() * 60 + now.getMinutes()) > (9 * 60 + 30);
+}
+
+function expireTableauRows(shouldSave = true) {
+  const expired = tableauRows.filter(row => tableauHasExpired(row));
+  if (!expired.length) return false;
+  const archivedIds = new Set(tableauArchiveRows.map(row => row.id));
+  expired.forEach(row => {
+    if (!archivedIds.has(row.id)) tableauArchiveRows.push({...row, archivedAt: new Date().toISOString()});
+  });
+  const expiredIds = new Set(expired.map(row => row.id));
+  tableauRows = tableauRows.filter(row => !expiredIds.has(row.id));
+  if (shouldSave) saveTableauRows();
+  renderTableau();
+  return true;
+}
+
+function startTableauExpiryClock() {
+  if (tableauExpiryTimer) clearInterval(tableauExpiryTimer);
+  expireTableauRows();
+  tableauExpiryTimer = setInterval(() => expireTableauRows(), 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) expireTableauRows();
+  });
+}
+
+// Funzione di merge per importazioni successive: aggiorna la prenotazione
+// riconosciuta e conserva i dati inseriti manualmente (stanza, tavolo, verifica).
+function mergeTableauImportRows(importedRows) {
+  const keyPart = value => String(value || "").trim().toLocaleLowerCase("it-IT").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const identity = row => [keyPart(row.client), row.arrival, keyPart(row.group)].join("|");
+  const fallbackIdentity = row => [keyPart(row.client), row.departure, keyPart(row.group)].join("|");
+  const merged = [...tableauRows];
+  let added = 0, updated = 0;
+  (Array.isArray(importedRows) ? importedRows : []).map(normalizeTableauRow).filter(Boolean).forEach(incoming => {
+    if (tableauHasExpired(incoming)) return;
+    let index = merged.findIndex(existing => identity(existing) === identity(incoming));
+    if (index < 0) {
+      const sameClientArrival = merged.map((existing, i) =>
+        keyPart(existing.client) === keyPart(incoming.client) &&
+        existing.arrival === incoming.arrival &&
+        (!keyPart(existing.group) || !keyPart(incoming.group) || keyPart(existing.group) === keyPart(incoming.group)) ? i : -1
+      ).filter(i => i >= 0);
+      if (sameClientArrival.length === 1) index = sameClientArrival[0];
+    }
+    if (index < 0) {
+      const fallbackMatches = merged.map((existing, i) =>
+        keyPart(existing.client) === keyPart(incoming.client) &&
+        existing.departure === incoming.departure &&
+        (!keyPart(existing.group) || !keyPart(incoming.group) || keyPart(existing.group) === keyPart(incoming.group)) ? i : -1
+      ).filter(i => i >= 0);
+      if (fallbackMatches.length === 1) index = fallbackMatches[0];
+    }
+    if (index < 0) { merged.push(incoming); added++; return; }
+    const existing = merged[index];
+    merged[index] = normalizeTableauRow({...existing, ...incoming,
+      id: existing.id, room: existing.room, table: existing.table,
+      group: incoming.group || existing.group,
+      verified: existing.verified
+    });
+    updated++;
+  });
+  tableauRows = merged;
+  expireTableauRows(false);
+  saveTableauRows();
+  renderTableau();
+  return {added, updated};
+}
+
+function setTableauSyncStatus(message) {
+  const el = document.getElementById("tableauSyncStatus");
+  if (el) el.textContent = message;
+}
+
+function formatTableauDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return "";
+  return iso.slice(8,10) + "/" + iso.slice(5,7);
+}
+
+function escapeTableau(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+function renderTableau() {
+  const body = document.getElementById("tableauRows");
+  if (!body) return;
+  tableauRows.sort((a,b) => (a.arrival || "").localeCompare(b.arrival || "") || a.client.localeCompare(b.client,"it"));
+  if (!tableauRows.length) {
+    body.innerHTML = '<tr><td colspan="10" class="tableau-empty">Nessuna prenotazione inserita. Premi “Aggiungi prenotazione”.</td></tr>';
+    return;
+  }
+  body.innerHTML = tableauRows.map(row => `
+    <tr class="${row.verified ? "verified" : ""}" data-tableau-id="${escapeTableau(row.id)}" onclick="openTableauEditor('${escapeTableau(row.id)}')" title="Tocca per modificare">
+      <td><input class="tableau-check" type="checkbox" aria-label="Arrivo verificato: ${escapeTableau(row.client)}" ${row.verified ? "checked" : ""} onclick="event.stopPropagation();toggleTableauVerified('${escapeTableau(row.id)}',this.checked)"></td>
+      <td>${escapeTableau(row.room)}</td><td>${escapeTableau(row.table)}</td>
+      <td>${formatTableauDate(row.arrival)}</td><td class="tableau-client">${escapeTableau(row.client)}</td>
+      <td>${escapeTableau(row.group)}</td><td>${row.pax || ""}</td><td>${row.nights || ""}</td>
+      <td>${formatTableauDate(row.departure)}</td><td><span class="tableau-treatment">${escapeTableau(row.treatment)}</span></td>
+    </tr>`).join("");
+}
+
+function openTableauEditor(id) {
+  const form = document.getElementById("tableauEditorForm");
+  form.reset();
+  const row = id ? tableauRows.find(item => item.id === id) : null;
+  document.getElementById("tableauEditorTitle").textContent = row ? "Modifica prenotazione" : "Aggiungi prenotazione";
+  document.getElementById("tableauEditId").value = row ? row.id : "";
+  document.getElementById("tableauRoom").value = row ? row.room : "";
+  document.getElementById("tableauTable").value = row ? row.table : "";
+  document.getElementById("tableauArrival").value = row ? row.arrival : "";
+  document.getElementById("tableauClient").value = row ? row.client : "";
+  document.getElementById("tableauGroup").value = row ? row.group : "";
+  document.getElementById("tableauPax").value = row ? row.pax : "";
+  document.getElementById("tableauNights").value = row ? row.nights : "";
+  document.getElementById("tableauDeparture").value = row ? row.departure : "";
+  document.getElementById("tableauTreatment").value = row ? row.treatment : "HB";
+  document.getElementById("tableauEditorDialog").showModal();
+}
+
+function closeTableauEditor() {
+  document.getElementById("tableauEditorDialog").close();
+}
+
+function toggleTableauVerified(id, checked) {
+  const row = tableauRows.find(item => item.id === id);
+  if (!row) return;
+  row.verified = !!checked;
+  saveTableauRows();
+  renderTableau();
+}
+
+document.getElementById("tableauEditorForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const id = document.getElementById("tableauEditId").value;
+  const arrival = document.getElementById("tableauArrival").value;
+  const departure = document.getElementById("tableauDeparture").value;
+  const client = document.getElementById("tableauClient").value.trim();
+  const pax = Number(document.getElementById("tableauPax").value);
+  const nights = Number(document.getElementById("tableauNights").value);
+  if (!client || !arrival || !departure || !Number.isInteger(pax) || pax < 1 || !Number.isInteger(nights) || nights < 1) {
+    alert("Controlla i campi obbligatori.");
+    return;
+  }
+  if (departure <= arrival) {
+    alert("La data di partenza deve essere successiva alla data di arrivo.");
+    return;
+  }
+  if (typeof tableauPhotoCorrectionIndex === "number" && tableauPhotoCorrectionIndex >= 0) {
+    const index = tableauPhotoCorrectionIndex;
+    tableauPhotoDraftRows[index] = normalizeTableauRow({
+      ...tableauPhotoDraftRows[index],
+      room: document.getElementById("tableauRoom").value.trim(),
+      table: document.getElementById("tableauTable").value.trim(),
+      arrival, client,
+      group: document.getElementById("tableauGroup").value.trim(),
+      pax, nights, departure,
+      treatment: document.getElementById("tableauTreatment").value
+    });
+    tableauPhotoCorrectionIndex = -1;
+    closeTableauEditor();
+    renderTableauPhotoDraft();
+    return;
+  }
+  const previous = id ? tableauRows.find(item => item.id === id) : null;
+  const updated = normalizeTableauRow({
+    id: id || ("tableau-" + Date.now() + "-" + Math.random().toString(36).slice(2,7)),
+    room: document.getElementById("tableauRoom").value.trim(),
+    table: document.getElementById("tableauTable").value.trim(),
+    arrival,
+    client,
+    group: document.getElementById("tableauGroup").value.trim(),
+    pax,
+    nights,
+    departure,
+    treatment: document.getElementById("tableauTreatment").value,
+    verified: previous ? previous.verified : false
+  });
+  if (previous) tableauRows = tableauRows.map(item => item.id === id ? updated : item);
+  else tableauRows.push(updated);
+  saveTableauRows();
+  renderTableau();
+  closeTableauEditor();
+});
+
+
 render();
 startFirebase();
+startTableauExpiryClock();
 scheduleDailyReset();
 
 if("serviceWorker" in navigator &&
@@ -4451,5 +4869,308 @@ connectBakerySync();
 })();
 </script>
 
+<script>
+/* TABLEAU HOTEL - importazione fotografica con OCR e anteprima prima del merge. */
+let tableauPhotoDraftRows = [];
+let tableauPhotoCorrectionIndex = -1;
+let tableauPhotoWorker = null;
+let tableauPhotoOCRBusy = false;
+
+function openTableauPhotoImport() {
+  const dialog = document.getElementById("tableauPhotoImportDialog");
+  document.getElementById("tableauPhotoFile").value = "";
+  document.getElementById("tableauPhotoStatus").textContent = "Seleziona una fotografia per iniziare.";
+  document.getElementById("tableauPhotoPreviewWrap").hidden = true;
+  document.getElementById("tableauPhotoPreviewRows").innerHTML = "";
+  document.getElementById("tableauPhotoConfirmButton").disabled = true;
+  tableauPhotoDraftRows = [];
+  dialog.showModal();
+}
+function closeTableauPhotoImport() {
+  if (!tableauPhotoOCRBusy) document.getElementById("tableauPhotoImportDialog").close();
+}
+function tableauPhotoStatus(message) {
+  document.getElementById("tableauPhotoStatus").textContent = message;
+}
+function loadTableauTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (window.tableauTesseractLoading) return window.tableauTesseractLoading;
+  window.tableauTesseractLoading = new Promise((resolve,reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("Libreria OCR non disponibile"));
+    script.onerror = () => reject(new Error("Impossibile caricare il motore OCR. Controlla la connessione internet."));
+    document.head.appendChild(script);
+  });
+  return window.tableauTesseractLoading;
+}
+function tableauPhotoNorm(s) {
+  return String(s || "").toLocaleLowerCase("it-IT").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+}
+function tableauPhotoLines(words) {
+  const sorted = (words || []).filter(w => w.text && w.bbox).map(w => ({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2}));
+  sorted.sort((a,b)=>a.cy-b.cy || a.cx-b.cx);
+  const lines=[];
+  for (const word of sorted) {
+    let line=lines.find(l=>Math.abs(l.cy-word.cy)<Math.max(15,(word.bbox.y1-word.bbox.y0)*0.65));
+    if(!line){line={cy:word.cy,words:[]};lines.push(line);}
+    line.words.push(word); line.cy=line.words.reduce((s,w)=>s+w.cy,0)/line.words.length;
+  }
+  lines.forEach(l=>l.words.sort((a,b)=>a.cx-b.cx));
+  return lines.sort((a,b)=>a.cy-b.cy);
+}
+function tableauPhotoHeaderMap(lines) {
+  const candidates=[];
+  for(let i=0;i<Math.min(lines.length,45);i++){
+    const words=lines[i].words,all=words.map(w=>tableauPhotoNorm(w.text)).join(" ");
+    const score=["cliente","pax","notti"].filter(k=>all.includes(k)).length+
+      (all.includes("gruppo")?1:0)+(all.includes("arr")||all.includes("art")?1:0)+(all.includes("part")?1:0);
+    if(score>=3)candidates.push({line:lines[i],score});
+  }
+  if(!candidates.length)return null;
+  candidates.sort((a,b)=>b.score-a.score);
+  const words=candidates[0].line.words;
+  const find=tests=>words.find(w=>tests.some(t=>tableauPhotoNorm(w.text).includes(t)));
+  const gruppo=find(["gruppo"]),part=find(["part"]),treatment=find(["arr","art","tratt","pensione"]);
+  if(!gruppo||!part||!treatment)return null;
+  const gap=treatment.cx-gruppo.cx;
+  const dateWords=words.filter(w=>tableauPhotoNorm(w.text)==="data");
+  const pax=find(["pax","persone"]),notti=find(["notti"]);
+  // OCR spesso fonde "Pax Notti" e perde "Data Cliente".
+  // Le colonne mancanti vengono ricostruite rispetto agli ancoraggi stampati Gruppo/Part./Arr.
+  const arrival=dateWords.find(w=>w.cx<gruppo.cx-gap*.55) || {cx:gruppo.cx-gap*.98,cy:candidates[0].line.cy};
+  const client=find(["cliente","nominativo","ospite"]) || {cx:gruppo.cx-gap*.50,cy:candidates[0].line.cy};
+  const paxAnchor=pax || {cx:gruppo.cx+gap*.34,cy:candidates[0].line.cy};
+  const nightsAnchor=notti || {cx:gruppo.cx+gap*.53,cy:candidates[0].line.cy};
+  const departure=part || {cx:gruppo.cx+gap*.80,cy:candidates[0].line.cy};
+  const cols={arrival,client,group:gruppo,pax:paxAnchor,nights:nightsAnchor,departure,treatment};
+  return {cols,headerY:candidates[0].line.cy,headerWords:words};
+}
+function tableauPhotoParseCell(words) {
+  return words.sort((a,b)=>a.cx-b.cx).map(w=>w.text).join(" ").replace(/\s+/g," ").trim();
+}
+function tableauPhotoDate(raw, reference) {
+  const s=String(raw||"").replace(/[Oo]/g,"0").replace(/[Il]/g,"1").trim();
+  const full=s.match(/(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?/);
+  if(full){
+    let day=Number(full[1]),month=Number(full[2]),year=full[3]?Number(full[3]):reference.getFullYear();
+    if(year<100)year+=2000;
+    if(day>=1&&day<=31&&month>=1&&month<=12)return `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+  }
+  const m=s.match(/\b(\d{1,2})\b/);
+  if(!m)return "";
+  const day=Number(m[1]); if(day<1||day>31)return "";
+  let year=reference.getFullYear(),month=reference.getMonth()+1;
+  let candidate=new Date(year,month-1,day,12);
+  const delta=(candidate-reference)/(86400000);
+  if(delta < -10) { month++; if(month===13){month=1;year++;} }
+  return `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+}
+function tableauPhotoAddMonth(iso,days) {
+  const d=new Date(iso+"T12:00:00"); if(!iso||isNaN(d))return "";
+  d.setDate(d.getDate()+days);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function tableauPhotoDocumentPeriod(words) {
+  const text=(words||[]).map(w=>w.text||"").join(" ").replace(/\s+/g," ");
+  const match=text.match(/dal\s+(\d{1,2})[\s./-](\d{1,2})[\s./-](\d{2,4})\s+al\s+(\d{1,2})[\s./-](\d{1,2})[\s./-](\d{2,4})/i);
+  if(!match)return null;
+  const make=(d,m,y)=>{y=Number(y);if(y<100)y+=2000;return `${y}-${String(Number(m)).padStart(2,"0")}-${String(Number(d)).padStart(2,"0")}`;};
+  return {start:make(match[1],match[2],match[3]),end:make(match[4],match[5],match[6])};
+}
+function tableauPhotoDateInPeriod(raw, period, reference) {
+  const s=String(raw||"").replace(/[Oo]/g,"0").replace(/[Il]/g,"1").trim();
+  if(/\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}/.test(s)) return tableauPhotoDate(s,reference);
+  const m=s.match(/\b(\d{1,2})\b/);
+  if(!m)return "";
+  const day=Number(m[1]); if(day<1||day>31)return "";
+  if(period){
+    const start=new Date(period.start+"T12:00:00");
+    const end=new Date(period.end+"T12:00:00");
+    const matches=[];
+    for(let offset=-1;offset<=1;offset++){
+      const d=new Date(start.getFullYear(),start.getMonth()+offset,day,12);
+      if(d>=start && d<=end)matches.push(d);
+    }
+    if(matches.length===1){const d=matches[0];return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+  }
+  return tableauPhotoDate(s,reference);
+}
+function tableauPhotoPreprocess(file) {
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file), image=new Image();
+    image.onload=()=>{
+      try{
+        const scale=Math.min(2,Math.max(1.35,1800/Math.max(image.naturalWidth,image.naturalHeight)));
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.round(image.naturalWidth*scale);canvas.height=Math.round(image.naturalHeight*scale);
+        const ctx=canvas.getContext("2d",{willReadFrequently:true});
+        ctx.drawImage(image,0,0,canvas.width,canvas.height);
+        const frame=ctx.getImageData(0,0,canvas.width,canvas.height),p=frame.data;
+        // Grigio + contrasto leggero: aumenta la leggibilità della stampa senza
+        // cancellare i caratteri sottili o alterare le coordinate delle colonne.
+        for(let i=0;i<p.length;i+=4){
+          const gray=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];
+          const value=Math.max(0,Math.min(255,(gray-118)*1.32+128));
+          p[i]=p[i+1]=p[i+2]=value;
+        }
+        ctx.putImageData(frame,0,0);
+        canvas.toBlob(blob=>{URL.revokeObjectURL(url);blob?resolve(blob):reject(new Error("Preparazione immagine non riuscita."));},"image/png");
+      }catch(e){URL.revokeObjectURL(url);reject(e);}
+    };
+    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Impossibile aprire la fotografia."));};
+    image.src=url;
+  });
+}
+
+function tableauPhotoExtractRows(words, detectedLines) {
+  // Ignora le parole molto incerte: sono spesso annotazioni a penna o rumore.
+  const usable=(words||[]).filter(w=>Number(w.confidence??w.conf??100)>=38);
+  const lines=Array.isArray(detectedLines)&&detectedLines.length
+    ? detectedLines.map(line=>({cy:(line.bbox?.y0+line.bbox?.y1)/2,words:(line.words||[]).filter(w=>Number(w.confidence??w.conf??100)>=38).map(w=>({...w,cx:(w.bbox.x0+w.bbox.x1)/2,cy:(w.bbox.y0+w.bbox.y1)/2})).sort((a,b)=>a.cx-b.cx)})).filter(line=>line.words.length).sort((a,b)=>a.cy-b.cy)
+    : tableauPhotoLines(usable);
+  const header=tableauPhotoHeaderMap(lines);
+  if(!header)throw new Error("Non riesco a individuare le intestazioni. Fotografa il foglio intero, diritto e con buona luce.");
+  const entries=Object.entries(header.cols).filter(([,w])=>w).sort((a,b)=>a[1].cx-b[1].cx);
+  const centers=entries.map(([key,w])=>({key,x:w.cx}));
+  const boundaries=centers.map((c,i)=>i===0?-Infinity:(centers[i-1].x+c.x)/2);
+  const next=centers.map((c,i)=>i===centers.length-1?Infinity:(c.x+centers[i+1].x)/2);
+  const period=tableauPhotoDocumentPeriod(usable);
+  const reference=period?new Date(period.start+"T12:00:00"):new Date();
+  reference.setHours(12,0,0,0);
+  const rows=[];
+  for(const line of lines){
+    if(line.cy<=header.headerY+5)continue;
+    const cells={};
+    for(const word of line.words){
+      // La colonna Annotazioni è a destra di Arr.: non entra mai nei dati.
+      const idx=centers.findIndex((c,i)=>word.cx>=boundaries[i]&&word.cx<next[i]);
+      if(idx<0)continue;
+      const key=centers[idx].key;
+      const confidence=Number(word.confidence??word.conf??100);
+      // Il campo Gruppo è spesso vuoto: evita di interpretare scarabocchi
+      // e annotazioni come nomi di gruppo.
+      if(key==="group" && confidence<72)continue;
+      (cells[key] ||= []).push(word);
+    }
+    const raw={};for(const key of Object.keys(cells))raw[key]=tableauPhotoParseCell(cells[key]);
+    const client=(raw.client||"").replace(/[|]/g," ").trim();
+    const paxMatch=(raw.pax||"").match(/\b\d{1,3}\b/);
+    const nightsMatch=(raw.nights||"").match(/\b\d{1,2}\b/);
+    const pax=Number(paxMatch?.[0]||0),nights=Number(nightsMatch?.[0]||0);
+    const treatmentText=(raw.treatment||"").toUpperCase().replace(/[^A-Z]/g,"");
+    const treatment=treatmentText.includes("BB")?"BB":treatmentText.includes("HB")?"HB":"";
+    const arrival=tableauPhotoDateInPeriod(raw.arrival,period,reference);
+    if(!client||!arrival||!pax||!nights||!treatment)continue;
+    let departure=tableauPhotoDateInPeriod(raw.departure,period,new Date(arrival+"T12:00:00"));
+    if(!departure)departure=tableauPhotoAddMonth(arrival,nights);
+    const ad=new Date(arrival+"T12:00:00"),dd=new Date(departure+"T12:00:00");
+    if(dd<=ad && /^\d{1,2}$/.test((raw.departure||"").trim())){
+      const day=Number(raw.departure.trim()),nextMonth=new Date(ad.getFullYear(),ad.getMonth()+1,1,12);
+      const lastDay=new Date(nextMonth.getFullYear(),nextMonth.getMonth()+1,0,12).getDate();
+      nextMonth.setDate(Math.min(day,lastDay));
+      departure=`${nextMonth.getFullYear()}-${String(nextMonth.getMonth()+1).padStart(2,"0")}-${String(nextMonth.getDate()).padStart(2,"0")}`;
+    }
+    rows.push({id:"photo-"+Date.now()+"-"+rows.length,room:"",table:"",arrival,client,group:(raw.group||"").trim(),pax,nights,departure,treatment,verified:false});
+  }
+  const seen=new Set();
+  return rows.filter(r=>{const k=[tableauPhotoNorm(r.client),r.arrival,tableauPhotoNorm(r.group)].join("|");if(seen.has(k))return false;seen.add(k);return true;});
+}
+
+function renderTableauPhotoDraft() {
+  const body=document.getElementById("tableauPhotoPreviewRows");
+  body.innerHTML=tableauPhotoDraftRows.map((r,i)=>`<tr>
+    <td><input type="checkbox" class="tableau-photo-include" data-index="${i}" checked aria-label="Importa ${escapeTableau(r.client)}"></td>
+    <td>${formatTableauDate(r.arrival)}</td><td><strong>${escapeTableau(r.client)}</strong></td>
+    <td>${escapeTableau(r.group)}</td><td>${r.pax}</td><td>${r.nights}</td><td>${formatTableauDate(r.departure)}</td><td>${r.treatment}</td>
+    <td><button type="button" onclick="editTableauPhotoDraft(${i})">Correggi</button></td></tr>`).join("");
+  document.getElementById("tableauPhotoPreviewWrap").hidden=false;
+  document.getElementById("tableauPhotoConfirmButton").disabled=!tableauPhotoDraftRows.length;
+}
+function editTableauPhotoDraft(index) {
+  const r=tableauPhotoDraftRows[index]; if(!r)return;
+  tableauPhotoCorrectionIndex=index;
+  openTableauEditor();
+  const fields={tableauRoom:r.room,tableauTable:r.table,tableauArrival:r.arrival,tableauClient:r.client,tableauGroup:r.group,tableauPax:r.pax,tableauNights:r.nights,tableauDeparture:r.departure,tableauTreatment:r.treatment};
+  Object.entries(fields).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value;});
+  document.getElementById("tableauEditorTitle").textContent="Correggi dati riconosciuti";
+}
+
+
+async function tableauPhotoCreateTableCrop(file) {
+  const url=URL.createObjectURL(file);
+  try{
+    const im=await new Promise((resolve,reject)=>{
+      const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error("Impossibile aprire la fotografia."));image.src=url;
+    });
+    const sx=Math.round(im.naturalWidth*.175),sy=Math.round(im.naturalHeight*.185);
+    const sw=Math.round(im.naturalWidth*.595),sh=Math.round(im.naturalHeight*.575);
+    const canvas=document.createElement("canvas");
+    const scale=Math.min(3,Math.max(1.8,1900/Math.max(sw,sh)));
+    canvas.width=Math.round(sw*scale);canvas.height=Math.round(sh*scale);
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    ctx.drawImage(im,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+    const frame=ctx.getImageData(0,0,canvas.width,canvas.height),p=frame.data;
+    for(let i=0;i<p.length;i+=4){
+      const gray=.299*p[i]+.587*p[i+1]+.114*p[i+2];
+      const v=Math.max(0,Math.min(255,(gray-118)*1.3+128));
+      p[i]=p[i+1]=p[i+2]=v;
+    }
+    ctx.putImageData(frame,0,0);
+    return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Ritaglio non riuscito.")),"image/png"));
+  }finally{URL.revokeObjectURL(url);}
+}
+
+async function runTableauPhotoOCR() {
+  if(tableauPhotoOCRBusy)return;
+  const file=document.getElementById("tableauPhotoFile").files[0];
+  if(!file){tableauPhotoStatus("Prima seleziona una fotografia.");return;}
+  if(!file.type.startsWith("image/")){tableauPhotoStatus("Il file selezionato non è un'immagine.");return;}
+  tableauPhotoOCRBusy=true;
+  const runButton=document.getElementById("tableauPhotoRunButton");runButton.disabled=true;
+  try{
+    tableauPhotoStatus("Caricamento del motore OCR… (serve una connessione internet)");
+    const T=await loadTableauTesseract();
+    if(!tableauPhotoWorker)tableauPhotoWorker=await T.createWorker("ita+eng",1,{logger:m=>{
+      if(m.status==="recognizing text")tableauPhotoStatus("Lettura OCR: "+Math.round((m.progress||0)*100)+"%");
+    }});
+    tableauPhotoStatus("Preparazione della fotografia…");
+    const prepared=await tableauPhotoPreprocess(file);
+    tableauPhotoStatus("Lettura della tabella stampata…");
+    let result=await tableauPhotoWorker.recognize(prepared);
+    let parsed=[];
+    try{parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);}catch(_){}
+    // Seconda lettura mirata: ritaglia la zona stampata delle prenotazioni,
+    // escludendo la colonna Annotazioni e le scritte a penna esterne.
+    if(parsed.length<8){
+      tableauPhotoStatus("Seconda lettura: esclusione delle annotazioni laterali…");
+      const crop=await tableauPhotoCreateTableCrop(file);
+      result=await tableauPhotoWorker.recognize(crop);
+      parsed=tableauPhotoExtractRows(result.data.words||[],result.data.lines||[]);
+    }
+    if(!parsed.length)throw new Error("Non ho trovato prenotazioni complete. Prova una fotografia più frontale e ravvicinata.");
+    tableauPhotoDraftRows=parsed;
+    renderTableauPhotoDraft();
+    const period=tableauPhotoDocumentPeriod(result.data.words||[]);
+    tableauPhotoStatus("Riconosciute "+tableauPhotoDraftRows.length+" prenotazioni."+(period?" Periodo: "+formatTableauDate(period.start)+"–"+formatTableauDate(period.end)+".":" Controlla attentamente le date.")+" Verifica e correggi i dati prima di confermare.");
+  }catch(error){
+    console.error("OCR Tableau:",error);
+    tableauPhotoStatus(error.message||"Errore durante la lettura della fotografia.");
+  }finally{
+    tableauPhotoOCRBusy=false;runButton.disabled=false;
+  }
+}
+
+function confirmTableauPhotoImport() {
+  const include=[...document.querySelectorAll(".tableau-photo-include")].map(el=>el.checked);
+  const selected=tableauPhotoDraftRows.filter((r,i)=>include[i]);
+  if(!selected.length){tableauPhotoStatus("Seleziona almeno una prenotazione da importare.");return;}
+  const result=mergeTableauImportRows(selected);
+  tableauPhotoStatus("Importazione completata: "+result.added+" nuove prenotazioni, "+result.updated+" aggiornate. Stanza, tavolo e verifica delle prenotazioni riconosciute sono stati conservati.");
+  document.getElementById("tableauPhotoConfirmButton").disabled=true;
+  setTimeout(()=>document.getElementById("tableauPhotoImportDialog").close(),1200);
+}
+</script>
 </body>
 </html>

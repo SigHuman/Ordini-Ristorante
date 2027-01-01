@@ -1,7 +1,7 @@
 ORDINI RISTORANTE — PACCHETTO AGGIORNATO — MODIFICA STORICO BAR
 
 CONTENUTO
-- index.html: applicazione completa, con codice incorporato.
+- index.html: applicazione completa, con codice incorporato, inclusa la nuova sezione TABLEAU HOTEL.
 - sw.js: service worker e gestione cache/offline.
 - manifest.webmanifest: configurazione installazione PWA.
 - icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png: icone.
@@ -19,4 +19,38 @@ Mantenuti i file necessari all'app e alla PWA.
 RESET GIORNALIERO
 Azzeramento operativo previsto alle 05:00 (Europe/Rome).
 Lo storico resta separato dalle liste operative.
-La verifica definitiva della sincronizzazione richiede un test sul progetto Firebase effettivamente in uso.
+TABLEAU HOTEL usa il ramo Firebase indipendente ordiniRistorante/tableauHotelState. La verifica definitiva della sincronizzazione richiede un test sul progetto Firebase effettivamente in uso.
+
+
+AGGIORNAMENTO TABLEAU HOTEL - IMPORTAZIONE FOTO
+- Nuovo comando "Importa da foto" nella schermata TABLEAU.
+- OCR in italiano/inglese tramite Tesseract.js caricato da CDN (connessione internet richiesta al primo utilizzo).
+- Anteprima delle prenotazioni riconosciute prima della conferma; possibilità di escludere righe e correggere i dati.
+- Le righe confermate vengono unite al tableau esistente: riconoscimento dei doppioni e conservazione di stanza, tavolo e stato di verifica.
+- La lettura OCR è assistita: controllare sempre la bozza, soprattutto date e colonne vicine.
+
+
+MIGLIORAMENTO OCR TABLEAU HOTEL
+- Pre-elaborazione fotografica in scala di grigi e contrasto leggero, con ingrandimento.
+- Secondo tentativo sull'immagine originale se la lettura migliorata produce pochi risultati.
+- Riconoscimento del periodo "Dal ... Al ..." stampato sul foglio per attribuire l'anno/mese alle date che riportano solo il giorno.
+- Filtro delle parole OCR poco affidabili e maggiore tolleranza nella ricerca dell'intestazione.
+- Le annotazioni nella colonna a destra restano escluse perché il parser usa le colonne fino ad Arr.
+- L'anteprima resta obbligatoria: verificare nomi, date, pax, notti e trattamento prima di confermare.
+
+
+MIGLIORAMENTO OCR TABLEAU HOTEL
+- Pre-elaborazione fotografica (scala di grigi, contrasto moderato, ingrandimento).
+- Secondo tentativo sull'originale se il primo produce pochi risultati.
+- Usa le linee OCR native quando disponibili, oltre alle coordinate delle singole parole.
+- Riconoscimento del periodo "Dal ... Al ..." per ricostruire mese e anno delle date abbreviate.
+- Filtro delle parole a bassa affidabilità e maggiore tolleranza nella ricerca delle intestazioni.
+- Colonne lette fino ad Arr.; la colonna Annotazioni a destra viene esclusa.
+- L'anteprima e la correzione manuale restano obbligatorie prima del salvataggio.
+
+
+OCR TABLEAU - revisione 2
+- Secondo passaggio OCR su ritaglio della tabella stampata, escludendo la colonna Annotazioni e le scritte esterne.
+- Miglioramento del contrasto del ritaglio e ingrandimento prima della lettura.
+- Ritorno al riconoscimento generale se il ritaglio non produce risultati sufficienti.
+- Anteprima e correzione manuale obbligatorie prima dell'importazione.

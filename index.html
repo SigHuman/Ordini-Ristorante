@@ -1854,9 +1854,21 @@ function connectBarHistorySync() {
     if (document.getElementById("barHistoryDialog")?.open) renderBarHistory();
   }, error => console.error("Lettura storico BAR non riuscita:", error));
 }
+function refreshLiveBarHistory() {
+  const dayKey = currentOperationalDayKey();
+  const liveEntry = barHistory.slice().reverse().find(entry => entry.autoUpdate === true && entry.operationalDayKey === dayKey);
+  if (!liveEntry) return false;
+  liveEntry.products = selectedBarProducts().map(p => ({
+    name: p.name, category: p.category || "Altri", quantity: p.quantity || "x1"
+  }));
+  persistBarHistory();
+  return true;
+}
 function persistBarState() {
   localStorage.setItem(BAR_STORAGE_KEY, JSON.stringify(barState));
   barLocalDirty = true;
+  // Dopo la prima registrazione, la voce BAR della giornata segue le modifiche operative.
+  if (!applyingBarRemote) refreshLiveBarHistory();
   if (!sharedDatabase || !barRemoteReady || applyingBarRemote) return;
   clearTimeout(barWriteTimer);
   const expectedDayKey = barStateDayKey;
@@ -2205,7 +2217,7 @@ function saveBarOrder() {
   if (editingBarHistoryId) {
     const index = barHistory.findIndex(item => item.id === editingBarHistoryId);
     if (index >= 0) {
-      barHistory[index] = { ...barHistory[index], products };
+      barHistory[index] = { ...barHistory[index], products, autoUpdate: true, operationalDayKey: currentOperationalDayKey() };
       persistBarHistory();
       editingBarHistoryId = null;
       const saveButton = document.querySelector('#barOrderActions button[onclick="saveBarOrder()"]');
@@ -2217,7 +2229,7 @@ function saveBarOrder() {
     const saveButton = document.querySelector('#barOrderActions button[onclick="saveBarOrder()"]');
     if (saveButton) saveButton.textContent = "Registra nello storico BAR";
   }
-  barHistory.push({ id: "bar-" + Date.now(), title: "Ordine BAR", date: new Date().toLocaleString("it-IT"), products });
+  barHistory.push({ id: "bar-" + Date.now(), title: "Ordine BAR", date: new Date().toLocaleString("it-IT"), products, autoUpdate: true, operationalDayKey: currentOperationalDayKey() });
   persistBarHistory();
   toast("Lista registrata correttamente nello storico BAR.", document.querySelector('[onclick="saveBarOrder()"]'));
 }
@@ -2585,7 +2597,19 @@ state.products.forEach(product => { product.category = normalizeCategoryName(pro
 let activeCategory = "Tutte";
 try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (error) {}
 
+function refreshLiveSalaHistory() {
+  const dayKey = currentOperationalDayKey();
+  const liveEntry = (state.history || []).slice().reverse().find(entry => entry.autoUpdate === true && entry.operationalDayKey === dayKey);
+  if (!liveEntry) return false;
+  const items = chosen().map(p => ({ name:p.name, category:p.category, quantity:state.selected[p.id] }));
+  (state.notes || []).forEach(note => items.push({ name:note, category:"Aggiunte manuali", quantity:"" }));
+  liveEntry.items = items;
+  queueHistorySync();
+  return true;
+}
 function persist() {
+  // Aggiorna la voce già registrata nello storico solo per la giornata operativa corrente.
+  refreshLiveSalaHistory();
   localStorage.setItem(KEY,JSON.stringify(state));
   localStateDirty = true;
   queueRemoteSave();
@@ -3195,14 +3219,16 @@ function saveOrder() {
     const index = state.history.findIndex(o => o.id === editingHistoryId);
     if (index >= 0) state.history[index] = {
       ...state.history[index],
-      items
+      items,
+      autoUpdate: true,
+      operationalDayKey: currentOperationalDayKey()
     };
-    else state.history.unshift({id:uid(),date:new Date().toISOString(),items});
+    else state.history.unshift({id:uid(),date:new Date().toISOString(),items,autoUpdate:true,operationalDayKey:currentOperationalDayKey()});
     editingHistoryId = null;
     const saveButton = document.getElementById("saveOrderButton");
     if (saveButton) saveButton.textContent = "Registra nello storico";
   } else {
-    state.history.unshift({id:uid(),date:new Date().toISOString(),items});
+    state.history.unshift({id:uid(),date:new Date().toISOString(),items,autoUpdate:true,operationalDayKey:currentOperationalDayKey()});
     state.history=state.history.slice(0,100);
   }
   try {

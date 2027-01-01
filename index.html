@@ -1598,17 +1598,17 @@ function connectHistorySync() {
   const historyRef = sharedDatabase.ref("ordiniRistorante/historyState");
   historyRef.on("value", snapshot => {
     const remoteHistory = snapshot.val();
-    if (!historyRemoteReady && historyLocalDirty) {
-      historyRef.set({
+    // Non sovrascrivere una modifica locale ancora in attesa di essere inviata.
+    if (historyLocalDirty) {
+      if (historyRemoteReady) queueHistorySync();
+      else historyRef.set({
         history: Array.isArray(state.history) ? state.history : [],
         bakeryHistory: Array.isArray(state.bakeryHistory) ? state.bakeryHistory : []
-      }).then(() => {
-        historyRemoteReady = true;
-        historyLocalDirty = false;
-      }).catch(error => {
-        console.error("Prima sincronizzazione storico non riuscita:", error);
-        toast("Storico salvato sul dispositivo; sincronizzazione da riprovare.");
-      });
+      }).then(() => { historyRemoteReady = true; historyLocalDirty = false; })
+        .catch(error => {
+          console.error("Prima sincronizzazione storico non riuscita:", error);
+          toast("Storico salvato sul dispositivo; sincronizzazione da riprovare.");
+        });
       return;
     }
     if (remoteHistory && typeof remoteHistory === "object") {
@@ -1621,7 +1621,6 @@ function connectHistorySync() {
       }).catch(error => console.error("Inizializzazione storico cloud non riuscita:", error));
     }
     historyRemoteReady = true;
-    historyLocalDirty = false;
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (error) {}
     const dialog = document.getElementById("historyDialog");
     if (dialog && dialog.open) openHistory();
@@ -1843,14 +1842,16 @@ function connectBarHistorySync() {
   const ref = sharedDatabase.ref("ordiniRistorante/barHistoryState");
   ref.on("value", snapshot => {
     const remote = snapshot.val();
-    if (!barHistoryRemoteReady && barHistoryLocalDirty) {
-      ref.set({ history: barHistory }).then(() => { barHistoryRemoteReady = true; barHistoryLocalDirty = false; }).catch(error => console.error("Prima sincronizzazione storico BAR non riuscita:", error));
+    // Mantieni le modifiche locali in attesa: un evento Firebase non deve annullarle.
+    if (barHistoryLocalDirty) {
+      if (barHistoryRemoteReady) persistBarHistory();
+      else ref.set({ history: barHistory }).then(() => { barHistoryRemoteReady = true; barHistoryLocalDirty = false; })
+        .catch(error => console.error("Prima sincronizzazione storico BAR non riuscita:", error));
       return;
     }
     barHistory = remote && Array.isArray(remote.history) ? remote.history : [];
     localStorage.setItem(BAR_HISTORY_STORAGE_KEY, JSON.stringify(barHistory));
     barHistoryRemoteReady = true;
-    barHistoryLocalDirty = false;
     if (document.getElementById("barHistoryDialog")?.open) renderBarHistory();
   }, error => console.error("Lettura storico BAR non riuscita:", error));
 }
@@ -1862,6 +1863,7 @@ function refreshLiveBarHistory() {
     name: p.name, category: p.category || "Altri", quantity: p.quantity || "x1"
   }));
   persistBarHistory();
+  if (document.getElementById("barHistoryDialog")?.open) renderBarHistory();
   return true;
 }
 function persistBarState() {
@@ -2603,16 +2605,20 @@ function refreshLiveSalaHistory() {
   if (!liveEntry) return false;
   const items = chosen().map(p => ({ name:p.name, category:p.category, quantity:state.selected[p.id] }));
   (state.notes || []).forEach(note => items.push({ name:note, category:"Aggiunte manuali", quantity:"" }));
+  // Aggiorna sempre la stessa voce, mantenendo ID, data e titolo originali.
   liveEntry.items = items;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (error) {}
   queueHistorySync();
+  const dialog = document.getElementById("historyDialog");
+  if (dialog && dialog.open) openHistory();
   return true;
 }
 function persist() {
-  // Aggiorna la voce già registrata nello storico solo per la giornata operativa corrente.
-  refreshLiveSalaHistory();
   localStorage.setItem(KEY,JSON.stringify(state));
   localStateDirty = true;
   queueRemoteSave();
+  // La voce storica viene aggiornata dopo ogni modifica operativa SALA.
+  refreshLiveSalaHistory();
 }
 
 function escapeHTML(s) {

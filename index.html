@@ -1583,7 +1583,7 @@ body {padding-bottom:82px}
       </div>
       <div class="field">
         <label for="registrationRoomNumber">Camere</label>
-        <textarea id="registrationRoomNumber" rows="3" inputmode="numeric" autocomplete="off" placeholder="Una camera per riga (es. 204, 205, 206)" aria-describedby="registrationRoomHint"></textarea>
+        <textarea id="registrationRoomNumber" rows="3" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Una camera per riga (es. 204, 205, 206)" aria-describedby="registrationRoomHint"></textarea>
         <small id="registrationRoomHint" class="tableau-room-hint">Puoi inserire più camere: massimo 3 caratteri per camera.</small>
       </div>
       <div class="field">
@@ -6568,4 +6568,34 @@ connectBakerySync();
 .arrivals-table td:nth-child(3){vertical-align:middle;}
 .arrivals-table td:nth-child(3) .arrivals-readonly{line-height:1.02;}
 @media(max-width:600px){#registrationRoomNumber{font-size:16px;}.arrivals-room-input{font-size:12px;}}
+
+
+/* v181: allineamento uniforme dei campi nella finestra Registra/Modifica tavolo */
+#tableRegistrationDialog .tableau-registration-grid{align-items:start!important;}
+#tableRegistrationDialog .tableau-registration-grid .field{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;min-width:0!important;}
+#tableRegistrationDialog .tableau-registration-grid .field>label{display:flex!important;align-items:flex-end!important;min-height:18px!important;height:18px!important;margin:0!important;line-height:1.15!important;}
+#tableRegistrationDialog .tableau-registration-grid input,
+#tableRegistrationDialog .tableau-registration-grid textarea{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:74px!important;min-height:74px!important;max-height:74px!important;margin:0!important;border:1px solid #cfdcd3!important;border-radius:10px!important;padding:8px!important;font-size:clamp(13px,3.7vw,16px)!important;line-height:1.12!important;}
+#tableRegistrationDialog .tableau-registration-grid input{display:flex!important;align-items:center!important;}
+#tableRegistrationDialog .tableau-registration-grid textarea{resize:none!important;overflow-y:auto!important;white-space:pre!important;}
+@media(max-width:380px){
+ #tableRegistrationDialog .tableau-registration-grid .field>label{font-size:10px!important;}
+ #tableRegistrationDialog .tableau-registration-grid input,
+ #tableRegistrationDialog .tableau-registration-grid textarea{height:70px!important;min-height:70px!important;max-height:70px!important;padding:7px 5px!important;font-size:13px!important;}
+}
+
+/* v183: stessa tipografia per numero tavolo, camere e pax */
+#tableRegistrationDialog .tableau-registration-grid input,
+#tableRegistrationDialog .tableau-registration-grid textarea{
+  font-family:inherit!important;
+  font-size:clamp(13px,3.7vw,16px)!important;
+  font-weight:400!important;
+  font-style:normal!important;
+  letter-spacing:normal!important;
+  font-variant-numeric:tabular-nums!important;
+}
+@media(max-width:380px){
+ #tableRegistrationDialog .tableau-registration-grid input,
+ #tableRegistrationDialog .tableau-registration-grid textarea{font-size:13px!important;}
+}
 </style>

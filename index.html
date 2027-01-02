@@ -1599,6 +1599,16 @@ body {padding-bottom:82px}
   <div class="dialog-actions"><button type="button" onclick="document.getElementById('tableauPlanHistoryDialog').close()">Chiudi</button></div>
 </dialog>
 
+<dialog id="tableauPlanPreviewDialog" class="tableau-dialog tableau-plan-preview-dialog" aria-labelledby="tableauPlanPreviewTitle">
+  <div class="tableau-plan-preview-heading">
+    <div><h2 id="tableauPlanPreviewTitle">Piano tavoli salvato</h2><p id="tableauPlanPreviewMeta" class="tableau-history-hint"></p></div>
+    <button type="button" class="tableau-arrivals-history-close" onclick="closeTableauPlanPreview()" aria-label="Chiudi visualizzazione">×</button>
+  </div>
+  <p class="tableau-history-hint">Questa è una visualizzazione dello storico: il piano attuale non viene modificato.</p>
+  <div id="tableauPlanPreviewContent" class="tableau-plan-preview-content"></div>
+  <div class="dialog-actions"><button type="button" onclick="closeTableauPlanPreview()">Chiudi</button></div>
+</dialog>
+
 <dialog id="tableauPlanDeleteConfirmDialog" class="tableau-dialog tableau-plan-delete-dialog" aria-labelledby="tableauPlanDeleteConfirmTitle">
   <div class="tableau-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></div>
   <h2 id="tableauPlanDeleteConfirmTitle">Eliminare questo piano?</h2>
@@ -4627,7 +4637,7 @@ function renderTableauPlanHistory() {
   }
   list.innerHTML = ordered.map(snapshot => {
     const pax = snapshot.rows.reduce((total,row) => total + (Number(row.pax) || 0), 0);
-    return `<article class="tableau-history-item"><div><strong>${formatTableauHistoryDate(snapshot.savedAt)}</strong><small>${snapshot.rows.length} ${snapshot.rows.length === 1 ? "tavolo" : "tavoli"} · ${pax} pax</small></div><div class="tableau-history-actions"><button type="button" onclick="restoreTableauPlan('${escapeTableau(snapshot.id)}')">Ripristina</button><button type="button" class="tableau-history-delete" onclick="deleteTableauPlanSnapshot('${escapeTableau(snapshot.id)}')" aria-label="Elimina copia">Elimina</button></div></article>`;
+    return `<article class="tableau-history-item"><div><strong>${formatTableauHistoryDate(snapshot.savedAt)}</strong><small>${snapshot.rows.length} ${snapshot.rows.length === 1 ? "tavolo" : "tavoli"} · ${pax} pax</small></div><div class="tableau-history-actions"><button type="button" onclick="viewTableauPlanSnapshot('${escapeTableau(snapshot.id)}')">Visualizza</button><button type="button" class="tableau-history-delete" onclick="deleteTableauPlanSnapshot('${escapeTableau(snapshot.id)}')" aria-label="Elimina copia">Elimina</button></div></article>`;
   }).join("");
 }
 
@@ -4641,14 +4651,40 @@ function saveCurrentTableauPlan() {
   setTableauSyncStatus("Piano salvato nello storico");
 }
 
-function restoreTableauPlan(id) {
+function viewTableauPlanSnapshot(id) {
   const snapshot = tableauPlanHistory.find(item => item.id === id);
   if (!snapshot) return;
-  if (!confirm("Ripristinare questo piano? I tavoli attualmente presenti saranno sostituiti.")) return;
-  tableauRows = snapshot.rows.map(row => ({...row}));
-  saveTableauRows(true);
-  renderTableau();
-  document.getElementById("tableauPlanHistoryDialog").close();
+  const title = document.getElementById("tableauPlanPreviewTitle");
+  const meta = document.getElementById("tableauPlanPreviewMeta");
+  const content = document.getElementById("tableauPlanPreviewContent");
+  const rows = Array.isArray(snapshot.rows) ? snapshot.rows : [];
+  const totalPax = rows.reduce((total, row) => total + (Number(row.pax) || 0), 0);
+  if (title) title.textContent = "Piano tavoli salvato";
+  if (meta) meta.textContent = `${formatTableauHistoryDate(snapshot.savedAt)} · ${rows.length} ${rows.length === 1 ? "tavolo" : "tavoli"} · ${totalPax} pax`;
+  if (content) {
+    const collator = new Intl.Collator("it", {numeric:true, sensitivity:"base"});
+    const ordered = [...rows].sort((a,b) => collator.compare(String(a.table || ""), String(b.table || "")));
+    content.innerHTML = ordered.length ? ordered.map(row => {
+      const knownTags = (Array.isArray(row.allergenTags) ? row.allergenTags : [])
+        .filter(tag => TABLEAU_ALLERGENS[tag]).map(tag => TABLEAU_ALLERGENS[tag].label);
+      const customTags = (Array.isArray(row.customAllergens) ? row.customAllergens : [])
+        .map(tag => String(tag || "").trim()).filter(Boolean);
+      const tags = [...knownTags, ...customTags];
+      return `<article class="tableau-floor-card tableau-plan-preview-card">
+        <div class="tableau-floor-card-main"><div class="tableau-floor-card-details">
+          <span>Tavolo: <strong>${escapeTableau(row.table || "—")}</strong></span><span class="tableau-floor-separator">-</span>
+          <span>Pax: <strong>${Number(row.pax) || "—"}</strong></span><span class="tableau-floor-separator">-</span>
+          <span>Camera: <strong>${escapeTableau(row.room || "—")}</strong></span>
+        </div></div>
+        ${tags.length ? `<div class="tableau-floor-allergen-tags">${tags.map(tag => `<span class="tableau-floor-allergen-tag">${escapeTableau(tag)}</span>`).join("")}</div>` : ""}
+      </article>`;
+    }).join("") : '<div class="tableau-floor-empty">Questo piano non contiene tavoli.</div>';
+  }
+  document.getElementById("tableauPlanPreviewDialog").showModal();
+}
+
+function closeTableauPlanPreview() {
+  document.getElementById("tableauPlanPreviewDialog").close();
 }
 
 let pendingTableauPlanDeleteId = "";
@@ -6349,5 +6385,15 @@ connectBakerySync();
 .arrivals-table td:nth-child(6) .arrivals-cell-input,.arrivals-table td:nth-child(9) .arrivals-cell-input{width:100%!important;min-width:0!important;max-width:none!important}
 .arrivals-table td:nth-child(5) .arrivals-cell-input,.arrivals-table td:nth-child(7) .arrivals-cell-input,
 .arrivals-table td:nth-child(10) .arrivals-cell-input{width:100%!important;min-width:0!important;max-width:none!important}
+
+
+.tableau-plan-preview-dialog{width:min(650px,calc(100vw - 28px));max-height:86vh;overflow:auto;background:#fbfaf7;color:#292622}
+.tableau-plan-preview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:8px}
+.tableau-plan-preview-heading h2{margin:0 0 5px;font-size:19px;color:#292622}
+.tableau-plan-preview-heading .tableau-history-hint{margin:0}
+.tableau-plan-preview-content{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto;padding:2px}
+.tableau-plan-preview-card{margin:0;cursor:default}
+.tableau-plan-preview-card .tableau-floor-card-actions{display:none!important}
+.tableau-plan-preview-dialog::backdrop{background:#17141199;backdrop-filter:blur(2px)}
 
 </style>

@@ -5025,6 +5025,9 @@ function displayArrivalDateWithoutYear(value) {
 function renderArrivalsTable(rows, mode) {
   if (!rows || !rows.length) return '<div class="arrivals-empty">Nessun cliente presente nella lista.</div>';
   const readonly = mode === "history";
+  // La colonna Cliente si dimensiona sul nominativo più lungo della lista visualizzata.
+  const longestClientLength = rows.reduce((max, row) => Math.max(max, String(row.client ?? "").length), 0);
+  const clientColumnWidth = Math.max(12, longestClientLength + 2);
   const field = (row, key, label, type="text") => {
     const raw = row[key] ?? "";
     const shown = key === "arrival" || key === "departure" ? displayArrivalDateWithoutYear(raw) : raw;
@@ -5032,7 +5035,7 @@ function renderArrivalsTable(rows, mode) {
       ? `<span class="arrivals-readonly">${arrivalsEscape(shown || "—") || "—"}</span>`
       : `<input class="arrivals-cell-input" type="${type}" aria-label="${label}" data-arrival-field="${key}" value="${arrivalsEscape(shown)}" ${type === "number" ? 'min="0" step="1" inputmode="numeric"' : ""}>`;
   };
-  return `<div class="arrivals-table-scroll"><table class="arrivals-table"><thead><tr>
+  return `<div class="arrivals-table-scroll"><table class="arrivals-table" style="--arrivals-client-width:${clientColumnWidth}ch"><thead><tr>
     <th>Arrivato</th><th>Data arrivo</th><th>Camera</th><th>Tavolo</th><th>Cliente</th><th>Pax</th><th>Gruppo</th><th>Data partenza</th><th>Notti</th><th>Trattamento</th>
   </tr></thead><tbody>${rows.map((row,index) => `<tr class="${row.arrived ? "arrived" : ""}" data-arrival-row="${index}">
     <td class="arrivals-check-cell">${readonly ? (row.arrived ? '<span class="arrivals-arrived-mark" aria-label="Arrivato">✓</span>' : '<span class="arrivals-not-arrived-mark">—</span>') : `<input type="checkbox" class="arrivals-arrived-check" data-arrival-arrived ${row.arrived ? "checked" : ""} aria-label="Segna ${arrivalsEscape(row.client)} come arrivato">`}</td>
@@ -5160,14 +5163,44 @@ let tableauArrivalsPendingDeleteId = "";
 function deleteTableauArrivalsHistory(id) {
   const snapshot = tableauArrivalsHistory.find(item => item.id === id);
   if (!snapshot) return;
-  if (tableauArrivalsPendingDeleteId !== id) {
-    tableauArrivalsPendingDeleteId = id;
-    renderTableauArrivalsHistory();
-    setTableauArrivalsStatus(`Premi nuovamente il cestino per eliminare definitivamente la lista del ${snapshot.listDate || "giorno selezionato"}.`);
+  tableauArrivalsPendingDeleteId = id;
+  const oldModal = document.getElementById("tableauArrivalsDeleteModal");
+  if (oldModal) oldModal.remove();
+  const modal = document.createElement("div");
+  modal.id = "tableauArrivalsDeleteModal";
+  modal.className = "arrivals-confirm-overlay";
+  modal.innerHTML = `<div class="arrivals-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="arrivalsDeleteTitle" aria-describedby="arrivalsDeleteDescription">
+    <div class="arrivals-confirm-icon" aria-hidden="true">🗑</div>
+    <h3 id="arrivalsDeleteTitle">Eliminare questa lista?</h3>
+    <p id="arrivalsDeleteDescription">Vuoi eliminare definitivamente dallo storico la lista del <strong>${arrivalsEscape(snapshot.listDate || "giorno selezionato")}</strong>?</p>
+    <p class="arrivals-confirm-note">Questa operazione non elimina la lista arrivi attualmente aperta.</p>
+    <div class="arrivals-confirm-actions">
+      <button type="button" class="arrivals-confirm-cancel" onclick="cancelDeleteTableauArrivalsHistory()">Annulla</button>
+      <button type="button" class="arrivals-confirm-delete" onclick="confirmDeleteTableauArrivalsHistory()">Sì, elimina</button>
+    </div>
+  </div>`;
+  modal.addEventListener("click", event => {
+    if (event.target === modal) cancelDeleteTableauArrivalsHistory();
+  });
+  document.body.appendChild(modal);
+  modal.querySelector(".arrivals-confirm-cancel")?.focus();
+}
+
+function cancelDeleteTableauArrivalsHistory() {
+  tableauArrivalsPendingDeleteId = "";
+  document.getElementById("tableauArrivalsDeleteModal")?.remove();
+}
+
+function confirmDeleteTableauArrivalsHistory() {
+  const id = tableauArrivalsPendingDeleteId;
+  const snapshot = tableauArrivalsHistory.find(item => item.id === id);
+  if (!snapshot) {
+    cancelDeleteTableauArrivalsHistory();
     return;
   }
   tableauArrivalsHistory = tableauArrivalsHistory.filter(item => item.id !== id);
   tableauArrivalsPendingDeleteId = "";
+  document.getElementById("tableauArrivalsDeleteModal")?.remove();
   if (tableauArrivalsViewingHistoryId === id) tableauArrivalsViewingHistoryId = "";
   saveTableauArrivalsState(true);
   renderTableauArrivalsHistory();
@@ -5199,8 +5232,7 @@ function renderTableauArrivalsHistory() {
   list.innerHTML = tableauArrivalsHistory.map(item => {
     const arrived = item.rows.filter(row => row.arrived).length;
     const pax = item.rows.reduce((sum,row) => sum + (Number(row.pax) || 0), 0);
-    const pendingDelete = tableauArrivalsPendingDeleteId === item.id;
-    return `<article class="arrivals-history-card"><div><strong>Lista ${arrivalsEscape(item.listDate || "senza data")}</strong><p>${item.rows.length} clienti · ${pax} pax · ${arrived} arrivati</p><small>Salvata ${new Date(item.savedAt || item.importedAt).toLocaleString("it-IT")}</small></div><div class="arrivals-history-actions"><button type="button" class="primary" onclick="openTableauArrivalsHistoryDetail('${arrivalsEscape(item.id)}')">Apri lista</button><button type="button" class="arrivals-history-delete ${pendingDelete ? "is-pending" : ""}" onclick="deleteTableauArrivalsHistory('${arrivalsEscape(item.id)}')" aria-label="${pendingDelete ? "Conferma eliminazione" : "Elimina lista dallo storico"}" title="${pendingDelete ? "Conferma eliminazione" : "Elimina lista"}">${pendingDelete ? "✓" : "🗑"}</button></div></article>`;
+    return `<article class="arrivals-history-card"><div><strong>Lista ${arrivalsEscape(item.listDate || "senza data")}</strong><p>${item.rows.length} clienti · ${pax} pax · ${arrived} arrivati</p><small>Salvata ${new Date(item.savedAt || item.importedAt).toLocaleString("it-IT")}</small></div><div class="arrivals-history-actions"><button type="button" class="primary" onclick="openTableauArrivalsHistoryDetail('${arrivalsEscape(item.id)}')">Apri lista</button><button type="button" class="arrivals-history-delete" onclick="deleteTableauArrivalsHistory('${arrivalsEscape(item.id)}')" aria-label="Elimina lista dallo storico" title="Elimina lista">🗑</button></div></article>`;
   }).join("");
 }
 
@@ -6050,4 +6082,24 @@ connectBakerySync();
 .arrivals-history-delete:hover{background:#fce8e5;border-color:#c98c84}
 .arrivals-history-delete.is-pending{background:#9b3931;border-color:#9b3931;color:#fff;font-size:17px;font-weight:800}
 @media(max-width:480px){.arrivals-history-card{align-items:center;flex-direction:row}.arrivals-history-actions{width:auto}.arrivals-history-actions .arrivals-history-delete{flex:0 0 32px}}
+
+/* v164: colonna Cliente adattata al nominativo più lungo della lista */
+.arrivals-table th:nth-child(5),.arrivals-table td:nth-child(5){width:var(--arrivals-client-width,12ch);min-width:var(--arrivals-client-width,12ch);max-width:none}
+.arrivals-table td:nth-child(5) .arrivals-cell-input{width:100%;min-width:0;max-width:none;box-sizing:border-box}
+
+
+/* v165: finestra popup di conferma eliminazione lista storico */
+.arrivals-confirm-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(22,25,22,.58);backdrop-filter:blur(3px)}
+.arrivals-confirm-dialog{width:min(100%,420px);box-sizing:border-box;padding:25px 24px 20px;border:1px solid #e4e8e2;border-radius:16px;background:#fff;box-shadow:0 18px 60px rgba(0,0,0,.24);text-align:center;color:#292622}
+.arrivals-confirm-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 auto 12px;border-radius:50%;background:#fff0ed;font-size:22px}
+.arrivals-confirm-dialog h3{margin:0 0 10px;font-size:19px;color:#292622}
+.arrivals-confirm-dialog p{margin:0 0 10px;font-size:14px;line-height:1.5;color:#514b43}
+.arrivals-confirm-dialog .arrivals-confirm-note{font-size:12px;color:#777168}
+.arrivals-confirm-actions{display:flex;justify-content:center;gap:10px;margin-top:20px}
+.arrivals-confirm-actions button{min-width:118px;padding:10px 16px;border:1px solid #d8ddd7;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.arrivals-confirm-cancel{background:#f5f6f3;color:#393d38}
+.arrivals-confirm-delete{background:#b83d32;color:#fff;border-color:#a9342a!important}
+.arrivals-confirm-actions button:focus-visible{outline:3px solid #83a9d0;outline-offset:2px}
+@media(max-width:480px){.arrivals-confirm-dialog{padding:22px 18px 18px}.arrivals-confirm-actions{flex-direction:column-reverse}.arrivals-confirm-actions button{width:100%}}
+
 </style>

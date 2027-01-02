@@ -1439,8 +1439,8 @@ body {padding-bottom:82px}
         <button type="button" class="tableau-allergen-chip" data-allergen="no-uova" aria-pressed="false" onclick="toggleTableauAllergen('no-uova')">No uova</button>
         <button type="button" class="tableau-allergen-chip" data-allergen="nickel" aria-pressed="false" onclick="toggleTableauAllergen('nickel')">Nickel</button>
         <button type="button" class="tableau-allergen-chip tableau-allergen-other" onclick="openCustomTableauAllergenDialog()">Altro +</button>
-        <div id="tableauCustomAllergenOptions" class="tableau-custom-allergen-options" aria-live="polite"></div>
       </div>
+      <div id="tableauCustomAllergenOptions" class="tableau-custom-allergen-options" aria-live="polite"></div>
     </div>
     <div class="dialog-actions">
       <button type="button" onclick="closeTableRegistration()">Annulla</button>
@@ -4389,9 +4389,10 @@ document.getElementById("customTableauAllergenForm").addEventListener("submit", 
     selectedCustomTableauAllergens.push(value);
   }
   renderTableauAllergenButtons();
-  // Per un tavolo già registrato, mostra e salva subito la nota sotto il riquadro.
-  // Per un nuovo tavolo, la nota viene salvata insieme al primo salvataggio del tavolo.
+  // Per un tavolo già registrato aggiorna subito il dato persistito e il Piano tavoli.
+  // Per un nuovo tavolo la nota resta associata al modulo e viene mostrata sotto il riquadro dopo Salva tavolo.
   persistCustomTableauAllergensForEditingRow();
+  if (editingRegisteredTableId) renderTableau();
   closeCustomTableauAllergenDialog();
 });
 
@@ -4617,7 +4618,8 @@ function renderTableau() {
           <button type="button" class="tableau-delete-button" aria-label="Elimina tavolo" title="Elimina tavolo" onclick="deleteRegisteredTable('${escapeTableau(row.id)}')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>
-      ${(Array.isArray(row.allergenTags) && row.allergenTags.length) || (Array.isArray(row.customAllergens) && row.customAllergens.length) ? `<div class="tableau-floor-allergen-tags">${(row.allergenTags || []).filter(tag => TABLEAU_ALLERGENS[tag]).map(tag => { const item = TABLEAU_ALLERGENS[tag]; return `<span class="tableau-floor-allergen-tag" style="--tag-color:${item.color};--tag-bg:${item.background}">${item.label}</span>`; }).join("")}${(row.customAllergens || []).map(tag => `<span class="tableau-floor-allergen-tag tableau-floor-custom-allergen-tag">${escapeTableau(tag)}</span>`).join("")}</div>` : ""}
+      ${(Array.isArray(row.allergenTags) && row.allergenTags.some(tag => TABLEAU_ALLERGENS[tag])) ? `<div class="tableau-floor-allergen-tags">${row.allergenTags.filter(tag => TABLEAU_ALLERGENS[tag]).map(tag => { const item = TABLEAU_ALLERGENS[tag]; return `<span class="tableau-floor-allergen-tag" style="--tag-color:${item.color};--tag-bg:${item.background}">${item.label}</span>`; }).join("")}</div>` : ""}
+      ${(Array.isArray(row.customAllergens) && row.customAllergens.some(tag => String(tag || "").trim())) ? `<div class="tableau-floor-allergen-tags tableau-floor-custom-allergen-tags">${row.customAllergens.filter(tag => String(tag || "").trim()).map(tag => `<span class="tableau-floor-allergen-tag tableau-floor-custom-allergen-tag">${escapeTableau(String(tag).trim())}</span>`).join("")}</div>` : ""}
     </article>`).join("");
 }
 
@@ -5384,7 +5386,8 @@ connectBakerySync();
 #tableRegistrationDialog .tableau-allergen-options{align-items:center}
 #tableRegistrationDialog .tableau-allergen-other{background:#e8f3f1;border-color:#3b8178;color:#28665f}
 #tableRegistrationDialog .tableau-allergen-other:active{background:#d9ebe8}
-#tableRegistrationDialog .tableau-custom-allergen-options{display:contents}
+#tableRegistrationDialog .tableau-custom-allergen-options{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid var(--border,#e5e0d8)}
+.tableau-custom-allergen-options{display:contents}
 #tableRegistrationDialog .tableau-allergen-custom{background:#e8f3f1;border-color:#3b8178;color:#28665f;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .tableau-custom-allergen-dialog{width:min(420px,calc(100vw - 28px))!important}
 .tableau-custom-allergen-hint{margin:0 0 14px;color:#6b6255;font-size:13px;line-height:1.4}

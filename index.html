@@ -5347,3 +5347,28 @@ connectBakerySync();
 .tableau-custom-allergen-hint{margin:0 0 14px;color:#6b6255;font-size:13px;line-height:1.4}
 .tableau-floor-custom-allergen-tag{border-color:#3b8178;background:#e8f3f1;color:#28665f}
 </style>
+
+<style id="tableau-v148-mobile-row-fit">
+/* v148: riga tavolo adattiva; azioni sempre visibili anche su schermi stretti */
+#floorPlanPage,#tableauFloorGrid{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}
+#tableauFloorGrid .tableau-floor-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;padding:7px 9px!important}
+#tableauFloorGrid .tableau-floor-card-main{display:grid!important;grid-template-columns:minmax(0,1fr) 91px!important;align-items:center!important;gap:6px!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+#tableauFloorGrid .tableau-floor-card-details{display:flex!important;flex:initial!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;gap:2px 6px!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;white-space:normal!important}
+#tableauFloorGrid .tableau-floor-card-details>span{display:inline!important;flex:0 0 auto!important;min-width:0!important;max-width:100%!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;font-size:clamp(10px,3vw,12px)!important;line-height:1.35!important;letter-spacing:0!important}
+#tableauFloorGrid .tableau-floor-card-details strong{font-size:clamp(11px,3.2vw,13px)!important;line-height:1.25!important}
+#tableauFloorGrid .tableau-floor-card-details .tableau-floor-separator{display:none!important}
+#tableauFloorGrid .tableau-floor-card-actions{display:grid!important;grid-template-columns:minmax(0,1fr) 32px!important;align-items:center!important;justify-content:stretch!important;gap:5px!important;width:91px!important;min-width:91px!important;max-width:91px!important;box-sizing:border-box!important;padding:0!important;margin:0!important;border:0!important}
+#tableauFloorGrid .tableau-floor-card-actions button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;max-width:100%!important;min-height:32px!important;box-sizing:border-box!important;padding:5px 4px!important;font-size:10px!important;line-height:1!important;white-space:nowrap!important;overflow:visible!important}
+#tableauFloorGrid .tableau-floor-card-actions .tableau-delete-button{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:5px!important}
+#tableauFloorGrid .tableau-floor-card-actions .tableau-delete-button svg{width:16px!important;height:16px!important;flex:0 0 auto!important}
+#tableauFloorGrid .tableau-floor-allergen-tags{max-width:100%!important;box-sizing:border-box!important}
+@media(max-width:360px){
+ #tableauFloorGrid .tableau-floor-card{padding:6px 7px!important}
+ #tableauFloorGrid .tableau-floor-card-main{grid-template-columns:minmax(0,1fr) 84px!important;gap:4px!important}
+ #tableauFloorGrid .tableau-floor-card-actions{grid-template-columns:minmax(0,1fr) 29px!important;width:84px!important;min-width:84px!important;max-width:84px!important;gap:4px!important}
+ #tableauFloorGrid .tableau-floor-card-actions .tableau-delete-button{width:29px!important;min-width:29px!important;height:30px!important;min-height:30px!important}
+ #tableauFloorGrid .tableau-floor-card-details{gap:2px 4px!important}
+ #tableauFloorGrid .tableau-floor-card-details>span{font-size:10px!important}
+ #tableauFloorGrid .tableau-floor-card-details strong{font-size:11px!important}
+}
+</style>

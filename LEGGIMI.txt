@@ -1,4 +1,4 @@
-ORDINI RISTORANTE – TABLEAU HOTEL v172
+ORDINI RISTORANTE – TABLEAU HOTEL v174
 
 Novità:
 - Importazione Excel con due modalità: sostituzione della lista attiva oppure aggiunta alla lista esistente.
@@ -18,3 +18,5 @@ La libreria di lettura Excel viene caricata da jsDelivr; per importare file Exce
 - Nella sezione «Storico liste» della scheda TABLEAU, icona di eliminazione aggiornata con un cestino classico.
 
 - Nel Piano tavoli, «Salva piano attuale» è stato spostato nella barra superiore, a sinistra dei conteggi Tot tavoli, Tot pax e Allergie; rimosso dalla finestra dello storico piani.
+
+- Lo «Storico Liste» si apre ora in una finestra sovrapposta (popup), come «Storico Tavoli», mantenendo consultazione, apertura delle singole liste ed eliminazione degli archivi.

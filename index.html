@@ -1235,6 +1235,16 @@ body {padding-bottom:82px}
  .arrivals-history-card button{font-size:11px;padding:0 9px}
 }
 
+
+.tableau-arrivals-history-dialog{width:min(980px,calc(100vw - 28px));max-width:980px;max-height:88dvh;overflow:auto}
+.tableau-arrivals-history-dialog .arrivals-toolbar{margin:0 0 12px;align-items:center}
+.tableau-arrivals-history-dialog .arrivals-toolbar p{margin:3px 0 0;color:#71695d;font-size:13px}
+.tableau-arrivals-history-dialog .arrivals-history-list{max-height:62dvh;overflow:auto;padding:2px}
+.tableau-arrivals-history-dialog .arrivals-history-card{background:#fff}
+.tableau-arrivals-history-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.tableau-arrivals-history-dialog-heading h2{margin:0}
+.tableau-arrivals-history-close{width:36px;height:36px;border:0;border-radius:9px;background:#f1eee8;color:#514938;font-size:25px;line-height:1;cursor:pointer}
+@media(max-width:600px){.tableau-arrivals-history-dialog{padding:16px}.tableau-arrivals-history-dialog .arrivals-toolbar{align-items:stretch;flex-direction:column}.tableau-arrivals-history-dialog .arrivals-history-card{align-items:flex-start}}
 </style>
 </head>
 
@@ -1295,7 +1305,7 @@ body {padding-bottom:82px}
   </div>
   <div class="header-actions" id="tableauHeaderActions" hidden>
     <button type="button" onclick="openTableauPlanHistory()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h7"/></svg>Storico Tavoli</button>
-    <button type="button" id="arrivalsHistoryTab" aria-controls="arrivalsHistoryPage" aria-selected="false" onclick="switchTableauTab('history')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h7"/></svg>Storico Liste</button>
+    <button type="button" onclick="openTableauArrivalsHistoryDialog()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h7"/></svg>Storico Liste</button>
     <button type="button" onclick="returnToWorkspacePicker()" class="home-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
   </div>
 </div>
@@ -1503,19 +1513,6 @@ body {padding-bottom:82px}
       </section>
       <div id="tableauArrivalsSyncStatus" class="tableau-sync-status" aria-live="polite">Salvataggio locale attivo</div>
     </section>
-    <section id="arrivalsHistoryPage" class="tableau-tab-page" role="tabpanel" aria-labelledby="arrivalsHistoryTab" hidden>
-      <div class="arrivals-toolbar">
-        <div>
-          <h3>Storico liste</h3>
-          <p>Consulta le liste arrivi salvate, senza modificare gli archivi.</p>
-        </div>
-        <button type="button" onclick="renderTableauArrivalsHistory()">Aggiorna</button>
-      </div>
-      <div id="tableauArrivalsHistoryList" class="arrivals-history-list">
-        <div class="arrivals-empty">Non ci sono ancora liste archiviate.</div>
-      </div>
-      <div id="tableauArrivalsHistoryDetail" hidden></div>
-    </section>
     <section id="registerTablePage" class="tableau-tab-page" role="tabpanel" aria-labelledby="registerTableTab" hidden>
       <div class="tableau-register-intro">
         <div>
@@ -1600,6 +1597,22 @@ body {padding-bottom:82px}
   <p class="tableau-history-hint">Salva una copia del piano attuale e recuperala quando ti serve.</p>
   <div id="tableauPlanHistoryList" class="tableau-plan-history-list"></div>
   <div class="dialog-actions"><button type="button" onclick="document.getElementById('tableauPlanHistoryDialog').close()">Chiudi</button></div>
+</dialog>
+
+<dialog id="tableauArrivalsHistoryDialog" class="tableau-dialog tableau-arrivals-history-dialog">
+  <div class="tableau-arrivals-history-dialog-heading">
+    <h2>Storico liste</h2>
+    <button type="button" class="tableau-arrivals-history-close" onclick="closeTableauArrivalsHistoryDialog()" aria-label="Chiudi storico liste">×</button>
+  </div>
+  <div class="arrivals-toolbar">
+    <div><p>Consulta le liste arrivi salvate, senza modificare gli archivi.</p></div>
+    <button type="button" onclick="renderTableauArrivalsHistory()">Aggiorna</button>
+  </div>
+  <div id="tableauArrivalsHistoryList" class="arrivals-history-list">
+    <div class="arrivals-empty">Non ci sono ancora liste archiviate.</div>
+  </div>
+  <div id="tableauArrivalsHistoryDetail" hidden></div>
+  <div class="dialog-actions"><button type="button" onclick="closeTableauArrivalsHistoryDialog()">Chiudi</button></div>
 </dialog>
 
 </main>
@@ -4537,7 +4550,6 @@ function toggleTableauAllergen(tag) {
 function switchTableauTab(which) {
   const pages = {
     arrivals: ["arrivalsListPage", "arrivalsListTab"],
-    history: ["arrivalsHistoryPage", "arrivalsHistoryTab"],
     register: ["registerTablePage", "registerTableTab"],
     floor: ["floorPlanPage", "floorPlanTab"]
   };
@@ -5354,6 +5366,19 @@ function confirmDeleteTableauArrivalsHistory() {
   saveTableauArrivalsState(true);
   renderTableauArrivalsHistory();
   setTableauArrivalsStatus(`Lista del ${snapshot.listDate || "giorno selezionato"} eliminata dallo storico.`);
+}
+
+function openTableauArrivalsHistoryDialog() {
+  tableauArrivalsViewingHistoryId = "";
+  renderTableauArrivalsHistory();
+  document.getElementById("tableauArrivalsHistoryDialog").showModal();
+}
+
+function closeTableauArrivalsHistoryDialog() {
+  const dialog = document.getElementById("tableauArrivalsHistoryDialog");
+  if (dialog && dialog.open) dialog.close();
+  tableauArrivalsViewingHistoryId = "";
+  renderTableauArrivalsHistory();
 }
 
 function renderTableauArrivalsHistory() {
@@ -6228,10 +6253,10 @@ connectBakerySync();
 /* v160: comando elimina compatto nello storico delle liste arrivi */
 .arrivals-history-card{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .arrivals-history-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
-.arrivals-history-delete{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;padding:0;border:1px solid #e3c9c5;border-radius:8px;background:#fff7f6;color:#9b3931;font-size:15px;line-height:1;cursor:pointer}
-.arrivals-history-delete:hover{background:#fce8e5;border-color:#c98c84}.arrivals-history-delete svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.arrivals-history-delete{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;padding:0;border:1px solid #e3c9c5;border-radius:8px;background:#fff7f6;color:#9b3931;font-size:15px;line-height:1;cursor:pointer}
+.arrivals-history-delete:hover{background:#fce8e5;border-color:#c98c84}.arrivals-history-delete svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .arrivals-history-delete.is-pending{background:#9b3931;border-color:#9b3931;color:#fff;font-size:17px;font-weight:800}
-@media(max-width:480px){.arrivals-history-card{align-items:center;flex-direction:row}.arrivals-history-actions{width:auto}.arrivals-history-actions .arrivals-history-delete{flex:0 0 32px}}
+@media(max-width:480px){.arrivals-history-card{align-items:center;flex-direction:row}.arrivals-history-actions{width:auto}.arrivals-history-actions .arrivals-history-delete{flex:0 0 44px}}
 
 /* v164: colonna Cliente adattata al nominativo più lungo della lista */
 .arrivals-table th:nth-child(5),.arrivals-table td:nth-child(5){width:var(--arrivals-client-width,12ch);min-width:var(--arrivals-client-width,12ch);max-width:none}

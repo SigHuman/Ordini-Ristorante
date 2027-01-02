@@ -4637,7 +4637,7 @@ function renderTableauPlanHistory() {
   }
   list.innerHTML = ordered.map(snapshot => {
     const pax = snapshot.rows.reduce((total,row) => total + (Number(row.pax) || 0), 0);
-    return `<article class="tableau-history-item"><div><strong>${formatTableauHistoryDate(snapshot.savedAt)}</strong><small>${snapshot.rows.length} ${snapshot.rows.length === 1 ? "tavolo" : "tavoli"} · ${pax} pax</small></div><div class="tableau-history-actions"><button type="button" onclick="viewTableauPlanSnapshot('${escapeTableau(snapshot.id)}')">Visualizza</button><button type="button" class="tableau-history-delete" onclick="deleteTableauPlanSnapshot('${escapeTableau(snapshot.id)}')" aria-label="Elimina copia">Elimina</button></div></article>`;
+    return `<article class="tableau-history-item"><div><strong>${formatTableauHistoryDate(snapshot.savedAt)}</strong><small>${snapshot.rows.length} ${snapshot.rows.length === 1 ? "tavolo" : "tavoli"} · ${pax} pax</small></div><div class="tableau-history-actions"><button type="button" onclick="viewTableauPlanSnapshot('${escapeTableau(snapshot.id)}')">Visualizza</button><button type="button" onclick="shareTableauPlanSnapshotPDF('${escapeTableau(snapshot.id)}')">Condividi</button><button type="button" class="tableau-history-delete" onclick="deleteTableauPlanSnapshot('${escapeTableau(snapshot.id)}')" aria-label="Elimina copia">Elimina</button></div></article>`;
   }).join("");
 }
 
@@ -4649,6 +4649,113 @@ function saveCurrentTableauPlan() {
   saveTableauRows(true);
   renderTableauPlanHistory();
   setTableauSyncStatus("Piano salvato nello storico");
+}
+
+async function shareTableauPlanSnapshotPDF(id) {
+  const snapshot = tableauPlanHistory.find(item => item.id === id);
+  if (!snapshot) { toast("Piano non trovato nello storico."); return; }
+  const rows = Array.isArray(snapshot.rows) ? [...snapshot.rows] : [];
+  if (!rows.length) { toast("Questo piano non contiene tavoli da condividere."); return; }
+
+  const collator = new Intl.Collator("it", {numeric:true, sensitivity:"base"});
+  rows.sort((a,b) => collator.compare(String(a.table || ""), String(b.table || "")));
+  const totalPax = rows.reduce((total,row) => total + (Number(row.pax) || 0), 0);
+  const savedDate = formatTableauHistoryDate(snapshot.savedAt);
+  const safe = value => String(value ?? "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E]/g, "?")
+    .replace(/([\\()])/g, "\\$1");
+  const pages = [[]];
+  let pageIndex = 0;
+  let y = 690;
+  const add = command => pages[pageIndex].push(command);
+  const rect = (x, yy, w, h, color) => add(`${color} rg ${x} ${yy} ${w} ${h} re f`);
+  const line = (x1, y1, x2, y2, color="0.86 0.89 0.91") => add(`${color} RG 0.55 w ${x1} ${y1} m ${x2} ${y2} l S`);
+  const txt = (value,x,yy,size=9,font="F1",color="0.16 0.20 0.25") => add(`BT /${font} ${size} Tf ${color} rg 1 0 0 1 ${x} ${yy} Tm (${safe(value)}) Tj ET`);
+  const drawHeader = pageNo => {
+    rect(0,742,595,100,"0.10 0.16 0.23");
+    rect(0,738,595,4,"0.12 0.62 0.58");
+    txt("PIANO TAVOLI",40,797,22,"F2","1 1 1");
+    txt("COPIA SALVATA NELLO STORICO",41,777,8,"F2","0.78 0.85 0.89");
+    txt(`Salvato: ${savedDate}`,41,758,9,"F1","1 1 1");
+    txt(`TAVOLI: ${rows.length}`,405,790,8,"F2","0.73 0.91 0.88");
+    txt(`PAX: ${totalPax}`,485,790,8,"F2","0.73 0.91 0.88");
+    txt(`Pagina ${pageNo}`,500,758,8,"F1","0.85 0.89 0.92");
+    rect(40, y-4, 515, 23, "0.91 0.95 0.95");
+    rect(40, y-4, 4, 23, "0.12 0.62 0.58");
+    txt("TAVOLO",52,y+3,8,"F2","0.12 0.24 0.29");
+    txt("CAMERA",125,y+3,8,"F2","0.12 0.24 0.29");
+    txt("PAX",215,y+3,8,"F2","0.12 0.24 0.29");
+    txt("ALLERGIE / INTOLLERANZE",270,y+3,8,"F2","0.12 0.24 0.29");
+    y -= 31;
+  };
+  const newPage = () => { pageIndex++; pages.push([]); y=700; drawHeader(pageIndex+1); };
+  drawHeader(1);
+  rows.forEach((row,index) => {
+    const known = (Array.isArray(row.allergenTags)?row.allergenTags:[])
+      .filter(tag => TABLEAU_ALLERGENS[tag]).map(tag => TABLEAU_ALLERGENS[tag].label);
+    const custom = (Array.isArray(row.customAllergens)?row.customAllergens:[])
+      .map(tag => String(tag || "").trim()).filter(Boolean);
+    const allergens = [...known,...custom];
+    const allergenText = allergens.length ? allergens.join(", ") : "—";
+    const chunks=[]; let rest=safe(allergenText);
+    while(rest.length>52){ let cut=rest.lastIndexOf(" ",52); if(cut<1)cut=52; chunks.push(rest.slice(0,cut)); rest=rest.slice(cut).trim(); }
+    chunks.push(rest);
+    const rowHeight=Math.max(25,chunks.length*11+10);
+    if(y-rowHeight<65) newPage();
+    if(index%2===1) rect(41,y-rowHeight+4,513,rowHeight,"0.975 0.98 0.985");
+    txt(row.table || "—",52,y-5,9,"F2");
+    txt(row.room || "—",125,y-5,9);
+    txt(Number(row.pax)>0?String(Number(row.pax)):"—",215,y-5,9);
+    chunks.forEach((chunk,i)=>txt(chunk,270,y-5-i*11,8));
+    line(48,y-rowHeight+3,554,y-rowHeight+3);
+    y-=rowHeight;
+  });
+  pages.forEach((commands,index)=>{
+    commands.push("0.86 0.89 0.91 RG 0.6 w 40 48 m 555 48 l S");
+    commands.push(`BT /F1 8 Tf 0.48 0.53 0.57 rg 1 0 0 1 40 32 Tm (Piano tavoli - ${safe(savedDate)}) Tj ET`);
+    commands.push(`BT /F1 8 Tf 0.48 0.53 0.57 rg 1 0 0 1 510 32 Tm (${index+1} / ${pages.length}) Tj ET`);
+  });
+
+  const objects=[];
+  const addObject=value=>{objects.push(value);return objects.length;};
+  const regularFont=addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const boldFont=addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+  const pageRefs=[];
+  pages.forEach(commands=>{
+    const stream=commands.join("\n");
+    const streamId=addObject(`<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream`);
+    const pageId=addObject(`<< /Type /Page /Parent PAGES_REF /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${regularFont} 0 R /F2 ${boldFont} 0 R >> >> /Contents ${streamId} 0 R >>`);
+    pageRefs.push(pageId);
+  });
+  const pagesId=addObject(`<< /Type /Pages /Kids [${pageRefs.map(id=>`${id} 0 R`).join(" ")}] /Count ${pageRefs.length} >>`);
+  pageRefs.forEach(id=>{objects[id-1]=objects[id-1].replace("PAGES_REF",`${pagesId} 0 R`);});
+  const catalogId=addObject(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+  let pdf="%PDF-1.4\n"; const offsets=[0];
+  objects.forEach((object,index)=>{offsets.push(new TextEncoder().encode(pdf).length);pdf+=`${index+1} 0 obj\n${object}\nendobj\n`;});
+  const xrefOffset=new TextEncoder().encode(pdf).length;
+  pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach(offset=>{pdf+=`${String(offset).padStart(10,"0")} 00000 n \n`;});
+  pdf+=`trailer\n<< /Size ${objects.length+1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+  const datePart=String(snapshot.savedAt || new Date().toISOString()).slice(0,10).replace(/[^0-9-]/g,"");
+  const file=new File([new TextEncoder().encode(pdf)],`piano-tavoli-${datePart || "storico"}.pdf`,{type:"application/pdf"});
+  if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+    try{
+      await navigator.share({files:[file],title:"Piano tavoli",text:"Piano tavoli salvato in PDF"});
+      toast("PDF condiviso.");
+      return;
+    }catch(error){
+      if(error && error.name==="AbortError") return;
+      console.warn("Condivisione PDF del piano tavoli non riuscita:",error);
+    }
+  }
+  const url=URL.createObjectURL(file);
+  const link=document.createElement("a");
+  link.href=url; link.download=file.name;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  toast("PDF scaricato. Puoi condividerlo dal tuo dispositivo.");
 }
 
 function viewTableauPlanSnapshot(id) {

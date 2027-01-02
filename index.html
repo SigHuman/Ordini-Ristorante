@@ -6584,7 +6584,7 @@ connectBakerySync();
  #tableRegistrationDialog .tableau-registration-grid textarea{height:70px!important;min-height:70px!important;max-height:70px!important;padding:7px 5px!important;font-size:13px!important;}
 }
 
-/* v183: stessa tipografia per numero tavolo, camere e pax */
+/* v184: stessa tipografia per numero tavolo, camere e pax */
 #tableRegistrationDialog .tableau-registration-grid input,
 #tableRegistrationDialog .tableau-registration-grid textarea{
   font-family:inherit!important;
@@ -6597,5 +6597,37 @@ connectBakerySync();
 @media(max-width:380px){
  #tableRegistrationDialog .tableau-registration-grid input,
  #tableRegistrationDialog .tableau-registration-grid textarea{font-size:13px!important;}
+}
+
+
+/* v184: campi più compatti in verticale in Registra tavolo e Modifica tavolo */
+#tableRegistrationDialog .tableau-registration-grid input,
+#tableRegistrationDialog .tableau-registration-grid textarea{
+  height:50px!important;
+  min-height:50px!important;
+  max-height:50px!important;
+  padding:5px 8px!important;
+  line-height:1.05!important;
+}
+#tableRegistrationDialog .tableau-registration-grid textarea{
+  overflow-y:auto!important;
+  resize:none!important;
+}
+@media(max-width:380px){
+  #tableRegistrationDialog .tableau-registration-grid input,
+  #tableRegistrationDialog .tableau-registration-grid textarea{
+    height:48px!important;
+    min-height:48px!important;
+    max-height:48px!important;
+    padding:4px 6px!important;
+  }
+}
+
+
+/* v185: numeri delle camere in nero nel Piano Tavoli */
+#tableauFloorGrid .tableau-floor-card-details .tableau-room-stack,
+#tableauFloorGrid .tableau-floor-card-details .tableau-room-line{
+  color:#000!important;
+  -webkit-text-fill-color:#000!important;
 }
 </style>

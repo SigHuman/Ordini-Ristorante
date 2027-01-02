@@ -28,3 +28,6 @@ Novità v180: nello Storico Tavoli è disponibile il pulsante Condividi per gene
 
 
 Novità v180: è possibile inserire più camere per lo stesso cliente nella Lista arrivi e per lo stesso tavolo in Registra tavolo. Ogni camera viene visualizzata su una riga separata, con spaziatura verticale minima e massimo 3 caratteri per camera.
+
+
+Versione v184: ridotta l’altezza verticale dei campi nella finestra Registra tavolo/Modifica tavolo.

@@ -5053,9 +5053,13 @@ function displayArrivalDateWithoutYear(value) {
 function renderArrivalsTable(rows, mode) {
   if (!rows || !rows.length) return '<div class="arrivals-empty">Nessun cliente presente nella lista.</div>';
   const readonly = mode === "history";
-  // La colonna Cliente si dimensiona sul nominativo più lungo della lista visualizzata.
+  // Le colonne testuali si dimensionano sul contenuto più lungo, con un piccolo margine.
   const longestClientLength = rows.reduce((max, row) => Math.max(max, String(row.client ?? "").length), 0);
-  const clientColumnWidth = Math.max(12, longestClientLength + 2);
+  const longestGroupLength = rows.reduce((max, row) => Math.max(max, String(row.group ?? "").length), 0);
+  const longestTreatmentLength = rows.reduce((max, row) => Math.max(max, String(row.treatment ?? "").length), 0);
+  const clientColumnWidth = Math.max(8, longestClientLength + 2);
+  const groupColumnWidth = Math.max(7, longestGroupLength + 2);
+  const treatmentColumnWidth = Math.max(5, longestTreatmentLength + 2);
   const field = (row, key, label, type="text") => {
     const raw = row[key] ?? "";
     const shown = key === "arrival" || key === "departure" ? displayArrivalDateWithoutYear(raw) : raw;
@@ -5063,7 +5067,7 @@ function renderArrivalsTable(rows, mode) {
       ? `<span class="arrivals-readonly">${arrivalsEscape(shown || "—") || "—"}</span>`
       : `<input class="arrivals-cell-input" type="${type}" aria-label="${label}" data-arrival-field="${key}" value="${arrivalsEscape(shown)}" ${type === "number" ? 'min="0" step="1" inputmode="numeric"' : ""}>`;
   };
-  return `<div class="arrivals-table-scroll"><table class="arrivals-table" style="--arrivals-client-width:${clientColumnWidth}ch"><thead><tr>
+  return `<div class="arrivals-table-scroll"><table class="arrivals-table" style="--arrivals-client-width:${clientColumnWidth}ch;--arrivals-group-width:${groupColumnWidth}ch;--arrivals-treatment-width:${treatmentColumnWidth}ch"><thead><tr>
     <th>Arrivato</th><th>Data arrivo</th><th>Camera</th><th>Tavolo</th><th>Cliente</th><th>Pax</th><th>Gruppo</th><th>Data partenza</th><th>Notti</th><th>Trattamento</th>
   </tr></thead><tbody>${rows.map((row,index) => `<tr class="${row.arrived ? "arrived" : ""}" data-arrival-row="${index}">
     <td class="arrivals-check-cell">${readonly ? (row.arrived ? '<span class="arrivals-arrived-mark" aria-label="Arrivato">✓</span>' : '<span class="arrivals-not-arrived-mark">—</span>') : `<input type="checkbox" class="arrivals-arrived-check" data-arrival-arrived ${row.arrived ? "checked" : ""} aria-label="Segna ${arrivalsEscape(row.client)} come arrivato">`}</td>
@@ -6149,5 +6153,29 @@ connectBakerySync();
 .arrivals-confirm-delete{background:#b83d32;color:#fff;border-color:#a9342a!important}
 .arrivals-confirm-actions button:focus-visible{outline:3px solid #83a9d0;outline-offset:2px}
 @media(max-width:480px){.arrivals-confirm-dialog{padding:22px 18px 18px}.arrivals-confirm-actions{flex-direction:column-reverse}.arrivals-confirm-actions button{width:100%}}
+
+
+/* v167: colonna Gruppo più compatta */
+.arrivals-table th:nth-child(7),.arrivals-table td:nth-child(7){width:76px;min-width:76px;max-width:76px}
+.arrivals-table td:nth-child(7) .arrivals-cell-input{width:100%;min-width:0;max-width:68px;padding-left:3px;padding-right:3px}
+
+
+/* v168: tabella Lista arrivi compatta e adattiva, con piccolo margine leggibile */
+.arrivals-table{width:max-content!important;min-width:100%!important;table-layout:auto!important}
+.arrivals-table th,.arrivals-table td{padding-left:6px!important;padding-right:6px!important}
+.arrivals-table th:nth-child(2),.arrivals-table td:nth-child(2),
+.arrivals-table th:nth-child(8),.arrivals-table td:nth-child(8){width:66px!important;min-width:66px!important;max-width:66px!important}
+.arrivals-table th:nth-child(3),.arrivals-table td:nth-child(3){width:52px!important;min-width:52px!important;max-width:52px!important}
+.arrivals-table th:nth-child(4),.arrivals-table td:nth-child(4){width:48px!important;min-width:48px!important;max-width:48px!important}
+.arrivals-table th:nth-child(5),.arrivals-table td:nth-child(5){width:var(--arrivals-client-width,12ch)!important;min-width:var(--arrivals-client-width,12ch)!important;max-width:none!important}
+.arrivals-table th:nth-child(6),.arrivals-table td:nth-child(6),
+.arrivals-table th:nth-child(9),.arrivals-table td:nth-child(9){width:40px!important;min-width:40px!important;max-width:40px!important}
+.arrivals-table th:nth-child(7),.arrivals-table td:nth-child(7){width:var(--arrivals-group-width,9ch)!important;min-width:var(--arrivals-group-width,9ch)!important;max-width:none!important}
+.arrivals-table th:nth-child(10),.arrivals-table td:nth-child(10){width:var(--arrivals-treatment-width,7ch)!important;min-width:var(--arrivals-treatment-width,7ch)!important;max-width:none!important}
+.arrivals-table td:nth-child(2) .arrivals-cell-input,.arrivals-table td:nth-child(8) .arrivals-cell-input{width:100%!important;min-width:0!important;max-width:none!important}
+.arrivals-table td:nth-child(3) .arrivals-cell-input,.arrivals-table td:nth-child(4) .arrivals-cell-input,
+.arrivals-table td:nth-child(6) .arrivals-cell-input,.arrivals-table td:nth-child(9) .arrivals-cell-input{width:100%!important;min-width:0!important;max-width:none!important}
+.arrivals-table td:nth-child(5) .arrivals-cell-input,.arrivals-table td:nth-child(7) .arrivals-cell-input,
+.arrivals-table td:nth-child(10) .arrivals-cell-input{width:100%!important;min-width:0!important;max-width:none!important}
 
 </style>

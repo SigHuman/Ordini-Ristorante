@@ -4309,15 +4309,26 @@ document.getElementById("tableRegistrationForm").addEventListener("submit", even
 });
 
 function renderTableau() {
+  const tableNumberCollator = new Intl.Collator("it", { numeric: true, sensitivity: "base" });
   const sorted = [...tableauRows].sort((a,b) => {
-    const an = Number.parseInt(a.table,10), bn = Number.parseInt(b.table,10);
-    if (!a.table && b.table) return 1;
-    if (a.table && !b.table) return -1;
-    const aNumeric = Number.isFinite(an) && String(an) === a.table.trim();
-    const bNumeric = Number.isFinite(bn) && String(bn) === b.table.trim();
-    if (aNumeric && bNumeric && an !== bn) return an-bn;
-    if (aNumeric !== bNumeric) return aNumeric ? -1 : 1;
-    return a.table.localeCompare(b.table,"it",{numeric:true,sensitivity:"base"});
+    const at = String(a.table || "").trim();
+    const bt = String(b.table || "").trim();
+    if (!at && bt) return 1;
+    if (at && !bt) return -1;
+    if (!at && !bt) return 0;
+
+    // Ordina i numeri di tavolo con eventuale suffisso alfabetico:
+    // 18, 18A, 18B, 19, 19A, 19C, 20.
+    const am = at.match(/^(\d+)\s*([a-z]*)$/i);
+    const bm = bt.match(/^(\d+)\s*([a-z]*)$/i);
+    if (am && bm) {
+      const numberDifference = Number(am[1]) - Number(bm[1]);
+      if (numberDifference) return numberDifference;
+      return tableNumberCollator.compare(am[2], bm[2]);
+    }
+    if (am !== null && bm === null) return -1;
+    if (am === null && bm !== null) return 1;
+    return tableNumberCollator.compare(at, bt);
   });
   const grid = document.getElementById("tableauFloorGrid");
   const count = document.getElementById("tableauFloorCount");
@@ -4336,7 +4347,7 @@ function renderTableau() {
       <div class="tableau-floor-card-details"><span>Tavolo: <strong>${escapeTableau(row.table || "—")}</strong></span><span class="tableau-floor-separator">-</span><span>Pax: <strong>${row.pax ? row.pax : "—"}</strong></span><span class="tableau-floor-separator">-</span><span>Camera: <strong>${escapeTableau(row.room || "—")}</strong></span></div>
       <div class="tableau-floor-card-actions">
         <button type="button" onclick="openTableRegistration('${escapeTableau(row.id)}')">Modifica</button>
-        <button type="button" class="tableau-delete-button" onclick="deleteRegisteredTable('${escapeTableau(row.id)}')">Elimina</button>
+        <button type="button" class="tableau-delete-button" aria-label="Elimina tavolo" title="Elimina tavolo" onclick="deleteRegisteredTable('${escapeTableau(row.id)}')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </article>`).join("");
 }
@@ -5012,4 +5023,26 @@ connectBakerySync();
 #tableauFloorGrid .tableau-floor-card-actions .tableau-delete-button{border-color:#e7d2ce!important;background:#fbf3f1!important;color:#9a453d!important}
 #tableauFloorGrid .tableau-floor-empty{width:100%;max-width:100%;box-sizing:border-box;padding:18px 14px;border:1px dashed #cfc3af;border-radius:11px;background:#fbf9f5;color:#756b5b;text-align:center;font-size:13px;line-height:1.45}
 @media(max-width:390px){#tableauFloorGrid .tableau-floor-card{gap:5px!important;padding:8px 7px!important}#tableauFloorGrid .tableau-floor-card-details{gap:3px!important}#tableauFloorGrid .tableau-floor-card-details>span{font-size:9px!important}#tableauFloorGrid .tableau-floor-card-details strong{font-size:10px!important}#tableauFloorGrid .tableau-floor-card-actions{gap:3px!important}#tableauFloorGrid .tableau-floor-card-actions button{padding:5px 5px!important;font-size:9px!important;min-height:28px!important}}
+</style>
+
+
+<style id="tableau-v137-card-polish">
+/* v137: testi più leggibili, righe più basse e cestino al posto di Elimina */
+#tableauFloorGrid{gap:5px!important}
+#tableauFloorGrid .tableau-floor-card{padding:5px 9px!important;gap:7px!important;min-height:0!important;border-radius:9px!important}
+#tableauFloorGrid .tableau-floor-card-details{gap:clamp(3px,1vw,8px)!important}
+#tableauFloorGrid .tableau-floor-card-details>span{font-size:clamp(11px,3vw,13px)!important;line-height:1.2!important}
+#tableauFloorGrid .tableau-floor-card-details strong{font-size:clamp(12px,3.2vw,14px)!important;line-height:1.2!important}
+#tableauFloorGrid .tableau-floor-card-actions{gap:4px!important}
+#tableauFloorGrid .tableau-floor-card-actions button{min-height:27px!important;padding:4px 7px!important;font-size:10px!important}
+#tableauFloorGrid .tableau-floor-card-actions .tableau-delete-button{width:29px!important;min-width:29px!important;height:27px!important;padding:4px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+#tableauFloorGrid .tableau-delete-button svg{display:block!important;width:16px!important;height:16px!important}
+@media(max-width:390px){
+ #tableauFloorGrid .tableau-floor-card{padding:5px 6px!important;gap:4px!important}
+ #tableauFloorGrid .tableau-floor-card-details{gap:3px!important}
+ #tableauFloorGrid .tableau-floor-card-details>span{font-size:10.5px!important}
+ #tableauFloorGrid .tableau-floor-card-details strong{font-size:11.5px!important}
+ #tableauFloorGrid .tableau-floor-card-actions button{padding:4px 5px!important;min-height:26px!important}
+ #tableauFloorGrid .tableau-floor-card-actions .tableau-delete-button{width:27px!important;min-width:27px!important;height:26px!important}
+}
 </style>

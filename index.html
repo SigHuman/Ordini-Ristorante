@@ -1075,6 +1075,9 @@ body {padding-bottom:82px}
 .tableau-floor-counts{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .tableau-floor-count{border-radius:999px;background:#eee7d9;color:#5e4720;padding:7px 12px;font-size:12px;font-weight:800;white-space:nowrap}
 .tableau-floor-pax-total{border-radius:999px;background:#eee7d9;color:#5e4720;padding:7px 12px;font-size:12px;font-weight:800;white-space:nowrap}
+.tableau-floor-allergies-filter{border:1px solid #d8c8a9;border-radius:999px;background:#fff;color:#5e4720;padding:7px 12px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.tableau-floor-allergies-filter[aria-pressed="true"]{background:#292622;border-color:#292622;color:#f5e8ca;box-shadow:0 2px 7px rgba(41,38,34,.16)}
+.tableau-floor-allergies-filter:focus-visible{outline:3px solid #c9a96e;outline-offset:2px}
 .tableau-floor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px;align-items:start}
 .tableau-floor-card{min-width:0;border:1px solid #ded7c9;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(41,38,34,.06);padding:15px}
 .tableau-floor-card-top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee9df;padding-bottom:12px}
@@ -1395,7 +1398,7 @@ body {padding-bottom:82px}
     <section id="floorPlanPage" class="tableau-tab-page" role="tabpanel" aria-labelledby="floorPlanTab" hidden>
       <div class="tableau-floor-heading">
         <div><h3>Piano tavoli</h3></div>
-        <div class="tableau-floor-counts"><span id="tableauFloorCount" class="tableau-floor-count">0 tavoli</span><span id="tableauFloorPaxTotal" class="tableau-floor-pax-total">0 pax</span></div>
+        <div class="tableau-floor-counts"><span id="tableauFloorCount" class="tableau-floor-count">0 tavoli</span><span id="tableauFloorPaxTotal" class="tableau-floor-pax-total">0 pax</span><button type="button" id="tableauAllergiesFilter" class="tableau-floor-allergies-filter" aria-pressed="false" onclick="toggleTableauAllergiesFilter()">Allergie</button></div>
       </div>
       <div class="tableau-floor-search-wrap">
         <input id="tableauFloorSearch" class="tableau-floor-search" type="search" inputmode="search" autocomplete="off" placeholder="Cerca per numero tavolo o camera..." aria-label="Cerca tavolo per numero tavolo o camera" oninput="renderTableau()">
@@ -4360,9 +4363,21 @@ function closeCustomTableauAllergenDialog() {
   document.getElementById("customTableauAllergenDialog").close();
 }
 
+function persistCustomTableauAllergensForEditingRow() {
+  if (!editingRegisteredTableId) return;
+  const existing = tableauRows.find(item => item.id === editingRegisteredTableId);
+  if (!existing) return;
+  tableauRows = tableauRows.map(item => item.id === editingRegisteredTableId
+    ? normalizeTableauRow({...item, customAllergens: [...selectedCustomTableauAllergens]})
+    : item);
+  saveTableauRows(true);
+  renderTableau();
+}
+
 function removeCustomTableauAllergen(index) {
   selectedCustomTableauAllergens.splice(index, 1);
   renderTableauAllergenButtons();
+  persistCustomTableauAllergensForEditingRow();
 }
 
 document.getElementById("customTableauAllergenForm").addEventListener("submit", event => {
@@ -4374,6 +4389,9 @@ document.getElementById("customTableauAllergenForm").addEventListener("submit", 
     selectedCustomTableauAllergens.push(value);
   }
   renderTableauAllergenButtons();
+  // Per un tavolo già registrato, mostra e salva subito la nota sotto il riquadro.
+  // Per un nuovo tavolo, la nota viene salvata insieme al primo salvataggio del tavolo.
+  persistCustomTableauAllergensForEditingRow();
   closeCustomTableauAllergenDialog();
 });
 
@@ -4514,6 +4532,21 @@ document.getElementById("tableRegistrationForm").addEventListener("submit", even
   closeTableRegistration();
 });
 
+let tableauAllergiesFilterActive = false;
+
+function tableauRowHasAllergyOrIntolerance(row) {
+  // Vegano e vegetariano sono preferenze alimentari, non allergie/intolleranze.
+  const allergyTags = (Array.isArray(row.allergenTags) ? row.allergenTags : [])
+    .filter(tag => Boolean(TABLEAU_ALLERGENS[tag]));
+  const custom = Array.isArray(row.customAllergens) ? row.customAllergens.filter(value => String(value || "").trim()) : [];
+  return allergyTags.length > 0 || custom.length > 0;
+}
+
+function toggleTableauAllergiesFilter() {
+  tableauAllergiesFilterActive = !tableauAllergiesFilterActive;
+  renderTableau();
+}
+
 function renderTableau() {
   const tableNumberCollator = new Intl.Collator("it", { numeric: true, sensitivity: "base" });
   const sorted = [...tableauRows].sort((a,b) => {
@@ -4542,11 +4575,16 @@ function renderTableau() {
   const summary = document.getElementById("tableauRegisterSummary");
   const searchInput = document.getElementById("tableauFloorSearch");
   const searchTerm = searchInput ? searchInput.value.trim().toLocaleLowerCase("it") : "";
-  const filtered = searchTerm ? sorted.filter(row =>
+  const allergyFiltered = tableauAllergiesFilterActive
+    ? sorted.filter(tableauRowHasAllergyOrIntolerance)
+    : sorted;
+  const filtered = searchTerm ? allergyFiltered.filter(row =>
     String(row.table || "").toLocaleLowerCase("it").includes(searchTerm) ||
     String(row.room || "").toLocaleLowerCase("it").includes(searchTerm)
-  ) : sorted;
-  if (count) count.textContent = searchTerm
+  ) : allergyFiltered;
+  const allergiesButton = document.getElementById("tableauAllergiesFilter");
+  if (allergiesButton) allergiesButton.setAttribute("aria-pressed", String(tableauAllergiesFilterActive));
+  if (count) count.textContent = (searchTerm || tableauAllergiesFilterActive)
     ? filtered.length + " / " + sorted.length + " trovati"
     : sorted.length + (sorted.length === 1 ? " tavolo" : " tavoli");
   if (paxTotal) {
@@ -4562,7 +4600,12 @@ function renderTableau() {
     return;
   }
   if (!filtered.length) {
-    grid.innerHTML = '<div class="tableau-floor-empty">Nessun tavolo trovato. Prova con un altro numero di tavolo o di camera.</div>';
+    const emptyMessage = tableauAllergiesFilterActive
+      ? (searchTerm
+          ? 'Nessun tavolo con allergie o intolleranze corrisponde alla ricerca.'
+          : 'Nessun tavolo registrato con allergie o intolleranze.')
+      : 'Nessun tavolo trovato. Prova con un altro numero di tavolo o di camera.';
+    grid.innerHTML = `<div class="tableau-floor-empty">${emptyMessage}</div>`;
     return;
   }
   grid.innerHTML = filtered.map(row => `

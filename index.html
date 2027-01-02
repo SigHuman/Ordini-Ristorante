@@ -4745,6 +4745,7 @@ let tableauArrivalsCurrent = null;
 let tableauArrivalsHistory = [];
 let tableauArrivalsPreview = null;
 let tableauArrivalsPreviewMeta = null;
+let tableauArrivalsConfirmReplaceArmed = false;
 let tableauArrivalsViewingHistoryId = "";
 let tableauArrivalsRemoteReady = false;
 let tableauArrivalsLocalDirty = false;
@@ -4985,6 +4986,9 @@ async function handleTableauArrivalsFile(input) {
     const workbook = XLSX.read(buffer, {type:"array", cellDates:false});
     tableauArrivalsPreview = parseTableauArrivalsWorkbook(workbook, file.name);
     tableauArrivalsPreviewMeta = {fileName:file.name};
+    tableauArrivalsConfirmReplaceArmed = false;
+    const confirmButton = document.querySelector("#tableauArrivalsPreviewActions button.primary");
+    if (confirmButton) confirmButton.textContent = "Conferma lista";
     renderTableauArrivals();
     setTableauArrivalsStatus(`Anteprima pronta: ${tableauArrivalsPreview.rows.length} clienti letti da “${file.name}”. Controlla i dati e conferma.`);
   } catch (error) {
@@ -5019,13 +5023,13 @@ function renderArrivalsTable(rows, mode) {
       : `<input class="arrivals-cell-input" type="${type}" aria-label="${label}" data-arrival-field="${key}" value="${arrivalsEscape(shown)}" ${type === "number" ? 'min="0" step="1" inputmode="numeric"' : ""}>`;
   };
   return `<div class="arrivals-table-scroll"><table class="arrivals-table"><thead><tr>
-    <th>Arrivato</th><th>Data arrivo</th><th>Camera</th><th>Tavolo</th><th>Cliente</th><th>Gruppo</th><th>Pax</th><th>Notti</th><th>Data partenza</th><th>Trattamento</th>
+    <th>Arrivato</th><th>Data arrivo</th><th>Camera</th><th>Tavolo</th><th>Cliente</th><th>Pax</th><th>Gruppo</th><th>Data partenza</th><th>Notti</th><th>Trattamento</th>
   </tr></thead><tbody>${rows.map((row,index) => `<tr class="${row.arrived ? "arrived" : ""}" data-arrival-row="${index}">
     <td class="arrivals-check-cell">${readonly ? (row.arrived ? '<span class="arrivals-arrived-mark" aria-label="Arrivato">✓</span>' : '<span class="arrivals-not-arrived-mark">—</span>') : `<input type="checkbox" class="arrivals-arrived-check" data-arrival-arrived ${row.arrived ? "checked" : ""} aria-label="Segna ${arrivalsEscape(row.client)} come arrivato">`}</td>
     <td>${field(row,"arrival","Data arrivo")}</td><td>${field(row,"room","Camera")}</td><td>${field(row,"table","Tavolo")}</td>
-    <td>${field(row,"client","Cliente")}</td><td>${field(row,"group","Gruppo")}</td>
-    <td>${field(row,"pax","Pax","number")}</td><td>${field(row,"nights","Notti","number")}</td><td>${field(row,"departure","Data partenza")}</td>
-    <td>${field(row,"treatment","Trattamento")}</td>
+    <td>${field(row,"client","Cliente")}</td><td>${field(row,"pax","Pax","number")}</td>
+    <td>${field(row,"group","Gruppo")}</td><td>${field(row,"departure","Data partenza")}</td>
+    <td>${field(row,"nights","Notti","number")}</td><td>${field(row,"treatment","Trattamento")}</td>
   </tr>`).join("")}</tbody></table></div>`;
 }
 
@@ -5095,21 +5099,35 @@ function updateArrivalsSummaryOnly() {
 }
 
 function confirmTableauArrivalsImport() {
-  if (!tableauArrivalsPreview || !tableauArrivalsPreview.rows.length) return;
-  if (tableauArrivalsCurrent && tableauArrivalsCurrent.rows.length &&
-      !window.confirm("Confermi la sostituzione della lista arrivi attuale? La lista precedente non verrà archiviata automaticamente.")) return;
+  if (!tableauArrivalsPreview || !tableauArrivalsPreview.rows.length) {
+    setTableauArrivalsStatus("Nessuna anteprima da confermare. Seleziona prima un file Excel.");
+    return;
+  }
+  // Evita window.confirm: in alcune finestre incorporate viene bloccato e il click sembra non fare nulla.
+  if (tableauArrivalsCurrent && tableauArrivalsCurrent.rows.length && !tableauArrivalsConfirmReplaceArmed) {
+    tableauArrivalsConfirmReplaceArmed = true;
+    const button = document.querySelector("#tableauArrivalsPreviewActions button.primary");
+    if (button) button.textContent = "Conferma sostituzione";
+    setTableauArrivalsStatus("Attenzione: esiste già una lista attiva. Premi «Conferma sostituzione» per sostituirla; la lista precedente non verrà archiviata automaticamente.");
+    return;
+  }
+  const importedCount = tableauArrivalsPreview.rows.length;
   tableauArrivalsCurrent = tableauArrivalsPreview;
   tableauArrivalsPreview = null;
   tableauArrivalsPreviewMeta = null;
+  tableauArrivalsConfirmReplaceArmed = false;
   tableauArrivalsViewingHistoryId = "";
   saveTableauArrivalsState(true);
   renderTableauArrivals();
-  setTableauArrivalsStatus(`Lista confermata: ${tableauArrivalsCurrent.rows.length} clienti. Puoi assegnare stanza e tavolo, segnare gli arrivi e salvarla nello storico.`);
+  setTableauArrivalsStatus(`Lista confermata: ${importedCount} clienti. Puoi assegnare camera e tavolo, segnare gli arrivi e salvarla nello storico.`);
 }
 
 function cancelTableauArrivalsPreview() {
   tableauArrivalsPreview = null;
   tableauArrivalsPreviewMeta = null;
+  tableauArrivalsConfirmReplaceArmed = false;
+  const button = document.querySelector("#tableauArrivalsPreviewActions button.primary");
+  if (button) button.textContent = "Conferma lista";
   renderTableauArrivals();
   setTableauArrivalsStatus(tableauArrivalsCurrent
     ? `Lista attiva: ${tableauArrivalsCurrent.rows.length} clienti.`
@@ -5125,6 +5143,25 @@ function saveCurrentArrivalsToHistory() {
   saveTableauArrivalsState(true);
   renderTableauArrivalsHistory();
   setTableauArrivalsStatus(`Lista del ${snapshot.listDate || "giorno selezionato"} salvata nello storico (${snapshot.rows.length} clienti).`);
+}
+
+let tableauArrivalsPendingDeleteId = "";
+
+function deleteTableauArrivalsHistory(id) {
+  const snapshot = tableauArrivalsHistory.find(item => item.id === id);
+  if (!snapshot) return;
+  if (tableauArrivalsPendingDeleteId !== id) {
+    tableauArrivalsPendingDeleteId = id;
+    renderTableauArrivalsHistory();
+    setTableauArrivalsStatus(`Premi nuovamente il cestino per eliminare definitivamente la lista del ${snapshot.listDate || "giorno selezionato"}.`);
+    return;
+  }
+  tableauArrivalsHistory = tableauArrivalsHistory.filter(item => item.id !== id);
+  tableauArrivalsPendingDeleteId = "";
+  if (tableauArrivalsViewingHistoryId === id) tableauArrivalsViewingHistoryId = "";
+  saveTableauArrivalsState(true);
+  renderTableauArrivalsHistory();
+  setTableauArrivalsStatus(`Lista del ${snapshot.listDate || "giorno selezionato"} eliminata dallo storico.`);
 }
 
 function renderTableauArrivalsHistory() {
@@ -5152,7 +5189,8 @@ function renderTableauArrivalsHistory() {
   list.innerHTML = tableauArrivalsHistory.map(item => {
     const arrived = item.rows.filter(row => row.arrived).length;
     const pax = item.rows.reduce((sum,row) => sum + (Number(row.pax) || 0), 0);
-    return `<article class="arrivals-history-card"><div><strong>Lista ${arrivalsEscape(item.listDate || "senza data")}</strong><p>${item.rows.length} clienti · ${pax} pax · ${arrived} arrivati</p><small>Salvata ${new Date(item.savedAt || item.importedAt).toLocaleString("it-IT")}</small></div><button type="button" class="primary" onclick="openTableauArrivalsHistoryDetail('${arrivalsEscape(item.id)}')">Apri lista</button></article>`;
+    const pendingDelete = tableauArrivalsPendingDeleteId === item.id;
+    return `<article class="arrivals-history-card"><div><strong>Lista ${arrivalsEscape(item.listDate || "senza data")}</strong><p>${item.rows.length} clienti · ${pax} pax · ${arrived} arrivati</p><small>Salvata ${new Date(item.savedAt || item.importedAt).toLocaleString("it-IT")}</small></div><div class="arrivals-history-actions"><button type="button" class="primary" onclick="openTableauArrivalsHistoryDetail('${arrivalsEscape(item.id)}')">Apri lista</button><button type="button" class="arrivals-history-delete ${pendingDelete ? "is-pending" : ""}" onclick="deleteTableauArrivalsHistory('${arrivalsEscape(item.id)}')" aria-label="${pendingDelete ? "Conferma eliminazione" : "Elimina lista dallo storico"}" title="${pendingDelete ? "Conferma eliminazione" : "Elimina lista"}">${pendingDelete ? "✓" : "🗑"}</button></div></article>`;
   }).join("");
 }
 
@@ -5984,12 +6022,22 @@ connectBakerySync();
 <style>
 /* v156: widths aligned with the reordered arrivals columns */
 .arrivals-table td:nth-child(2) .arrivals-cell-input,
-.arrivals-table td:nth-child(9) .arrivals-cell-input{min-width:58px;max-width:76px}
+.arrivals-table td:nth-child(8) .arrivals-cell-input{min-width:58px;max-width:76px}
 .arrivals-table td:nth-child(3) .arrivals-cell-input,
 .arrivals-table td:nth-child(4) .arrivals-cell-input{min-width:48px;max-width:68px}
 .arrivals-table td:nth-child(5) .arrivals-cell-input{min-width:120px;max-width:155px}
-.arrivals-table td:nth-child(6) .arrivals-cell-input{min-width:72px;max-width:105px}
-.arrivals-table td:nth-child(7) .arrivals-cell-input,
-.arrivals-table td:nth-child(8) .arrivals-cell-input{min-width:38px;max-width:52px}
+.arrivals-table td:nth-child(6) .arrivals-cell-input,
+.arrivals-table td:nth-child(9) .arrivals-cell-input{min-width:38px;max-width:52px}
+.arrivals-table td:nth-child(7) .arrivals-cell-input{min-width:72px;max-width:105px}
 .arrivals-table td:nth-child(10) .arrivals-cell-input{min-width:58px;max-width:78px}
+</style>
+
+<style>
+/* v160: comando elimina compatto nello storico delle liste arrivi */
+.arrivals-history-card{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.arrivals-history-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.arrivals-history-delete{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;padding:0;border:1px solid #e3c9c5;border-radius:8px;background:#fff7f6;color:#9b3931;font-size:15px;line-height:1;cursor:pointer}
+.arrivals-history-delete:hover{background:#fce8e5;border-color:#c98c84}
+.arrivals-history-delete.is-pending{background:#9b3931;border-color:#9b3931;color:#fff;font-size:17px;font-weight:800}
+@media(max-width:480px){.arrivals-history-card{align-items:center;flex-direction:row}.arrivals-history-actions{width:auto}.arrivals-history-actions .arrivals-history-delete{flex:0 0 32px}}
 </style>

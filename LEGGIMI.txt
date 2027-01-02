@@ -1,3 +1,13 @@
-ORDINI RISTORANTE – TABLEAU HOTEL v147
+ORDINI RISTORANTE – TABLEAU HOTEL v154
 
-Aggiornamento: aggiunto il pulsante “Altro +” nella finestra Registra tavolo. Permette di inserire una o più specifiche allergie/intolleranze; le etichette personalizzate vengono salvate con il tavolo, ricaricate in Modifica e visualizzate nel Piano tavoli. La dicitura del pulsante predefinito è “Spezie/Cereali”. Service worker aggiornato alla cache v147.
+Novità:
+- Nuova scheda Lista arrivi, con importazione Excel .xls e .xlsx.
+- Riconoscimento automatico del foglio stampe e delle intestazioni previste.
+- Anteprima modificabile prima della conferma.
+- Campi Stanza e Tavolo compilabili manualmente.
+- Casella Arrivato indipendente per ogni cliente; la riga diventa verde chiaro.
+- Salvataggio manuale delle liste nello Storico liste e consultazione degli archivi.
+- Storico e lista arrivi salvati su un percorso Firebase separato da SALA, BAR e Piano tavoli.
+- Nome file e numero di righe variabili.
+
+La libreria di lettura Excel viene caricata da jsDelivr; per importare file Excel è necessaria la connessione internet.

@@ -1155,6 +1155,67 @@ body {padding-bottom:82px}
 @media(max-width:600px){.tableau-heading{align-items:flex-start;flex-direction:column}.tableau-heading>button{width:100%}.tableau-panel{padding:12px}.tableau-table{min-width:900px}.tableau-form-grid{grid-template-columns:1fr 1fr}.tableau-dialog{padding:16px;max-height:88dvh;overflow-y:auto}}
 @media(max-width:360px){.tableau-form-grid{grid-template-columns:1fr}}
 
+
+/* TABLEAU HOTEL – Lista arrivi e storico */
+.arrivals-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:4px 0 14px}
+.arrivals-toolbar h3{margin:0;color:#292622;font-size:18px}
+.arrivals-toolbar p{margin:5px 0 0;color:#718078;font-size:12px}
+.arrivals-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.arrivals-upload-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 15px;border:1px solid #d8d0c2;border-radius:9px;background:#fff;color:#514938;font-weight:750;font-size:13px;cursor:pointer}
+.arrivals-upload-button:hover{background:#f7f4ed}
+.arrivals-actions button,.arrivals-toolbar>button,.arrivals-preview-actions button{min-height:42px;padding:0 14px;border:1px solid #d8d0c2;border-radius:9px;background:#fff;color:#514938;font-weight:750;cursor:pointer}
+.arrivals-actions button.primary,.arrivals-preview-actions button.primary,.arrivals-history-card button.primary{background:#292622;color:#f5e8ca;border-color:#292622}
+.arrivals-actions button:disabled{opacity:.45;cursor:not-allowed}
+.arrivals-status{padding:11px 13px;border-radius:9px;background:#f4f1e9;color:#51452f;font-size:12px;margin:12px 0}
+.arrivals-summary{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.arrivals-summary span{display:inline-flex;gap:4px;align-items:center;padding:7px 10px;border-radius:8px;background:#eef2ed;color:#435348;font-size:12px}
+.arrivals-preview-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid #d9e7d8;border-radius:10px;background:#f2f8f0;margin:12px 0;color:#345a39;font-size:12px}
+.arrivals-preview-actions>span{color:#617365}
+.arrivals-preview-actions>div{display:flex;gap:7px;margin-left:auto}
+.arrivals-table-wrap{width:100%;min-width:0}
+.arrivals-table-scroll{width:100%;overflow:auto;border:1px solid #e1e8e3;border-radius:10px;-webkit-overflow-scrolling:touch}
+.arrivals-table{width:100%;min-width:1180px;border-collapse:separate;border-spacing:0;font-size:12px}
+.arrivals-table th{position:sticky;top:0;z-index:1;background:#292622;color:#f5e8ca;padding:11px 8px;text-align:left;white-space:nowrap;font-size:11px}
+.arrivals-table td{padding:5px 6px;border-bottom:1px solid #e8ece8;background:#fff;white-space:nowrap}
+.arrivals-table tbody tr:last-child td{border-bottom:0}
+.arrivals-table tbody tr.arrived td{background:#e5f3e2}
+.arrivals-table tbody tr.arrived:hover td{background:#dcefd8}
+.arrivals-table tbody tr:not(.arrived):hover td{background:#f8f6f0}
+.arrivals-table td:first-child,.arrivals-table th:first-child{text-align:center;width:58px}
+.arrivals-arrived-check{width:19px;height:19px;accent-color:#478b43;cursor:pointer}
+.arrivals-cell-input{box-sizing:border-box;width:100%;min-width:58px;max-width:180px;padding:7px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:#292622;font:inherit}
+.arrivals-cell-input:focus{outline:2px solid #8ab88a;border-color:#8ab88a;background:#fff}
+.arrivals-table td:nth-child(3) .arrivals-cell-input{min-width:145px;font-weight:700}
+.arrivals-table td:nth-child(4) .arrivals-cell-input{min-width:95px}
+.arrivals-table td:nth-child(9) .arrivals-cell-input,.arrivals-table td:nth-child(10) .arrivals-cell-input{min-width:70px}
+.arrivals-readonly{display:inline-block;padding:6px 5px}
+.arrivals-arrived-mark{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;background:#478b43;color:white;font-weight:900}
+.arrivals-not-arrived-mark{color:#a7aea7}
+.arrivals-empty{padding:28px 16px;text-align:center;border:1px dashed #d8d0c2;border-radius:10px;background:#faf9f6;color:#7a756b;font-size:13px}
+.arrivals-history-list{display:grid;gap:9px}
+.arrivals-history-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border:1px solid #e1e8e3;border-radius:10px;background:#fff}
+.arrivals-history-card strong{color:#292622}
+.arrivals-history-card p{margin:4px 0;color:#647166;font-size:12px}
+.arrivals-history-card small{color:#879087;font-size:11px}
+.arrivals-history-card button{min-height:38px;padding:0 12px;border-radius:8px;font-weight:750;cursor:pointer}
+#arrivalsHistoryPage #tableauArrivalsHistoryDetail .arrivals-table{min-width:1180px}
+@media(max-width:700px){
+ .arrivals-toolbar{align-items:stretch;flex-direction:column}
+ .arrivals-actions{display:grid;grid-template-columns:1fr 1fr}
+ .arrivals-upload-button,.arrivals-actions button{width:100%;box-sizing:border-box;text-align:center}
+ .arrivals-preview-actions{align-items:flex-start;flex-direction:column}
+ .arrivals-preview-actions>div{margin-left:0;width:100%}
+ .arrivals-preview-actions>div button{flex:1}
+ .arrivals-history-card{align-items:flex-start}
+ .arrivals-history-card button{flex:0 0 auto}
+}
+@media(max-width:430px){
+ .arrivals-actions{grid-template-columns:1fr}
+ .arrivals-summary span{font-size:11px;padding:6px 8px}
+ .arrivals-history-card{gap:8px;padding:11px}
+ .arrivals-history-card button{font-size:11px;padding:0 9px}
+}
+
 </style>
 </head>
 
@@ -1384,11 +1445,53 @@ body {padding-bottom:82px}
         <p class="tableau-subtitle">Registrazione e disposizione dei tavoli</p>
       </div>
     </div>
-    <div class="tableau-main-tabs" role="tablist" aria-label="Gestione tavoli">
-      <button type="button" class="tableau-main-tab active" id="registerTableTab" role="tab" aria-selected="true" aria-controls="registerTablePage" onclick="switchTableauTab('register')">Registra tavolo</button>
+    <div class="tableau-main-tabs" role="tablist" aria-label="Gestione TABLEAU HOTEL">
+      <button type="button" class="tableau-main-tab active" id="arrivalsListTab" role="tab" aria-selected="true" aria-controls="arrivalsListPage" onclick="switchTableauTab('arrivals')">Lista arrivi</button>
+      <button type="button" class="tableau-main-tab" id="arrivalsHistoryTab" role="tab" aria-selected="false" aria-controls="arrivalsHistoryPage" onclick="switchTableauTab('history')">Storico liste</button>
+      <button type="button" class="tableau-main-tab" id="registerTableTab" role="tab" aria-selected="false" aria-controls="registerTablePage" onclick="switchTableauTab('register')">Registra tavolo</button>
       <button type="button" class="tableau-main-tab" id="floorPlanTab" role="tab" aria-selected="false" aria-controls="floorPlanPage" onclick="switchTableauTab('floor')">Piano tavoli</button>
     </div>
-    <section id="registerTablePage" class="tableau-tab-page active" role="tabpanel" aria-labelledby="registerTableTab">
+    <section id="arrivalsListPage" class="tableau-tab-page active" role="tabpanel" aria-labelledby="arrivalsListTab">
+      <div class="arrivals-toolbar">
+        <div>
+          <h3>Lista arrivi</h3>
+          <p>Importa il file Excel, controlla i dati e aggiorna gli arrivi dei clienti.</p>
+        </div>
+        <div class="arrivals-actions">
+          <label class="arrivals-upload-button" for="tableauArrivalsFile">＋ Importa Excel</label>
+          <input id="tableauArrivalsFile" type="file" accept=".xls,.xlsx" hidden onchange="handleTableauArrivalsFile(this)">
+          <button type="button" class="primary" id="saveArrivalsHistoryButton" onclick="saveCurrentArrivalsToHistory()" disabled>Salva nello storico</button>
+        </div>
+      </div>
+      <div id="tableauArrivalsStatus" class="arrivals-status" aria-live="polite">Nessuna lista caricata. Seleziona un file Excel per iniziare.</div>
+      <div id="tableauArrivalsSummary" class="arrivals-summary" hidden></div>
+      <div id="tableauArrivalsPreviewActions" class="arrivals-preview-actions" hidden>
+        <strong>Anteprima importazione</strong>
+        <span>Controlla e correggi i dati prima di confermare.</span>
+        <div>
+          <button type="button" onclick="cancelTableauArrivalsPreview()">Annulla</button>
+          <button type="button" class="primary" onclick="confirmTableauArrivalsImport()">Conferma lista</button>
+        </div>
+      </div>
+      <div id="tableauArrivalsTableWrap" class="arrivals-table-wrap">
+        <div class="arrivals-empty">La lista arrivi comparirà qui dopo l'importazione.</div>
+      </div>
+      <div id="tableauArrivalsSyncStatus" class="tableau-sync-status" aria-live="polite">Salvataggio locale attivo</div>
+    </section>
+    <section id="arrivalsHistoryPage" class="tableau-tab-page" role="tabpanel" aria-labelledby="arrivalsHistoryTab" hidden>
+      <div class="arrivals-toolbar">
+        <div>
+          <h3>Storico liste</h3>
+          <p>Consulta le liste arrivi salvate, senza modificare gli archivi.</p>
+        </div>
+        <button type="button" onclick="renderTableauArrivalsHistory()">Aggiorna</button>
+      </div>
+      <div id="tableauArrivalsHistoryList" class="arrivals-history-list">
+        <div class="arrivals-empty">Non ci sono ancora liste archiviate.</div>
+      </div>
+      <div id="tableauArrivalsHistoryDetail" hidden></div>
+    </section>
+    <section id="registerTablePage" class="tableau-tab-page" role="tabpanel" aria-labelledby="registerTableTab" hidden>
       <div class="tableau-register-intro">
         <div>
           <h3>Registra un nuovo tavolo</h3>
@@ -1703,6 +1806,7 @@ body {padding-bottom:82px}
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 /* Firebase: account tecnico condiviso. La password non viene salvata nel codice. */
 const firebaseConfig = {
@@ -1731,6 +1835,7 @@ function startFirebase() {
     connectBarData();
     connectBarHistorySync();
     connectTableauSync();
+    connectTableauArrivalsSync();
   } catch (error) {
     console.error("Firebase non disponibile:", error);
     toast("Collegamento al database non riuscito.");
@@ -4408,16 +4513,21 @@ function toggleTableauAllergen(tag) {
 }
 
 function switchTableauTab(which) {
-  const isRegister = which === "register";
-  document.getElementById("registerTablePage").hidden = !isRegister;
-  document.getElementById("floorPlanPage").hidden = isRegister;
-  document.getElementById("registerTablePage").classList.toggle("active", isRegister);
-  document.getElementById("floorPlanPage").classList.toggle("active", !isRegister);
-  document.getElementById("registerTableTab").classList.toggle("active", isRegister);
-  document.getElementById("floorPlanTab").classList.toggle("active", !isRegister);
-  document.getElementById("registerTableTab").setAttribute("aria-selected", String(isRegister));
-  document.getElementById("floorPlanTab").setAttribute("aria-selected", String(!isRegister));
-  if (!isRegister) renderTableau();
+  const pages = {
+    arrivals: ["arrivalsListPage", "arrivalsListTab"],
+    history: ["arrivalsHistoryPage", "arrivalsHistoryTab"],
+    register: ["registerTablePage", "registerTableTab"],
+    floor: ["floorPlanPage", "floorPlanTab"]
+  };
+  Object.entries(pages).forEach(([key, ids]) => {
+    const active = key === which;
+    const page = document.getElementById(ids[0]);
+    const tab = document.getElementById(ids[1]);
+    if (page) { page.hidden = !active; page.classList.toggle("active", active); }
+    if (tab) { tab.classList.toggle("active", active); tab.setAttribute("aria-selected", String(active)); }
+  });
+  if (which === "history") renderTableauArrivalsHistory();
+  if (which === "floor") renderTableau();
 }
 
 function openTableRegistration(id = "") {
@@ -4625,6 +4735,424 @@ function renderTableau() {
       ${(Array.isArray(row.customAllergens) && row.customAllergens.some(tag => String(tag || "").trim())) ? `<div class="tableau-floor-allergen-tags tableau-floor-custom-allergen-tags">${row.customAllergens.filter(tag => String(tag || "").trim()).map(tag => `<span class="tableau-floor-allergen-tag tableau-floor-custom-allergen-tag">${escapeTableau(String(tag).trim())}</span>`).join("")}</div>` : ""}
     </article>`).join("");
 }
+
+
+
+// TABLEAU HOTEL – Lista arrivi. Archivio separato dai dati di SALA, BAR e Piano tavoli.
+const TABLEAU_ARRIVALS_STORAGE_KEY = "hotelBellevueTableauArrivals_v1";
+const TABLEAU_ARRIVALS_FIREBASE_PATH = "ordiniRistorante/tableauHotelArrivalsState";
+let tableauArrivalsCurrent = null;
+let tableauArrivalsHistory = [];
+let tableauArrivalsPreview = null;
+let tableauArrivalsPreviewMeta = null;
+let tableauArrivalsViewingHistoryId = "";
+let tableauArrivalsRemoteReady = false;
+let tableauArrivalsLocalDirty = false;
+let tableauArrivalsApplyingRemote = false;
+let tableauArrivalsLastWriteAt = 0;
+let tableauArrivalsSaveTimer = null;
+
+try {
+  const storedArrivals = JSON.parse(localStorage.getItem(TABLEAU_ARRIVALS_STORAGE_KEY) || "null");
+  if (storedArrivals && typeof storedArrivals === "object") {
+    tableauArrivalsCurrent = normalizeArrivalsList(storedArrivals.current);
+    tableauArrivalsHistory = Array.isArray(storedArrivals.history)
+      ? storedArrivals.history.map(normalizeArrivalsList).filter(Boolean) : [];
+  }
+} catch (error) {
+  console.warn("Liste arrivi locali non leggibili:", error);
+}
+
+function normalizeArrivalsRow(row) {
+  if (!row || typeof row !== "object") return null;
+  return {
+    id: String(row.id || ("arrival-" + Date.now() + "-" + Math.random().toString(36).slice(2,8))),
+    arrival: String(row.arrival || ""),
+    client: String(row.client || "").trim(),
+    group: String(row.group || "").trim(),
+    pax: Math.max(0, Number(row.pax) || 0),
+    nights: Math.max(0, Number(row.nights) || 0),
+    departure: String(row.departure || ""),
+    treatment: String(row.treatment || "").trim().toUpperCase(),
+    room: String(row.room || "").trim(),
+    table: String(row.table || "").trim(),
+    arrived: !!row.arrived
+  };
+}
+
+function normalizeArrivalsList(list) {
+  if (!list || typeof list !== "object" || !Array.isArray(list.rows)) return null;
+  return {
+    id: String(list.id || ("arrivals-" + Date.now() + "-" + Math.random().toString(36).slice(2,8))),
+    sourceFile: String(list.sourceFile || ""),
+    listDate: String(list.listDate || ""),
+    importedAt: String(list.importedAt || new Date().toISOString()),
+    savedAt: String(list.savedAt || ""),
+    rows: list.rows.map(normalizeArrivalsRow).filter(row => row && row.client)
+  };
+}
+
+function getTableauArrivalsPayload() {
+  return {
+    current: tableauArrivalsCurrent,
+    history: tableauArrivalsHistory,
+    updatedAt: tableauArrivalsLastWriteAt || Date.now()
+  };
+}
+
+function setTableauArrivalsSyncStatus(message) {
+  const node = document.getElementById("tableauArrivalsSyncStatus");
+  if (node) node.textContent = message;
+}
+
+function connectTableauArrivalsSync() {
+  if (!sharedDatabase || tableauArrivalsRemoteReady) return;
+  const ref = sharedDatabase.ref(TABLEAU_ARRIVALS_FIREBASE_PATH);
+  ref.on("value", snapshot => {
+    const remote = snapshot.val();
+    if (!tableauArrivalsRemoteReady && tableauArrivalsLocalDirty) {
+      tableauArrivalsRemoteReady = true;
+      const payload = getTableauArrivalsPayload();
+      tableauArrivalsApplyingRemote = true;
+      ref.set(payload).then(() => {
+        tableauArrivalsLocalDirty = false;
+        setTableauArrivalsSyncStatus("Sincronizzato");
+      }).catch(error => {
+        tableauArrivalsLocalDirty = true;
+        console.error("Prima sincronizzazione Lista arrivi non riuscita:", error);
+        setTableauArrivalsSyncStatus("Errore di sincronizzazione");
+      }).finally(() => { tableauArrivalsApplyingRemote = false; });
+      return;
+    }
+    if (tableauArrivalsLocalDirty && remote && Number(remote.updatedAt || 0) < tableauArrivalsLastWriteAt) return;
+    tableauArrivalsApplyingRemote = true;
+    if (remote && typeof remote === "object") {
+      tableauArrivalsCurrent = normalizeArrivalsList(remote.current);
+      tableauArrivalsHistory = Array.isArray(remote.history)
+        ? remote.history.map(normalizeArrivalsList).filter(Boolean) : [];
+      try { localStorage.setItem(TABLEAU_ARRIVALS_STORAGE_KEY, JSON.stringify(getTableauArrivalsPayload())); } catch (_) {}
+      renderTableauArrivals();
+      renderTableauArrivalsHistory();
+    } else if (!remote) {
+      ref.set(getTableauArrivalsPayload()).catch(error => {
+        console.error("Inizializzazione cloud Lista arrivi non riuscita:", error);
+        setTableauArrivalsSyncStatus("Sincronizzazione non disponibile");
+      });
+    }
+    tableauArrivalsApplyingRemote = false;
+    tableauArrivalsRemoteReady = true;
+    tableauArrivalsLocalDirty = false;
+    setTableauArrivalsSyncStatus("Sincronizzato");
+  }, error => {
+    console.error("Sincronizzazione Lista arrivi non riuscita:", error);
+    setTableauArrivalsSyncStatus("Errore di sincronizzazione");
+  });
+}
+
+function saveTableauArrivalsState(immediate = false) {
+  if (tableauArrivalsApplyingRemote) return;
+  tableauArrivalsLocalDirty = true;
+  tableauArrivalsLastWriteAt = Date.now();
+  const payload = getTableauArrivalsPayload();
+  payload.updatedAt = tableauArrivalsLastWriteAt;
+  try {
+    localStorage.setItem(TABLEAU_ARRIVALS_STORAGE_KEY, JSON.stringify(payload));
+  } catch (error) {
+    console.error("Salvataggio locale Lista arrivi non riuscito:", error);
+    setTableauArrivalsSyncStatus("Errore di salvataggio locale");
+    return;
+  }
+  if (!sharedDatabase || !tableauArrivalsRemoteReady) {
+    setTableauArrivalsSyncStatus("Salvato su questo dispositivo; sincronizzazione cloud in attesa");
+    return;
+  }
+  clearTimeout(tableauArrivalsSaveTimer);
+  const write = () => {
+    const currentPayload = getTableauArrivalsPayload();
+    currentPayload.updatedAt = tableauArrivalsLastWriteAt;
+    setTableauArrivalsSyncStatus("Salvataggio…");
+    sharedDatabase.ref(TABLEAU_ARRIVALS_FIREBASE_PATH).set(currentPayload).then(() => {
+      tableauArrivalsLocalDirty = false;
+      setTableauArrivalsSyncStatus("Sincronizzato");
+    }).catch(error => {
+      console.error("Salvataggio cloud Lista arrivi non riuscito:", error);
+      setTableauArrivalsSyncStatus("Errore di sincronizzazione");
+    });
+  };
+  if (immediate) write();
+  else tableauArrivalsSaveTimer = setTimeout(write, 250);
+}
+
+function arrivalsEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[ch]));
+}
+
+function parseArrivalDate(value, yearHint = "") {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const match = raw.match(/^(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?$/);
+  if (!match) return raw;
+  let year = match[3] || yearHint || "";
+  if (year && year.length === 2) year = "20" + year;
+  return year ? `${match[1].padStart(2,"0")}/${match[2].padStart(2,"0")}/${year}` : `${match[1].padStart(2,"0")}/${match[2].padStart(2,"0")}`;
+}
+
+function extractYear(value) {
+  const match = String(value ?? "").match(/(?:^|[^\d])\d{1,2}[./-]\d{1,2}[./-](\d{4})(?:$|[^\d])/);
+  return match ? match[1] : "";
+}
+
+function parseTableauArrivalsWorkbook(workbook, fileName) {
+  if (!window.XLSX) throw new Error("Il lettore Excel non è disponibile. Controlla la connessione e riprova.");
+  const preferred = workbook.SheetNames.find(name => String(name).trim().toLocaleLowerCase("it") === "stampe");
+  const sheetName = preferred || workbook.SheetNames.find(name => {
+    const sheet = workbook.Sheets[name];
+    const rows = XLSX.utils.sheet_to_json(sheet, {header:1, raw:false, defval:""});
+    return rows.some(row => row.some(cell => String(cell).trim().toLocaleLowerCase("it") === "cliente"));
+  });
+  if (!sheetName) throw new Error("Non trovo un foglio con la struttura della lista arrivi.");
+  const matrix = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {header:1, raw:false, defval:""});
+  const norm = value => String(value ?? "").trim().toLocaleLowerCase("it").replace(/[.\s_-]/g, "");
+  let headerIndex = -1;
+  let columns = {};
+  for (let r = 0; r < Math.min(matrix.length, 80); r++) {
+    const row = matrix[r].map(norm);
+    const find = (...names) => row.findIndex(cell => names.includes(cell));
+    const candidate = {
+      arrival: find("dataarr", "arrivo", "dataarrivo"),
+      client: find("cliente", "client", "nominativo"),
+      group: find("gruppo", "group"),
+      pax: find("pax", "persone"),
+      nights: find("notti", "nights"),
+      departure: find("datapart", "partenza", "datapartenza"),
+      treatment: find("arran", "arrangiamento", "trattamento")
+    };
+    if (candidate.arrival >= 0 && candidate.client >= 0 && candidate.pax >= 0 &&
+        candidate.nights >= 0 && candidate.departure >= 0 && candidate.treatment >= 0) {
+      headerIndex = r; columns = candidate; break;
+    }
+  }
+  if (headerIndex < 0) throw new Error("Le intestazioni non corrispondono al formato atteso (Data Arr, Cliente, Gruppo, Pax, Notti, Data Part, Arran.).");
+  let listDate = "";
+  for (let r = 0; r < Math.min(headerIndex, 8) && !listDate; r++) {
+    for (const cell of (matrix[r] || [])) {
+      const year = extractYear(cell);
+      if (year) { listDate = parseArrivalDate(String(cell).replace(/-/g,"/"), year); break; }
+    }
+  }
+  const get = (row, index) => index >= 0 ? String(row[index] ?? "").trim() : "";
+  const dataRows = [];
+  for (let r = headerIndex + 1; r < matrix.length; r++) {
+    const row = matrix[r] || [];
+    const client = get(row, columns.client);
+    if (!client || /^tot(?:ale)?\b/i.test(client)) continue;
+    const paxText = get(row, columns.pax);
+    const nightsText = get(row, columns.nights);
+    const departureRaw = get(row, columns.departure);
+    const arrivalRaw = get(row, columns.arrival);
+    const numericPax = Number(String(paxText).replace(",", "."));
+    const numericNights = Number(String(nightsText).replace(",", "."));
+    // Scarta righe di note o totali prive dei campi numerici principali.
+    if (!Number.isFinite(numericPax) || !Number.isFinite(numericNights)) continue;
+    const yearHint = extractYear(departureRaw) || extractYear(listDate);
+    const arrival = parseArrivalDate(arrivalRaw, yearHint);
+    const departure = parseArrivalDate(departureRaw, yearHint);
+    if (!listDate && arrival) listDate = arrival;
+    dataRows.push(normalizeArrivalsRow({
+      arrival, client, group:get(row, columns.group),
+      pax:numericPax, nights:numericNights, departure,
+      treatment:get(row, columns.treatment), room:"", table:"", arrived:false
+    }));
+  }
+  if (!dataRows.length) throw new Error("Il foglio è stato letto, ma non contiene righe cliente valide.");
+  return {
+    id:"arrivals-" + Date.now() + "-" + Math.random().toString(36).slice(2,7),
+    sourceFile:fileName,
+    listDate,
+    importedAt:new Date().toISOString(),
+    rows:dataRows
+  };
+}
+
+async function handleTableauArrivalsFile(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  try {
+    if (!/\.(xlsx|xls)$/i.test(file.name)) throw new Error("Seleziona un file Excel .xls oppure .xlsx.");
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, {type:"array", cellDates:false});
+    tableauArrivalsPreview = parseTableauArrivalsWorkbook(workbook, file.name);
+    tableauArrivalsPreviewMeta = {fileName:file.name};
+    renderTableauArrivals();
+    setTableauArrivalsStatus(`Anteprima pronta: ${tableauArrivalsPreview.rows.length} clienti letti da “${file.name}”. Controlla i dati e conferma.`);
+  } catch (error) {
+    console.error("Importazione Excel Lista arrivi non riuscita:", error);
+    setTableauArrivalsStatus(error.message || "Non è stato possibile leggere il file Excel.");
+    tableauArrivalsPreview = null;
+    renderTableauArrivals();
+  } finally {
+    input.value = "";
+  }
+}
+
+function setTableauArrivalsStatus(message) {
+  const node = document.getElementById("tableauArrivalsStatus");
+  if (node) node.textContent = message;
+}
+
+function renderArrivalsTable(rows, mode) {
+  if (!rows || !rows.length) return '<div class="arrivals-empty">Nessun cliente presente nella lista.</div>';
+  const readonly = mode === "history";
+  const preview = mode === "preview";
+  const field = (row, key, label, type="text") => readonly
+    ? `<span class="arrivals-readonly">${arrivalsEscape(row[key] ?? "—") || "—"}</span>`
+    : `<input class="arrivals-cell-input" type="${type}" aria-label="${label}" data-arrival-field="${key}" value="${arrivalsEscape(row[key] ?? "")}" ${type === "number" ? 'min="0" step="1" inputmode="numeric"' : ""}>`;
+  return `<div class="arrivals-table-scroll"><table class="arrivals-table"><thead><tr>
+    <th>Arrivato</th><th>Data arrivo</th><th>Cliente</th><th>Gruppo</th><th>Pax</th><th>Notti</th><th>Data partenza</th><th>Trattamento</th><th>Stanza</th><th>Tavolo</th>
+  </tr></thead><tbody>${rows.map((row,index) => `<tr class="${row.arrived ? "arrived" : ""}" data-arrival-row="${index}">
+    <td class="arrivals-check-cell">${readonly ? (row.arrived ? '<span class="arrivals-arrived-mark" aria-label="Arrivato">✓</span>' : '<span class="arrivals-not-arrived-mark">—</span>') : `<input type="checkbox" class="arrivals-arrived-check" data-arrival-arrived ${row.arrived ? "checked" : ""} aria-label="Segna ${arrivalsEscape(row.client)} come arrivato">`}</td>
+    <td>${field(row,"arrival","Data arrivo")}</td><td>${field(row,"client","Cliente")}</td><td>${field(row,"group","Gruppo")}</td>
+    <td>${field(row,"pax","Pax","number")}</td><td>${field(row,"nights","Notti","number")}</td><td>${field(row,"departure","Data partenza")}</td>
+    <td>${field(row,"treatment","Trattamento")}</td><td>${field(row,"room","Stanza")}</td><td>${field(row,"table","Tavolo")}</td>
+  </tr>`).join("")}</tbody></table></div>`;
+}
+
+function renderTableauArrivals() {
+  const wrap = document.getElementById("tableauArrivalsTableWrap");
+  const summary = document.getElementById("tableauArrivalsSummary");
+  const previewActions = document.getElementById("tableauArrivalsPreviewActions");
+  const saveHistoryButton = document.getElementById("saveArrivalsHistoryButton");
+  if (!wrap) return;
+  const isPreview = !!tableauArrivalsPreview;
+  const active = isPreview ? tableauArrivalsPreview : tableauArrivalsCurrent;
+  if (previewActions) previewActions.hidden = !isPreview;
+  if (saveHistoryButton) saveHistoryButton.disabled = !tableauArrivalsCurrent || !tableauArrivalsCurrent.rows.length;
+  if (!active) {
+    if (summary) summary.hidden = true;
+    wrap.innerHTML = '<div class="arrivals-empty">La lista arrivi comparirà qui dopo l’importazione.</div>';
+    return;
+  }
+  const arrived = active.rows.filter(row => row.arrived).length;
+  const totalPax = active.rows.reduce((sum,row) => sum + (Number(row.pax) || 0), 0);
+  if (summary) {
+    summary.hidden = false;
+    summary.innerHTML = `<span><strong>${active.rows.length}</strong> clienti</span><span><strong>${totalPax}</strong> pax</span><span><strong>${arrived}</strong> arrivati</span><span>Lista: <strong>${arrivalsEscape(active.listDate || "data non indicata")}</strong></span>`;
+  }
+  wrap.innerHTML = renderArrivalsTable(active.rows, isPreview ? "preview" : "current");
+  wrap.querySelectorAll("[data-arrival-field]").forEach(input => {
+    input.addEventListener("change", event => {
+      const index = Number(event.target.closest("[data-arrival-row]")?.dataset.arrivalRow);
+      const key = event.target.dataset.arrivalField;
+      const target = isPreview ? tableauArrivalsPreview : tableauArrivalsCurrent;
+      if (!target || !target.rows[index]) return;
+      let value = event.target.value;
+      if (key === "pax" || key === "nights") value = Math.max(0, Number(value) || 0);
+      target.rows[index][key] = value;
+      if (!isPreview) {
+        saveTableauArrivalsState();
+        updateArrivalsSummaryOnly();
+      }
+    });
+  });
+  wrap.querySelectorAll("[data-arrival-arrived]").forEach(check => {
+    check.addEventListener("change", event => {
+      const index = Number(event.target.closest("[data-arrival-row]")?.dataset.arrivalRow);
+      const target = isPreview ? tableauArrivalsPreview : tableauArrivalsCurrent;
+      if (!target || !target.rows[index]) return;
+      target.rows[index].arrived = !!event.target.checked;
+      event.target.closest("tr")?.classList.toggle("arrived", !!event.target.checked);
+      if (!isPreview) {
+        saveTableauArrivalsState();
+        updateArrivalsSummaryOnly();
+      }
+    });
+  });
+}
+
+function updateArrivalsSummaryOnly() {
+  const active = tableauArrivalsCurrent;
+  const summary = document.getElementById("tableauArrivalsSummary");
+  if (!active || !summary) return;
+  const arrived = active.rows.filter(row => row.arrived).length;
+  const totalPax = active.rows.reduce((sum,row) => sum + (Number(row.pax) || 0), 0);
+  summary.innerHTML = `<span><strong>${active.rows.length}</strong> clienti</span><span><strong>${totalPax}</strong> pax</span><span><strong>${arrived}</strong> arrivati</span><span>Lista: <strong>${arrivalsEscape(active.listDate || "data non indicata")}</strong></span>`;
+}
+
+function confirmTableauArrivalsImport() {
+  if (!tableauArrivalsPreview || !tableauArrivalsPreview.rows.length) return;
+  if (tableauArrivalsCurrent && tableauArrivalsCurrent.rows.length &&
+      !window.confirm("Confermi la sostituzione della lista arrivi attuale? La lista precedente non verrà archiviata automaticamente.")) return;
+  tableauArrivalsCurrent = tableauArrivalsPreview;
+  tableauArrivalsPreview = null;
+  tableauArrivalsPreviewMeta = null;
+  tableauArrivalsViewingHistoryId = "";
+  saveTableauArrivalsState(true);
+  renderTableauArrivals();
+  setTableauArrivalsStatus(`Lista confermata: ${tableauArrivalsCurrent.rows.length} clienti. Puoi assegnare stanza e tavolo, segnare gli arrivi e salvarla nello storico.`);
+}
+
+function cancelTableauArrivalsPreview() {
+  tableauArrivalsPreview = null;
+  tableauArrivalsPreviewMeta = null;
+  renderTableauArrivals();
+  setTableauArrivalsStatus(tableauArrivalsCurrent
+    ? `Lista attiva: ${tableauArrivalsCurrent.rows.length} clienti.`
+    : "Importazione annullata. Puoi selezionare un altro file Excel.");
+}
+
+function saveCurrentArrivalsToHistory() {
+  if (!tableauArrivalsCurrent || !tableauArrivalsCurrent.rows.length) return;
+  const snapshot = JSON.parse(JSON.stringify(tableauArrivalsCurrent));
+  snapshot.id = "history-" + Date.now() + "-" + Math.random().toString(36).slice(2,7);
+  snapshot.savedAt = new Date().toISOString();
+  tableauArrivalsHistory.unshift(snapshot);
+  saveTableauArrivalsState(true);
+  renderTableauArrivalsHistory();
+  setTableauArrivalsStatus(`Lista del ${snapshot.listDate || "giorno selezionato"} salvata nello storico (${snapshot.rows.length} clienti).`);
+}
+
+function renderTableauArrivalsHistory() {
+  const list = document.getElementById("tableauArrivalsHistoryList");
+  const detail = document.getElementById("tableauArrivalsHistoryDetail");
+  if (!list || !detail) return;
+  if (tableauArrivalsViewingHistoryId) {
+    const snapshot = tableauArrivalsHistory.find(item => item.id === tableauArrivalsViewingHistoryId);
+    if (snapshot) {
+      list.hidden = true;
+      detail.hidden = false;
+      const arrived = snapshot.rows.filter(row => row.arrived).length;
+      detail.innerHTML = `<div class="arrivals-toolbar"><div><h3>Lista del ${arrivalsEscape(snapshot.listDate || "data non indicata")}</h3><p>${snapshot.rows.length} clienti · ${arrived} arrivati · Salvata ${new Date(snapshot.savedAt || snapshot.importedAt).toLocaleString("it-IT")}</p></div><button type="button" onclick="closeTableauArrivalsHistoryDetail()">← Torna allo storico</button></div>${renderArrivalsTable(snapshot.rows,"history")}`;
+      return;
+    }
+    tableauArrivalsViewingHistoryId = "";
+  }
+  list.hidden = false;
+  detail.hidden = true;
+  detail.innerHTML = "";
+  if (!tableauArrivalsHistory.length) {
+    list.innerHTML = '<div class="arrivals-empty">Non ci sono ancora liste archiviate. Apri “Lista arrivi” e premi “Salva nello storico”.</div>';
+    return;
+  }
+  list.innerHTML = tableauArrivalsHistory.map(item => {
+    const arrived = item.rows.filter(row => row.arrived).length;
+    const pax = item.rows.reduce((sum,row) => sum + (Number(row.pax) || 0), 0);
+    return `<article class="arrivals-history-card"><div><strong>Lista ${arrivalsEscape(item.listDate || "senza data")}</strong><p>${item.rows.length} clienti · ${pax} pax · ${arrived} arrivati</p><small>Salvata ${new Date(item.savedAt || item.importedAt).toLocaleString("it-IT")}</small></div><button type="button" class="primary" onclick="openTableauArrivalsHistoryDetail('${arrivalsEscape(item.id)}')">Apri lista</button></article>`;
+  }).join("");
+}
+
+function openTableauArrivalsHistoryDetail(id) {
+  tableauArrivalsViewingHistoryId = id;
+  renderTableauArrivalsHistory();
+}
+function closeTableauArrivalsHistoryDetail() {
+  tableauArrivalsViewingHistoryId = "";
+  renderTableauArrivalsHistory();
+}
+
+renderTableauArrivals();
+renderTableauArrivalsHistory();
 
 
 render();

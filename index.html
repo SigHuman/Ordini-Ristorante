@@ -4799,6 +4799,8 @@ function normalizeArrivalsList(list) {
     listDate: String(list.listDate || ""),
     importedAt: String(list.importedAt || new Date().toISOString()),
     savedAt: String(list.savedAt || ""),
+    sourceCurrentId: String(list.sourceCurrentId || ""),
+    updatedAt: String(list.updatedAt || ""),
     rows: list.rows.map(normalizeArrivalsRow).filter(row => row && row.client)
   };
 }
@@ -4860,8 +4862,34 @@ function connectTableauArrivalsSync() {
   });
 }
 
+function syncCurrentArrivalsToHistory() {
+  const current = tableauArrivalsCurrent;
+  if (!current || !current.id || !Array.isArray(current.rows)) return false;
+  let changed = false;
+  tableauArrivalsHistory = tableauArrivalsHistory.map(snapshot => {
+    // Collega anche gli archivi creati prima di questa versione, usando i metadati
+    // originali copiati al momento del salvataggio.
+    const sameOrigin = snapshot.importedAt === current.importedAt &&
+      snapshot.listDate === current.listDate &&
+      snapshot.sourceFile === current.sourceFile;
+    const linked = snapshot.sourceCurrentId === current.id || sameOrigin;
+    if (!linked) return snapshot;
+    const updated = {
+      ...JSON.parse(JSON.stringify(current)),
+      id: snapshot.id,
+      savedAt: snapshot.savedAt || new Date().toISOString(),
+      sourceCurrentId: current.id,
+      updatedAt: new Date().toISOString()
+    };
+    changed = true;
+    return updated;
+  });
+  return changed;
+}
+
 function saveTableauArrivalsState(immediate = false) {
   if (tableauArrivalsApplyingRemote) return;
+  syncCurrentArrivalsToHistory();
   tableauArrivalsLocalDirty = true;
   tableauArrivalsLastWriteAt = Date.now();
   const payload = getTableauArrivalsPayload();
@@ -5149,13 +5177,33 @@ function cancelTableauArrivalsPreview() {
 
 function saveCurrentArrivalsToHistory() {
   if (!tableauArrivalsCurrent || !tableauArrivalsCurrent.rows.length) return;
-  const snapshot = JSON.parse(JSON.stringify(tableauArrivalsCurrent));
-  snapshot.id = "history-" + Date.now() + "-" + Math.random().toString(36).slice(2,7);
-  snapshot.savedAt = new Date().toISOString();
-  tableauArrivalsHistory.unshift(snapshot);
+  const existing = tableauArrivalsHistory.find(item =>
+    item.sourceCurrentId === tableauArrivalsCurrent.id ||
+    (item.importedAt === tableauArrivalsCurrent.importedAt &&
+     item.listDate === tableauArrivalsCurrent.listDate &&
+     item.sourceFile === tableauArrivalsCurrent.sourceFile)
+  );
+  let snapshot;
+  if (existing) {
+    snapshot = {
+      ...JSON.parse(JSON.stringify(tableauArrivalsCurrent)),
+      id: existing.id,
+      savedAt: existing.savedAt || new Date().toISOString(),
+      sourceCurrentId: tableauArrivalsCurrent.id,
+      updatedAt: new Date().toISOString()
+    };
+    tableauArrivalsHistory = tableauArrivalsHistory.map(item => item.id === existing.id ? snapshot : item);
+  } else {
+    snapshot = JSON.parse(JSON.stringify(tableauArrivalsCurrent));
+    snapshot.id = "history-" + Date.now() + "-" + Math.random().toString(36).slice(2,7);
+    snapshot.savedAt = new Date().toISOString();
+    snapshot.sourceCurrentId = tableauArrivalsCurrent.id;
+    snapshot.updatedAt = snapshot.savedAt;
+    tableauArrivalsHistory.unshift(snapshot);
+  }
   saveTableauArrivalsState(true);
   renderTableauArrivalsHistory();
-  setTableauArrivalsStatus(`Lista del ${snapshot.listDate || "giorno selezionato"} salvata nello storico (${snapshot.rows.length} clienti).`);
+  setTableauArrivalsStatus(`Lista del ${snapshot.listDate || "giorno selezionato"} salvata nello storico (${snapshot.rows.length} clienti). Da ora le modifiche alla lista attiva aggiorneranno automaticamente questo archivio.`);
 }
 
 let tableauArrivalsPendingDeleteId = "";

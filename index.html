@@ -1599,6 +1599,16 @@ body {padding-bottom:82px}
   <div class="dialog-actions"><button type="button" onclick="document.getElementById('tableauPlanHistoryDialog').close()">Chiudi</button></div>
 </dialog>
 
+<dialog id="tableauPlanDeleteConfirmDialog" class="tableau-dialog tableau-plan-delete-dialog" aria-labelledby="tableauPlanDeleteConfirmTitle">
+  <div class="tableau-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></div>
+  <h2 id="tableauPlanDeleteConfirmTitle">Eliminare questo piano?</h2>
+  <p>La copia selezionata verrà rimossa definitivamente dallo Storico Tavoli.</p>
+  <div class="dialog-actions">
+    <button type="button" class="tableau-delete-cancel" onclick="cancelDeleteTableauPlanSnapshot()">Annulla</button>
+    <button type="button" class="tableau-delete-confirm" onclick="confirmDeleteTableauPlanSnapshot()">Sì, elimina</button>
+  </div>
+</dialog>
+
 <dialog id="tableauArrivalsHistoryDialog" class="tableau-dialog tableau-arrivals-history-dialog">
   <div class="tableau-arrivals-history-dialog-heading">
     <h2>Storico liste</h2>
@@ -4641,9 +4651,25 @@ function restoreTableauPlan(id) {
   document.getElementById("tableauPlanHistoryDialog").close();
 }
 
+let pendingTableauPlanDeleteId = "";
+
 function deleteTableauPlanSnapshot(id) {
-  if (!confirm("Eliminare questa copia dallo storico?")) return;
+  if (!tableauPlanHistory.some(item => item.id === id)) return;
+  pendingTableauPlanDeleteId = id;
+  document.getElementById("tableauPlanDeleteConfirmDialog").showModal();
+}
+
+function cancelDeleteTableauPlanSnapshot() {
+  pendingTableauPlanDeleteId = "";
+  document.getElementById("tableauPlanDeleteConfirmDialog").close();
+}
+
+function confirmDeleteTableauPlanSnapshot() {
+  const id = pendingTableauPlanDeleteId;
+  if (!id) return;
   tableauPlanHistory = tableauPlanHistory.filter(item => item.id !== id);
+  pendingTableauPlanDeleteId = "";
+  document.getElementById("tableauPlanDeleteConfirmDialog").close();
   saveTableauRows(true);
   renderTableauPlanHistory();
 }
@@ -6148,7 +6174,16 @@ connectBakerySync();
 .tableau-history-item small{font-size:12px;color:#7b7468}
 .tableau-history-actions{display:flex;gap:6px;flex-shrink:0}
 .tableau-history-actions button{border:1px solid #d8d0c2;border-radius:8px;background:#f8f5ee;color:#514938;padding:7px 9px;font-size:11px;font-weight:750}
-.tableau-history-actions .tableau-history-delete{color:#93433b}
+ .tableau-history-actions .tableau-history-delete{color:#93433b}
+.tableau-plan-delete-dialog{width:min(390px,calc(100vw - 28px));max-width:390px;padding:22px;border:1px solid #e2dbcf;background:#fbfaf7;color:#292622}
+.tableau-plan-delete-dialog h2{margin:0 0 9px;font-size:19px;color:#292622}
+.tableau-plan-delete-dialog p{margin:0;color:#71695d;font-size:13px;line-height:1.5}
+.tableau-plan-delete-dialog .tableau-delete-icon{width:42px;height:42px;display:grid;place-items:center;margin-bottom:13px;border-radius:12px;background:#f4e8e5;color:#93433b}
+.tableau-plan-delete-dialog .tableau-delete-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tableau-plan-delete-dialog .dialog-actions{margin-top:20px}
+.tableau-plan-delete-dialog .tableau-delete-cancel{border:1px solid #d8d0c2;border-radius:9px;background:#f8f5ee;color:#514938;padding:9px 13px;font-weight:750}
+.tableau-plan-delete-dialog .tableau-delete-confirm{border:1px solid #93433b;border-radius:9px;background:#93433b;color:#fff;padding:9px 13px;font-weight:800}
+.tableau-plan-delete-dialog::backdrop{background:#17141199;backdrop-filter:blur(2px)}
 @media(max-width:480px){.tableau-history-item{align-items:flex-start;flex-direction:column}.tableau-history-actions{width:100%}.tableau-history-actions button{flex:1}}
 
 /* TABLEAU v144: storico nell'intestazione, ricerca più pulita e senza icona circolare */

@@ -1,4 +1,4 @@
-ORDINI RISTORANTE – TABLEAU HOTEL v175
+ORDINI RISTORANTE – TABLEAU HOTEL v180
 
 Novità:
 - Importazione Excel con due modalità: sostituzione della lista attiva oppure aggiunta alla lista esistente.
@@ -24,4 +24,7 @@ La libreria di lettura Excel viene caricata da jsDelivr; per importare file Exce
 - La finestra di conferma eliminazione nello Storico Liste viene aperta in primo piano, sopra la finestra dello storico, con dialog nativo in top layer.
 
 
-Novità v179: nello Storico Tavoli è disponibile il pulsante Condividi per generare e condividere/scaricare in PDF il piano salvato.
+Novità v180: nello Storico Tavoli è disponibile il pulsante Condividi per generare e condividere/scaricare in PDF il piano salvato.
+
+
+Novità v180: è possibile inserire più camere per lo stesso cliente nella Lista arrivi e per lo stesso tavolo in Registra tavolo. Ogni camera viene visualizzata su una riga separata, con spaziatura verticale minima e massimo 3 caratteri per camera.

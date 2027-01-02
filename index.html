@@ -1582,8 +1582,9 @@ body {padding-bottom:82px}
         <input id="registrationTableNumber" type="text" inputmode="text" autocomplete="off" maxlength="12" placeholder="Es. 12">
       </div>
       <div class="field">
-        <label for="registrationRoomNumber">Camera</label>
-        <input id="registrationRoomNumber" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="12" placeholder="Es. 204">
+        <label for="registrationRoomNumber">Camere</label>
+        <textarea id="registrationRoomNumber" rows="3" inputmode="numeric" autocomplete="off" placeholder="Una camera per riga (es. 204, 205, 206)" aria-describedby="registrationRoomHint"></textarea>
+        <small id="registrationRoomHint" class="tableau-room-hint">Puoi inserire più camere: massimo 3 caratteri per camera.</small>
       </div>
       <div class="field">
         <label for="registrationPax">Pax</label>
@@ -4383,11 +4384,24 @@ function connectTableauSync() {
   });
 }
 
+function normalizeTableauRooms(value) {
+  return String(value || "")
+    .split(/[\s,;]+/)
+    .map(room => room.trim().slice(0, 3))
+    .filter(Boolean)
+    .join("\n");
+}
+
+function tableauRoomsHtml(value) {
+  const rooms = normalizeTableauRooms(value).split("\n").filter(Boolean);
+  return rooms.length ? rooms.map(room => `<span class="tableau-room-line">${escapeTableau(room)}</span>`).join("") : "—";
+}
+
 function normalizeTableauRow(row) {
   if (!row || typeof row !== "object") return null;
   return {
     id: String(row.id || ("t-" + Date.now() + "-" + Math.random().toString(36).slice(2,8))),
-    room: String(row.room || "").slice(0,3),
+    room: normalizeTableauRooms(row.room),
     table: String(row.table || "").slice(0,3),
     arrival: String(row.arrival || ""),
     client: String(row.client || ""),
@@ -4735,11 +4749,12 @@ async function shareTableauPlanSnapshotPDF(id) {
     const chunks=[]; let rest=safe(allergenText);
     while(rest.length>52){ let cut=rest.lastIndexOf(" ",52); if(cut<1)cut=52; chunks.push(rest.slice(0,cut)); rest=rest.slice(cut).trim(); }
     chunks.push(rest);
-    const rowHeight=Math.max(25,chunks.length*11+10);
+    const roomLines=normalizeTableauRooms(row.room).split("\n").filter(Boolean);
+    const rowHeight=Math.max(25,Math.max(chunks.length,roomLines.length)*11+10);
     if(y-rowHeight<65) newPage();
     if(index%2===1) rect(41,y-rowHeight+4,513,rowHeight,"0.975 0.98 0.985");
     txt(row.table || "—",52,y-5,9,"F2");
-    txt(row.room || "—",125,y-5,9);
+    (roomLines.length ? roomLines : ["—"]).forEach((room,i)=>txt(room,125,y-5-i*11,9));
     txt(Number(row.pax)>0?String(Number(row.pax)):"—",215,y-5,9);
     chunks.forEach((chunk,i)=>txt(chunk,270,y-5-i*11,8));
     line(48,y-rowHeight+3,554,y-rowHeight+3);
@@ -4815,7 +4830,7 @@ function viewTableauPlanSnapshot(id) {
         <div class="tableau-floor-card-main"><div class="tableau-floor-card-details">
           <span>Tavolo: <strong>${escapeTableau(row.table || "—")}</strong></span><span class="tableau-floor-separator">-</span>
           <span>Pax: <strong>${Number(row.pax) || "—"}</strong></span><span class="tableau-floor-separator">-</span>
-          <span>Camera: <strong>${escapeTableau(row.room || "—")}</strong></span>
+          <span>Camere: <strong class="tableau-room-stack">${tableauRoomsHtml(row.room)}</strong></span>
         </div></div>
         ${tags.length ? `<div class="tableau-floor-allergen-tags">${tags.map(tag => `<span class="tableau-floor-allergen-tag">${escapeTableau(tag)}</span>`).join("")}</div>` : ""}
       </article>`;
@@ -4854,7 +4869,7 @@ function confirmDeleteTableauPlanSnapshot() {
 document.getElementById("tableRegistrationForm").addEventListener("submit", event => {
   event.preventDefault();
   const table = document.getElementById("registrationTableNumber").value.trim();
-  const room = document.getElementById("registrationRoomNumber").value.trim();
+  const room = normalizeTableauRooms(document.getElementById("registrationRoomNumber").value);
   const paxText = document.getElementById("registrationPax").value.trim();
   const pax = Number(paxText);
   if (paxText && (!Number.isInteger(pax) || pax < 1 || pax > 999)) {
@@ -4962,7 +4977,7 @@ function renderTableau() {
   grid.innerHTML = filtered.map(row => `
     <article class="tableau-floor-card" data-table-card="${escapeTableau(row.id)}">
       <div class="tableau-floor-card-main">
-        <div class="tableau-floor-card-details"><span>Tavolo: <strong>${escapeTableau(row.table || "—")}</strong></span><span class="tableau-floor-separator">-</span><span>Pax: <strong>${row.pax ? row.pax : "—"}</strong></span><span class="tableau-floor-separator">-</span><span>Camera: <strong>${escapeTableau(row.room || "—")}</strong></span></div>
+        <div class="tableau-floor-card-details"><span>Tavolo: <strong>${escapeTableau(row.table || "—")}</strong></span><span class="tableau-floor-separator">-</span><span>Pax: <strong>${row.pax ? row.pax : "—"}</strong></span><span class="tableau-floor-separator">-</span><span>Camere: <strong class="tableau-room-stack">${tableauRoomsHtml(row.room)}</strong></span></div>
         <div class="tableau-floor-card-actions">
           <button type="button" onclick="openTableRegistration('${escapeTableau(row.id)}')">Modifica</button>
           <button type="button" class="tableau-delete-button" aria-label="Elimina tavolo" title="Elimina tavolo" onclick="deleteRegisteredTable('${escapeTableau(row.id)}')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -5014,7 +5029,7 @@ function normalizeArrivalsRow(row) {
     nights: Math.max(0, Number(row.nights) || 0),
     departure: String(row.departure || ""),
     treatment: String(row.treatment || "").trim().toUpperCase(),
-    room: String(row.room || "").trim(),
+    room: normalizeTableauRooms(row.room),
     table: String(row.table || "").trim(),
     arrived: !!row.arrived,
     departed: !!row.departed
@@ -5320,6 +5335,11 @@ function renderArrivalsTable(rows, mode) {
   const field = (row, key, label, type="text") => {
     const raw = row[key] ?? "";
     const shown = key === "arrival" || key === "departure" ? displayArrivalDateWithoutYear(raw) : raw;
+    if (key === "room") {
+      return readonly
+        ? `<span class="arrivals-readonly arrivals-room-stack">${tableauRoomsHtml(shown)}</span>`
+        : `<textarea class="arrivals-cell-input arrivals-room-input" rows="${Math.max(1, normalizeTableauRooms(shown).split("\n").filter(Boolean).length)}" aria-label="${label}" data-arrival-field="${key}" placeholder="Camera">${arrivalsEscape(normalizeTableauRooms(shown))}</textarea>`;
+    }
     return readonly
       ? `<span class="arrivals-readonly">${arrivalsEscape(shown || "—") || "—"}</span>`
       : `<input class="arrivals-cell-input" type="${type}" aria-label="${label}" data-arrival-field="${key}" value="${arrivalsEscape(shown)}" ${type === "number" ? 'min="0" step="1" inputmode="numeric"' : ""}>`;
@@ -5391,6 +5411,7 @@ function renderTableauArrivals() {
       const target = isPreview ? tableauArrivalsPreview : tableauArrivalsCurrent;
       if (!target || !target.rows[index]) return;
       let value = event.target.value;
+      if (key === "room") value = normalizeTableauRooms(value);
       if (key === "pax" || key === "nights") value = Math.max(0, Number(value) || 0);
       if (key === "arrival" || key === "departure") {
         const previousYear = extractYear(target.rows[index][key]);
@@ -6537,4 +6558,14 @@ connectBakerySync();
 .tableau-plan-preview-card .tableau-floor-card-actions{display:none!important}
 .tableau-plan-preview-dialog::backdrop{background:#17141199;backdrop-filter:blur(2px)}
 
+
+/* v180: inserimento e visualizzazione compatta di più camere per tavolo/cliente */
+#registrationRoomNumber{width:100%;min-height:74px;resize:vertical;line-height:1.08;white-space:pre;}
+.tableau-room-hint{display:block;margin-top:4px;color:#777064;font-size:11px;line-height:1.25;}
+.tableau-room-stack,.arrivals-room-stack{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1.02;vertical-align:middle;}
+.tableau-room-line{display:block;line-height:1.02;margin:0;padding:0;}
+.arrivals-room-input{display:block;min-width:42px!important;width:48px!important;max-width:60px!important;min-height:22px;resize:vertical;white-space:pre;line-height:1.02;padding:2px 3px!important;overflow:hidden;}
+.arrivals-table td:nth-child(3){vertical-align:middle;}
+.arrivals-table td:nth-child(3) .arrivals-readonly{line-height:1.02;}
+@media(max-width:600px){#registrationRoomNumber{font-size:16px;}.arrivals-room-input{font-size:12px;}}
 </style>

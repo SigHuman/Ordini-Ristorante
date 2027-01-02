@@ -1,15 +1,16 @@
-ORDINI RISTORANTE – TABLEAU HOTEL v161
+ORDINI RISTORANTE – TABLEAU HOTEL v169
 
 Novità:
-- Nuova scheda Lista arrivi, con importazione Excel .xls e .xlsx.
-- Riconoscimento automatico del foglio stampe e delle intestazioni previste.
-- Anteprima modificabile prima della conferma.
-- Campi Stanza e Tavolo compilabili manualmente.
-- Casella Arrivato indipendente per ogni cliente; la riga diventa verde chiaro.
-- Salvataggio manuale delle liste nello Storico liste e consultazione degli archivi.
-- Storico e lista arrivi salvati su un percorso Firebase separato da SALA, BAR e Piano tavoli.
-- Nome file e numero di righe variabili.
+- Importazione Excel con due modalità: sostituzione della lista attiva oppure aggiunta alla lista esistente.
+- L'aggiunta inserisce i nuovi clienti in fondo, senza modificare i dati dei clienti già presenti.
+- Per i nuovi clienti Camera e Tavolo restano vuoti e lo stato Arrivato parte deselezionato.
+- Nell'anteprima di aggiunta le righe sono selezionabili singolarmente; le possibili coincidenze per cliente e date sono segnalate, ma non vengono mai eliminate automaticamente.
+- I clienti vengono spostati visivamente nella sezione «Partiti» alle ore 10:00 del giorno indicato come data di partenza. I dati non vengono cancellati e restano consultabili.
+- Il controllo della scadenza viene aggiornato anche quando l'app torna in primo piano o viene riaperta.
+
+Funzioni precedenti mantenute:
+- Importazione Excel .xls e .xlsx, anteprima, modifica dei dati e conferma.
+- Storico liste con sincronizzazione della lista attiva collegata.
+- Gestione indipendente da SALA, BAR e Piano tavoli.
 
 La libreria di lettura Excel viene caricata da jsDelivr; per importare file Excel è necessaria la connessione internet.
-
-Correzione v161: aggiornamento della gestione di visualizzazione del riquadro di conferma importazione.

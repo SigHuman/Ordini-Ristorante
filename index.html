@@ -1583,7 +1583,7 @@ body {padding-bottom:82px}
       </div>
       <div class="field">
         <label for="registrationRoomNumber">Camere</label>
-        <textarea id="registrationRoomNumber" rows="3" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Una camera per riga (es. 204, 205, 206)" aria-describedby="registrationRoomHint"></textarea>
+        <textarea id="registrationRoomNumber" rows="3" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Es. 101 102 103..." aria-describedby="registrationRoomHint"></textarea>
         <small id="registrationRoomHint" class="tableau-room-hint">Puoi inserire più camere: massimo 3 caratteri per camera.</small>
       </div>
       <div class="field">
@@ -4314,6 +4314,7 @@ const TABLEAU_FIREBASE_PATH = "ordiniRistorante/tableauHotelState";
 let tableauRows = [];
 let tableauArchiveRows = [];
 let tableauPlanHistory = [];
+let tableauPlanHistoryTrackingInitialized = false;
 let tableauExpiryTimer = null;
 let tableauRemoteReady = false;
 let applyingTableauRemote = false;
@@ -4328,20 +4329,25 @@ try {
     tableauRows = Array.isArray(savedTableau.rows) ? savedTableau.rows.map(normalizeTableauRow).filter(Boolean) : [];
     tableauArchiveRows = Array.isArray(savedTableau.archiveRows) ? savedTableau.archiveRows.map(normalizeTableauRow).filter(Boolean) : [];
     tableauPlanHistory = Array.isArray(savedTableau.planHistory) ? savedTableau.planHistory.map(normalizeTableauPlanSnapshot).filter(Boolean) : [];
+    tableauPlanHistoryTrackingInitialized = savedTableau.planHistoryTrackingInitialized === true;
   }
 } catch (error) {
   console.warn("Dati Tableau locali non leggibili:", error);
 }
 
 function connectTableauSync() {
-  if (!sharedDatabase || tableauRemoteReady) return;
+  if (!sharedDatabase) {
+    if (initializeCurrentTableauPlanHistoryLink()) saveTableauRows(true);
+    return;
+  }
+  if (tableauRemoteReady) return;
   const ref = sharedDatabase.ref(TABLEAU_FIREBASE_PATH);
   ref.on("value", snapshot => {
     const remote = snapshot.val();
     // Se l'utente ha già modificato il piano prima del primo snapshot Firebase,
     // non sovrascrivere la modifica locale con una copia cloud più vecchia.
     if (!tableauRemoteReady && tableauLocalDirty) {
-      const payload = {rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory, updatedAt: tableauLastLocalWriteAt || Date.now()};
+      const payload = {rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory, planHistoryTrackingInitialized: tableauPlanHistoryTrackingInitialized, updatedAt: tableauLastLocalWriteAt || Date.now()};
       applyingTableauRemote = true;
       // Segna subito la connessione come pronta per evitare che l'eco del set
       // riattivi il ramo di inizializzazione mentre la prima scrittura è in corso.
@@ -4360,15 +4366,18 @@ function connectTableauSync() {
     if (tableauLocalDirty && remote && Number(remote.updatedAt || 0) < tableauLastLocalWriteAt) return;
     applyingTableauRemote = true;
     let remoteHadExpiredRows = false;
+    let remotePlanHistoryMigrated = false;
     if (remote && Array.isArray(remote.rows)) {
       tableauRows = remote.rows.map(normalizeTableauRow).filter(Boolean);
       tableauArchiveRows = Array.isArray(remote.archiveRows) ? remote.archiveRows.map(normalizeTableauRow).filter(Boolean) : [];
       tableauPlanHistory = Array.isArray(remote.planHistory) ? remote.planHistory.map(normalizeTableauPlanSnapshot).filter(Boolean) : [];
+      tableauPlanHistoryTrackingInitialized = remote.planHistoryTrackingInitialized === true;
+      remotePlanHistoryMigrated = initializeCurrentTableauPlanHistoryLink();
       remoteHadExpiredRows = expireTableauRows(false);
-      try { localStorage.setItem(TABLEAU_STORAGE_KEY, JSON.stringify({rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory})); } catch (_) {}
+      try { localStorage.setItem(TABLEAU_STORAGE_KEY, JSON.stringify({rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory, planHistoryTrackingInitialized: tableauPlanHistoryTrackingInitialized})); } catch (_) {}
       renderTableau();
     } else if (!remote) {
-      ref.set({rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory, updatedAt: Date.now()}).catch(error => {
+      ref.set({rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory, planHistoryTrackingInitialized: tableauPlanHistoryTrackingInitialized, updatedAt: Date.now()}).catch(error => {
         console.error("Inizializzazione Tableau Firebase non riuscita:", error);
         setTableauSyncStatus("Sincronizzazione non disponibile");
       });
@@ -4376,7 +4385,7 @@ function connectTableauSync() {
     applyingTableauRemote = false;
     tableauRemoteReady = true;
     tableauLocalDirty = false;
-    if (remoteHadExpiredRows) saveTableauRows(true);
+    if (remoteHadExpiredRows || remotePlanHistoryMigrated) saveTableauRows(true);
     setTableauSyncStatus("Sincronizzato");
   }, error => {
     console.error("Sincronizzazione Tableau non riuscita:", error);
@@ -4416,19 +4425,55 @@ function normalizeTableauRow(row) {
   };
 }
 
+function initializeCurrentTableauPlanHistoryLink() {
+  if (tableauPlanHistoryTrackingInitialized) return false;
+  tableauPlanHistoryTrackingInitialized = true;
+  if (tableauPlanHistory.some(snapshot => snapshot.tracksCurrent)) return true;
+  const latest = [...tableauPlanHistory].sort((a,b) => new Date(b.savedAt) - new Date(a.savedAt))[0];
+  if (!latest) return true;
+  const now = new Date().toISOString();
+  latest.tracksCurrent = true;
+  latest.rows = tableauRows.map(row => ({...row}));
+  latest.savedAt = now;
+  latest.updatedAt = now;
+  return true;
+}
+
 function normalizeTableauPlanSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== "object") return null;
   return {
     id: String(snapshot.id || ("plan-" + Date.now() + "-" + Math.random().toString(36).slice(2,7))),
     savedAt: String(snapshot.savedAt || new Date().toISOString()),
+    createdAt: String(snapshot.createdAt || snapshot.savedAt || new Date().toISOString()),
+    updatedAt: String(snapshot.updatedAt || snapshot.savedAt || new Date().toISOString()),
+    tracksCurrent: snapshot.tracksCurrent === true,
     rows: Array.isArray(snapshot.rows) ? snapshot.rows.map(normalizeTableauRow).filter(Boolean) : []
   };
 }
 
+function syncCurrentTableauPlanHistory() {
+  const linked = tableauPlanHistory.filter(snapshot => snapshot && snapshot.tracksCurrent)
+    .sort((a,b) => new Date(b.savedAt) - new Date(a.savedAt));
+  if (!linked.length) return false;
+  const current = linked[0];
+  let changed = false;
+  linked.slice(1).forEach(snapshot => { snapshot.tracksCurrent = false; changed = true; });
+  const currentRows = tableauRows.map(row => ({...row}));
+  if (JSON.stringify(current.rows) !== JSON.stringify(currentRows)) {
+    const now = new Date().toISOString();
+    current.rows = currentRows;
+    current.savedAt = now;
+    current.updatedAt = now;
+    changed = true;
+  }
+  return changed;
+}
+
 function saveTableauRows(immediate = false) {
+  syncCurrentTableauPlanHistory();
   tableauLocalDirty = true;
   tableauLastLocalWriteAt = Date.now();
-  const payload = {rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory, updatedAt: tableauLastLocalWriteAt};
+  const payload = {rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory, planHistoryTrackingInitialized: tableauPlanHistoryTrackingInitialized, updatedAt: tableauLastLocalWriteAt};
   try { localStorage.setItem(TABLEAU_STORAGE_KEY, JSON.stringify(payload)); } catch (error) {
     console.error("Salvataggio locale Tableau non riuscito:", error);
     setTableauSyncStatus("Errore di salvataggio locale");
@@ -4439,7 +4484,7 @@ function saveTableauRows(immediate = false) {
   }
   clearTimeout(tableauSaveTimer);
   const write = () => {
-    const currentPayload = {rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory, updatedAt: tableauLastLocalWriteAt};
+    const currentPayload = {rows: tableauRows, archiveRows: tableauArchiveRows, planHistory: tableauPlanHistory, planHistoryTrackingInitialized: tableauPlanHistoryTrackingInitialized, updatedAt: tableauLastLocalWriteAt};
     setTableauSyncStatus("Salvataggio…");
     sharedDatabase.ref(TABLEAU_FIREBASE_PATH).set(currentPayload).then(() => {
       tableauLocalDirty = false;
@@ -4685,18 +4730,31 @@ function renderTableauPlanHistory() {
   }
   list.innerHTML = ordered.map(snapshot => {
     const pax = snapshot.rows.reduce((total,row) => total + (Number(row.pax) || 0), 0);
-    return `<article class="tableau-history-item"><div><strong>${formatTableauHistoryDate(snapshot.savedAt)}</strong><small>${snapshot.rows.length} ${snapshot.rows.length === 1 ? "tavolo" : "tavoli"} · ${pax} pax</small></div><div class="tableau-history-actions"><button type="button" onclick="viewTableauPlanSnapshot('${escapeTableau(snapshot.id)}')">Visualizza</button><button type="button" onclick="shareTableauPlanSnapshotPDF('${escapeTableau(snapshot.id)}')">Condividi</button><button type="button" class="tableau-history-delete" onclick="deleteTableauPlanSnapshot('${escapeTableau(snapshot.id)}')" aria-label="Elimina copia">Elimina</button></div></article>`;
+    const currentLabel = snapshot.tracksCurrent ? ' · <strong class="tableau-history-current-label">Piano attuale · sincronizzato</strong>' : '';
+    return `<article class="tableau-history-item"><div><strong>${formatTableauHistoryDate(snapshot.savedAt)}</strong><small>${snapshot.rows.length} ${snapshot.rows.length === 1 ? "tavolo" : "tavoli"} · ${pax} pax${currentLabel}</small></div><div class="tableau-history-actions"><button type="button" onclick="viewTableauPlanSnapshot('${escapeTableau(snapshot.id)}')">Visualizza</button><button type="button" onclick="shareTableauPlanSnapshotPDF('${escapeTableau(snapshot.id)}')">Condividi</button><button type="button" class="tableau-history-delete" onclick="deleteTableauPlanSnapshot('${escapeTableau(snapshot.id)}')" aria-label="Elimina copia">Elimina</button></div></article>`;
   }).join("");
 }
 
 function saveCurrentTableauPlan() {
   const now = new Date().toISOString();
-  tableauPlanHistory.unshift({id:"plan-" + Date.now() + "-" + Math.random().toString(36).slice(2,7), savedAt:now, rows:tableauRows.map(row => ({...row}))});
-  // Mantieni uno storico gestibile senza eliminare le copie recenti.
+  let currentSnapshot = tableauPlanHistory.find(snapshot => snapshot.tracksCurrent);
+  if (currentSnapshot) {
+    currentSnapshot.rows = tableauRows.map(row => ({...row}));
+    currentSnapshot.savedAt = now;
+    currentSnapshot.updatedAt = now;
+  } else {
+    currentSnapshot = {
+      id:"plan-" + Date.now() + "-" + Math.random().toString(36).slice(2,7),
+      savedAt:now, createdAt:now, updatedAt:now, tracksCurrent:true,
+      rows:tableauRows.map(row => ({...row}))
+    };
+    tableauPlanHistory.unshift(currentSnapshot);
+  }
+  tableauPlanHistoryTrackingInitialized = true;
   tableauPlanHistory = tableauPlanHistory.slice(0,100);
   saveTableauRows(true);
   renderTableauPlanHistory();
-  setTableauSyncStatus("Piano salvato nello storico");
+  setTableauSyncStatus("Piano salvato nello storico e collegato al piano attuale");
 }
 
 async function shareTableauPlanSnapshotPDF(id) {
@@ -6370,6 +6428,7 @@ connectBakerySync();
 .tableau-history-item>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
 .tableau-history-item strong{font-size:13px;color:#292622}
 .tableau-history-item small{font-size:12px;color:#7b7468}
+.tableau-history-current-label{color:#176b57;font-weight:800}
 .tableau-history-actions{display:flex;gap:6px;flex-shrink:0}
 .tableau-history-actions button{border:1px solid #d8d0c2;border-radius:8px;background:#f8f5ee;color:#514938;padding:7px 9px;font-size:11px;font-weight:750}
  .tableau-history-actions .tableau-history-delete{color:#93433b}
@@ -6624,6 +6683,7 @@ connectBakerySync();
 }
 
 
+/* v186: sincronizzazione automatica di una sola copia Storico Tavoli con il piano attuale */
 /* v185: numeri delle camere in nero nel Piano Tavoli */
 #tableauFloorGrid .tableau-floor-card-details .tableau-room-stack,
 #tableauFloorGrid .tableau-floor-card-details .tableau-room-line{

@@ -31,3 +31,6 @@ Novità v180: è possibile inserire più camere per lo stesso cliente nella List
 
 
 Versione v184: ridotta l’altezza verticale dei campi nella finestra Registra tavolo/Modifica tavolo.
+
+
+Novità v187: una sola copia dello Storico Tavoli è collegata al Piano Tavoli attuale. Le modifiche successive a tavoli, camere, pax e allergie aggiornano automaticamente quella copia, senza creare duplicati. Le altre copie restano indipendenti. La copia collegata è identificata dalla dicitura “Piano attuale · sincronizzato”. Al primo avvio, la copia più recente già presente viene collegata automaticamente.

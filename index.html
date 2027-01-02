@@ -4282,14 +4282,14 @@ document.getElementById("tableRegistrationForm").addEventListener("submit", even
   const room = document.getElementById("registrationRoomNumber").value.trim();
   const paxText = document.getElementById("registrationPax").value.trim();
   const pax = Number(paxText);
-  if (!table || !room || !paxText || !Number.isInteger(pax) || pax < 1 || pax > 999) {
-    alert("Inserisci numero tavolo, camera e un numero di pax valido.");
+  if (paxText && (!Number.isInteger(pax) || pax < 1 || pax > 999)) {
+    alert("Inserisci un numero di pax valido oppure lascia il campo vuoto.");
     return;
   }
-  const duplicate = tableauRows.find(item =>
-    item.table.toLocaleLowerCase("it") === table.toLocaleLowerCase("it") &&
+  const duplicate = table ? tableauRows.find(item =>
+    item.table && item.table.toLocaleLowerCase("it") === table.toLocaleLowerCase("it") &&
     item.id !== editingRegisteredTableId
-  );
+  ) : null;
   if (duplicate) {
     alert("Il tavolo " + table + " è già registrato. Modifica il tavolo esistente oppure scegli un altro numero.");
     return;
@@ -4297,7 +4297,7 @@ document.getElementById("tableRegistrationForm").addEventListener("submit", even
   const id = editingRegisteredTableId || ("table-" + Date.now() + "-" + Math.random().toString(36).slice(2,7));
   const existing = tableauRows.find(item => item.id === id);
   const updated = normalizeTableauRow({
-    id, table, room, pax,
+    id, table, room, pax: paxText ? pax : 0,
     arrival: "", client: "", group: "", nights: 0, departure: "", treatment: "HB",
     verified: existing ? existing.verified : false
   });
@@ -4311,6 +4311,8 @@ document.getElementById("tableRegistrationForm").addEventListener("submit", even
 function renderTableau() {
   const sorted = [...tableauRows].sort((a,b) => {
     const an = Number.parseInt(a.table,10), bn = Number.parseInt(b.table,10);
+    if (!a.table && b.table) return 1;
+    if (a.table && !b.table) return -1;
     const aNumeric = Number.isFinite(an) && String(an) === a.table.trim();
     const bNumeric = Number.isFinite(bn) && String(bn) === b.table.trim();
     if (aNumeric && bNumeric && an !== bn) return an-bn;
@@ -4331,13 +4333,10 @@ function renderTableau() {
   }
   grid.innerHTML = sorted.map(row => `
     <article class="tableau-floor-card" data-table-card="${escapeTableau(row.id)}">
-      <div class="tableau-floor-card-top">
-        <span class="tableau-floor-label">TAVOLO</span>
-        <span class="tableau-floor-number">${escapeTableau(row.table)}</span>
-      </div>
       <div class="tableau-floor-card-details">
-        <div><span>CAMERA</span><strong>${escapeTableau(row.room)}</strong></div>
-        <div><span>PAX</span><strong>${row.pax || ""}</strong></div>
+        <div><span>Tavolo:</span><strong>${escapeTableau(row.table)}</strong></div>
+        <div><span>Pax:</span><strong>${row.pax ? row.pax : ""}</strong></div>
+        <div><span>Camera:</span><strong>${escapeTableau(row.room)}</strong></div>
       </div>
       <div class="tableau-floor-card-actions">
         <button type="button" onclick="openTableRegistration('${escapeTableau(row.id)}')">Modifica</button>
@@ -4797,54 +4796,52 @@ function buildBakeryPreviewHTML() {
     .empty{font-size:13px;color:#66756d;margin-top:22px}
     @media(max-width:480px){.paper{padding:24px 18px}.remain-layout{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:8px}.item{font-size:11px;padding:7px 4px}.item strong{font-size:11px}.remain-note{font-size:10px;padding:8px}}
   
-/* TABLEAU HOTEL v131 - schede Piano Tavoli più compatte */
+/* TABLEAU HOTEL v132 - schede verticali compatte */
 .tableau-floor-grid{
-  grid-template-columns:repeat(auto-fill,minmax(145px,1fr));
-  gap:9px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  align-items:stretch;
 }
 .tableau-floor-card{
-  padding:10px;
-  border-radius:11px;
-  box-shadow:0 2px 7px rgba(41,38,34,.05);
-}
-.tableau-floor-card-top{
-  padding-bottom:7px;
-}
-.tableau-floor-label,.tableau-floor-card-details span{
-  font-size:9px;
-}
-.tableau-floor-number{
-  min-width:32px;
-  height:32px;
-  border-radius:9px;
-  font-size:17px;
+  width:100%;
+  padding:7px 10px;
+  border-radius:8px;
+  box-shadow:0 1px 4px rgba(41,38,34,.045);
 }
 .tableau-floor-card-details{
-  gap:7px;
-  padding:8px 0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  padding:0;
 }
 .tableau-floor-card-details div{
+  display:flex;
   flex-direction:row;
   align-items:baseline;
-  justify-content:space-between;
+  justify-content:flex-start;
   gap:5px;
+  line-height:1.35;
+}
+.tableau-floor-card-details span{
+  font-size:12px;
+  font-weight:600;
+  text-transform:none;
 }
 .tableau-floor-card-details strong{
-  font-size:15px;
+  font-size:13px;
+  font-weight:600;
 }
 .tableau-floor-card-actions{
+  display:flex;
+  flex-direction:row;
   gap:6px;
-  padding-top:7px;
+  padding-top:5px;
 }
 .tableau-floor-card-actions button{
-  padding:6px 4px;
+  padding:4px 8px;
   font-size:10px;
-  border-radius:7px;
-}
-@media(max-width:600px){
-  .tableau-floor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .tableau-floor-card{padding:9px}
-  .tableau-floor-card-actions{flex-direction:row}
+  border-radius:6px;
 }
 
 </style></head><body><main class="paper"><h1>LISTA FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;

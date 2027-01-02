@@ -1425,9 +1425,38 @@ body {padding-bottom:82px}
         <input id="registrationPax" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="999" step="1" autocomplete="off" maxlength="4" placeholder="Es. 3">
       </div>
     </div>
+    <div class="tableau-allergen-section">
+      <label class="tableau-allergen-title">Intolleranze e preferenze alimentari</label>
+      <div class="tableau-allergen-options" role="group" aria-label="Seleziona intolleranze, allergie o preferenze">
+        <button type="button" class="tableau-allergen-chip" data-allergen="glutine" aria-pressed="false" onclick="toggleTableauAllergen('glutine')">Glutine</button>
+        <button type="button" class="tableau-allergen-chip" data-allergen="lattosio" aria-pressed="false" onclick="toggleTableauAllergen('lattosio')">Lattosio</button>
+        <button type="button" class="tableau-allergen-chip" data-allergen="spezie-cereali" aria-pressed="false" onclick="toggleTableauAllergen('spezie-cereali')">Spezie/Cereali</button>
+        <button type="button" class="tableau-allergen-chip" data-allergen="vegano" aria-pressed="false" onclick="toggleTableauAllergen('vegano')">Vegano</button>
+        <button type="button" class="tableau-allergen-chip" data-allergen="vegetariano" aria-pressed="false" onclick="toggleTableauAllergen('vegetariano')">Vegetariano</button>
+        <button type="button" class="tableau-allergen-chip" data-allergen="no-uova" aria-pressed="false" onclick="toggleTableauAllergen('no-uova')">No uova</button>
+        <button type="button" class="tableau-allergen-chip" data-allergen="nickel" aria-pressed="false" onclick="toggleTableauAllergen('nickel')">Nickel</button>
+        <button type="button" class="tableau-allergen-chip tableau-allergen-other" onclick="openCustomTableauAllergenDialog()">Altro +</button>
+        <div id="tableauCustomAllergenOptions" class="tableau-custom-allergen-options" aria-live="polite"></div>
+      </div>
+    </div>
     <div class="dialog-actions">
       <button type="button" onclick="closeTableRegistration()">Annulla</button>
       <button class="primary" type="submit">Salva tavolo</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="customTableauAllergenDialog" class="tableau-dialog tableau-custom-allergen-dialog">
+  <form id="customTableauAllergenForm">
+    <h2>Altro allergene</h2>
+    <p class="tableau-custom-allergen-hint">Scrivi la specifica allergia o intolleranza da associare al tavolo.</p>
+    <div class="field">
+      <label for="customTableauAllergenInput">Allergia / allergene</label>
+      <input id="customTableauAllergenInput" type="text" maxlength="48" autocomplete="off" placeholder="Es. Frutta a guscio">
+    </div>
+    <div class="dialog-actions">
+      <button type="button" onclick="closeCustomTableauAllergenDialog()">Annulla</button>
+      <button class="primary" type="submit">Aggiungi</button>
     </div>
   </form>
 </dialog>
@@ -4068,6 +4097,16 @@ document.addEventListener("touchmove", event => {
 
 
 
+const TABLEAU_ALLERGENS = {
+  "glutine": {label:"Glutine", color:"#b84b42", background:"#fbe9e7"},
+  "lattosio": {label:"Lattosio", color:"#2866a5", background:"#e8f1fb"},
+  "spezie-cereali": {label:"Spezie/cereali", color:"#946018", background:"#fbf0dc"},
+  "vegano": {label:"Vegano", color:"#28784b", background:"#e7f4eb"},
+  "vegetariano": {label:"Vegetariano", color:"#64852b", background:"#eff5df"},
+  "no-uova": {label:"No uova", color:"#8b4e91", background:"#f4eaf6"},
+  "nickel": {label:"Nickel", color:"#555b66", background:"#eceef1"}
+};
+
 // TABLEAU HOTEL: dati indipendenti da SALA, BAR e relativi storici.
 const TABLEAU_STORAGE_KEY = "hotelBellevueTableau_v1";
 const TABLEAU_FIREBASE_PATH = "ordiniRistorante/tableauHotelState";
@@ -4157,7 +4196,9 @@ function normalizeTableauRow(row) {
     nights: Math.max(0, Number(row.nights) || 0),
     departure: String(row.departure || ""),
     treatment: row.treatment === "BB" ? "BB" : "HB",
-    verified: !!row.verified
+    verified: !!row.verified,
+    allergenTags: Array.isArray(row.allergenTags) ? [...new Set(row.allergenTags.map(tag => String(tag)))].filter(tag => TABLEAU_ALLERGENS[tag]) : [],
+    customAllergens: Array.isArray(row.customAllergens) ? [...new Set(row.customAllergens.map(tag => String(tag).trim()).filter(tag => tag && tag.length <= 48))] : []
   };
 }
 
@@ -4290,7 +4331,59 @@ function escapeTableau(value) {
   })[char]);
 }
 
+
 let editingRegisteredTableId = "";
+let selectedTableauAllergens = [];
+let selectedCustomTableauAllergens = [];
+
+function renderTableauAllergenButtons() {
+  document.querySelectorAll("#tableRegistrationDialog .tableau-allergen-chip[data-allergen]").forEach(button => {
+    const selected = selectedTableauAllergens.includes(button.dataset.allergen);
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  const customWrap = document.getElementById("tableauCustomAllergenOptions");
+  if (customWrap) customWrap.innerHTML = selectedCustomTableauAllergens.map((label, index) =>
+    `<button type="button" class="tableau-allergen-chip tableau-allergen-custom selected" title="Rimuovi ${escapeTableau(label)}" aria-label="Rimuovi ${escapeTableau(label)}" onclick="removeCustomTableauAllergen(${index})">${escapeTableau(label)} ×</button>`
+  ).join("");
+}
+
+function openCustomTableauAllergenDialog() {
+  const dialog = document.getElementById("customTableauAllergenDialog");
+  const input = document.getElementById("customTableauAllergenInput");
+  input.value = "";
+  dialog.showModal();
+  setTimeout(() => input.focus(), 50);
+}
+
+function closeCustomTableauAllergenDialog() {
+  document.getElementById("customTableauAllergenDialog").close();
+}
+
+function removeCustomTableauAllergen(index) {
+  selectedCustomTableauAllergens.splice(index, 1);
+  renderTableauAllergenButtons();
+}
+
+document.getElementById("customTableauAllergenForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const input = document.getElementById("customTableauAllergenInput");
+  const value = input.value.trim();
+  if (!value) { input.focus(); return; }
+  if (!selectedCustomTableauAllergens.some(item => item.toLocaleLowerCase("it") === value.toLocaleLowerCase("it"))) {
+    selectedCustomTableauAllergens.push(value);
+  }
+  renderTableauAllergenButtons();
+  closeCustomTableauAllergenDialog();
+});
+
+function toggleTableauAllergen(tag) {
+  if (!TABLEAU_ALLERGENS[tag]) return;
+  selectedTableauAllergens = selectedTableauAllergens.includes(tag)
+    ? selectedTableauAllergens.filter(item => item !== tag)
+    : [...selectedTableauAllergens, tag];
+  renderTableauAllergenButtons();
+}
 
 function switchTableauTab(which) {
   const isRegister = which === "register";
@@ -4313,6 +4406,9 @@ function openTableRegistration(id = "") {
   document.getElementById("registrationTableNumber").value = row ? row.table : "";
   document.getElementById("registrationRoomNumber").value = row ? row.room : "";
   document.getElementById("registrationPax").value = row ? String(row.pax || "") : "";
+  selectedTableauAllergens = row && Array.isArray(row.allergenTags) ? [...row.allergenTags] : [];
+  selectedCustomTableauAllergens = row && Array.isArray(row.customAllergens) ? [...row.customAllergens] : [];
+  renderTableauAllergenButtons();
   document.querySelector("#tableRegistrationDialog h2").textContent = row ? "Modifica tavolo" : "Registra tavolo";
   document.querySelector("#tableRegistrationForm button[type='submit']").textContent = row ? "Salva modifiche" : "Salva tavolo";
   document.getElementById("tableRegistrationDialog").showModal();
@@ -4407,7 +4503,7 @@ document.getElementById("tableRegistrationForm").addEventListener("submit", even
   const id = editingRegisteredTableId || ("table-" + Date.now() + "-" + Math.random().toString(36).slice(2,7));
   const existing = tableauRows.find(item => item.id === id);
   const updated = normalizeTableauRow({
-    id, table, room, pax: paxText ? pax : 0,
+    id, table, room, pax: paxText ? pax : 0, allergenTags: [...selectedTableauAllergens], customAllergens: [...selectedCustomTableauAllergens],
     arrival: "", client: "", group: "", nights: 0, departure: "", treatment: "HB",
     verified: existing ? existing.verified : false
   });
@@ -4471,11 +4567,14 @@ function renderTableau() {
   }
   grid.innerHTML = filtered.map(row => `
     <article class="tableau-floor-card" data-table-card="${escapeTableau(row.id)}">
-      <div class="tableau-floor-card-details"><span>Tavolo: <strong>${escapeTableau(row.table || "—")}</strong></span><span class="tableau-floor-separator">-</span><span>Pax: <strong>${row.pax ? row.pax : "—"}</strong></span><span class="tableau-floor-separator">-</span><span>Camera: <strong>${escapeTableau(row.room || "—")}</strong></span></div>
-      <div class="tableau-floor-card-actions">
-        <button type="button" onclick="openTableRegistration('${escapeTableau(row.id)}')">Modifica</button>
-        <button type="button" class="tableau-delete-button" aria-label="Elimina tavolo" title="Elimina tavolo" onclick="deleteRegisteredTable('${escapeTableau(row.id)}')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="tableau-floor-card-main">
+        <div class="tableau-floor-card-details"><span>Tavolo: <strong>${escapeTableau(row.table || "—")}</strong></span><span class="tableau-floor-separator">-</span><span>Pax: <strong>${row.pax ? row.pax : "—"}</strong></span><span class="tableau-floor-separator">-</span><span>Camera: <strong>${escapeTableau(row.room || "—")}</strong></span></div>
+        <div class="tableau-floor-card-actions">
+          <button type="button" onclick="openTableRegistration('${escapeTableau(row.id)}')">Modifica</button>
+          <button type="button" class="tableau-delete-button" aria-label="Elimina tavolo" title="Elimina tavolo" onclick="deleteRegisteredTable('${escapeTableau(row.id)}')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
       </div>
+      ${(Array.isArray(row.allergenTags) && row.allergenTags.length) || (Array.isArray(row.customAllergens) && row.customAllergens.length) ? `<div class="tableau-floor-allergen-tags">${(row.allergenTags || []).filter(tag => TABLEAU_ALLERGENS[tag]).map(tag => { const item = TABLEAU_ALLERGENS[tag]; return `<span class="tableau-floor-allergen-tag" style="--tag-color:${item.color};--tag-bg:${item.background}">${item.label}</span>`; }).join("")}${(row.customAllergens || []).map(tag => `<span class="tableau-floor-allergen-tag tableau-floor-custom-allergen-tag">${escapeTableau(tag)}</span>`).join("")}</div>` : ""}
     </article>`).join("");
 }
 
@@ -5218,4 +5317,33 @@ connectBakerySync();
  #tableRegistrationDialog .tableau-registration-grid label{font-size:10px!important}
  #tableRegistrationDialog .tableau-registration-grid input{height:42px!important;padding:7px 5px!important;font-size:13px!important}
 }
+
+/* TABLEAU v146: selezione allergie/intolleranze e preferenze alimentari */
+#tableRegistrationDialog .tableau-allergen-section{margin-top:16px;min-width:0}
+#tableRegistrationDialog .tableau-allergen-title{display:block;margin:0 0 8px;font-size:12px;font-weight:800;color:#5e5547}
+#tableRegistrationDialog .tableau-allergen-options{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;overflow-y:hidden;padding:2px 1px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#tableRegistrationDialog .tableau-allergen-chip{flex:0 0 auto;border:1px solid #d8d0c2;border-radius:999px;background:#f7f5f0;color:#514938;padding:8px 11px;min-height:34px;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+#tableRegistrationDialog .tableau-allergen-chip:active{transform:scale(.97)}
+#tableRegistrationDialog .tableau-allergen-chip.selected[data-allergen="glutine"]{background:#fbe9e7;border-color:#b84b42;color:#9e342c;box-shadow:0 0 0 2px #b84b4222}
+#tableRegistrationDialog .tableau-allergen-chip.selected[data-allergen="lattosio"]{background:#e8f1fb;border-color:#2866a5;color:#205487;box-shadow:0 0 0 2px #2866a522}
+#tableRegistrationDialog .tableau-allergen-chip.selected[data-allergen="spezie-cereali"]{background:#fbf0dc;border-color:#946018;color:#795018;box-shadow:0 0 0 2px #94601822}
+#tableRegistrationDialog .tableau-allergen-chip.selected[data-allergen="vegano"]{background:#e7f4eb;border-color:#28784b;color:#21643e;box-shadow:0 0 0 2px #28784b22}
+#tableRegistrationDialog .tableau-allergen-chip.selected[data-allergen="vegetariano"]{background:#eff5df;border-color:#64852b;color:#536f23;box-shadow:0 0 0 2px #64852b22}
+#tableRegistrationDialog .tableau-allergen-chip.selected[data-allergen="no-uova"]{background:#f4eaf6;border-color:#8b4e91;color:#78427e;box-shadow:0 0 0 2px #8b4e9122}
+#tableRegistrationDialog .tableau-allergen-chip.selected[data-allergen="nickel"]{background:#eceef1;border-color:#555b66;color:#454a53;box-shadow:0 0 0 2px #555b6622}
+.tableau-floor-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important}
+.tableau-floor-card-main{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;width:100%}
+.tableau-floor-allergen-tags{display:flex;flex-wrap:wrap;gap:5px;padding-top:2px}
+.tableau-floor-allergen-tag{display:inline-flex;align-items:center;border:1px solid var(--tag-color);border-radius:999px;background:var(--tag-bg);color:var(--tag-color);padding:3px 8px;font-size:10px;font-weight:850;line-height:1.2;white-space:nowrap}
+@media(max-width:390px){.tableau-floor-card-main{gap:5px}.tableau-floor-allergen-tag{font-size:9px;padding:3px 7px}}
+
+/* TABLEAU v147: allergene personalizzato */
+#tableRegistrationDialog .tableau-allergen-options{align-items:center}
+#tableRegistrationDialog .tableau-allergen-other{background:#e8f3f1;border-color:#3b8178;color:#28665f}
+#tableRegistrationDialog .tableau-allergen-other:active{background:#d9ebe8}
+#tableRegistrationDialog .tableau-custom-allergen-options{display:contents}
+#tableRegistrationDialog .tableau-allergen-custom{background:#e8f3f1;border-color:#3b8178;color:#28665f;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.tableau-custom-allergen-dialog{width:min(420px,calc(100vw - 28px))!important}
+.tableau-custom-allergen-hint{margin:0 0 14px;color:#6b6255;font-size:13px;line-height:1.4}
+.tableau-floor-custom-allergen-tag{border-color:#3b8178;background:#e8f3f1;color:#28665f}
 </style>

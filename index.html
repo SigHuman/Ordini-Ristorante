@@ -1183,6 +1183,15 @@ body {padding-bottom:82px}
 .arrivals-table tbody tr.arrived:hover td{background:#dcefd8}
 .arrivals-table tbody tr:not(.arrived):hover td{background:#f8f6f0}
 .arrivals-table td:first-child,.arrivals-table th:first-child{text-align:center;width:58px}
+
+/* Larghezze compatte delle prime colonne della lista arrivi */
+.arrivals-table th:nth-child(2),.arrivals-table td:nth-child(2){width:78px;min-width:78px;max-width:78px}
+.arrivals-table th:nth-child(3),.arrivals-table td:nth-child(3){width:58px;min-width:58px;max-width:58px}
+.arrivals-table th:nth-child(4),.arrivals-table td:nth-child(4){width:52px;min-width:52px;max-width:52px}
+.arrivals-table td:nth-child(2) .arrivals-cell-input{width:100%;min-width:0;max-width:66px;padding-left:3px;padding-right:3px}
+.arrivals-table td:nth-child(3) .arrivals-cell-input{width:100%;min-width:0;max-width:46px;padding-left:3px;padding-right:3px;font-weight:700}
+.arrivals-table td:nth-child(4) .arrivals-cell-input{width:100%;min-width:0;max-width:40px;padding-left:3px;padding-right:3px}
+
 .arrivals-arrived-check{width:19px;height:19px;accent-color:#478b43;cursor:pointer}
 .arrivals-cell-input{box-sizing:border-box;width:100%;min-width:58px;max-width:180px;padding:7px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:#292622;font:inherit}
 .arrivals-cell-input:focus{outline:2px solid #8ab88a;border-color:#8ab88a;background:#fff}

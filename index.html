@@ -5002,20 +5002,30 @@ function setTableauArrivalsStatus(message) {
   if (node) node.textContent = message;
 }
 
+function displayArrivalDateWithoutYear(value) {
+  const raw = String(value ?? "").trim();
+  const match = raw.match(/^(\\d{1,2})[./-](\\d{1,2})(?:[./-]\\d{2,4})?$/);
+  return match ? `${match[1].padStart(2,"0")}/${match[2].padStart(2,"0")}` : raw;
+}
+
 function renderArrivalsTable(rows, mode) {
   if (!rows || !rows.length) return '<div class="arrivals-empty">Nessun cliente presente nella lista.</div>';
   const readonly = mode === "history";
-  const preview = mode === "preview";
-  const field = (row, key, label, type="text") => readonly
-    ? `<span class="arrivals-readonly">${arrivalsEscape(row[key] ?? "—") || "—"}</span>`
-    : `<input class="arrivals-cell-input" type="${type}" aria-label="${label}" data-arrival-field="${key}" value="${arrivalsEscape(row[key] ?? "")}" ${type === "number" ? 'min="0" step="1" inputmode="numeric"' : ""}>`;
+  const field = (row, key, label, type="text") => {
+    const raw = row[key] ?? "";
+    const shown = key === "arrival" || key === "departure" ? displayArrivalDateWithoutYear(raw) : raw;
+    return readonly
+      ? `<span class="arrivals-readonly">${arrivalsEscape(shown || "—") || "—"}</span>`
+      : `<input class="arrivals-cell-input" type="${type}" aria-label="${label}" data-arrival-field="${key}" value="${arrivalsEscape(shown)}" ${type === "number" ? 'min="0" step="1" inputmode="numeric"' : ""}>`;
+  };
   return `<div class="arrivals-table-scroll"><table class="arrivals-table"><thead><tr>
-    <th>Arrivato</th><th>Data arrivo</th><th>Cliente</th><th>Gruppo</th><th>Pax</th><th>Notti</th><th>Data partenza</th><th>Trattamento</th><th>Stanza</th><th>Tavolo</th>
+    <th>Arrivato</th><th>Data arrivo</th><th>Camera</th><th>Tavolo</th><th>Cliente</th><th>Gruppo</th><th>Pax</th><th>Notti</th><th>Data partenza</th><th>Trattamento</th>
   </tr></thead><tbody>${rows.map((row,index) => `<tr class="${row.arrived ? "arrived" : ""}" data-arrival-row="${index}">
     <td class="arrivals-check-cell">${readonly ? (row.arrived ? '<span class="arrivals-arrived-mark" aria-label="Arrivato">✓</span>' : '<span class="arrivals-not-arrived-mark">—</span>') : `<input type="checkbox" class="arrivals-arrived-check" data-arrival-arrived ${row.arrived ? "checked" : ""} aria-label="Segna ${arrivalsEscape(row.client)} come arrivato">`}</td>
-    <td>${field(row,"arrival","Data arrivo")}</td><td>${field(row,"client","Cliente")}</td><td>${field(row,"group","Gruppo")}</td>
+    <td>${field(row,"arrival","Data arrivo")}</td><td>${field(row,"room","Camera")}</td><td>${field(row,"table","Tavolo")}</td>
+    <td>${field(row,"client","Cliente")}</td><td>${field(row,"group","Gruppo")}</td>
     <td>${field(row,"pax","Pax","number")}</td><td>${field(row,"nights","Notti","number")}</td><td>${field(row,"departure","Data partenza")}</td>
-    <td>${field(row,"treatment","Trattamento")}</td><td>${field(row,"room","Stanza")}</td><td>${field(row,"table","Tavolo")}</td>
+    <td>${field(row,"treatment","Trattamento")}</td>
   </tr>`).join("")}</tbody></table></div>`;
 }
 
@@ -5049,6 +5059,10 @@ function renderTableauArrivals() {
       if (!target || !target.rows[index]) return;
       let value = event.target.value;
       if (key === "pax" || key === "nights") value = Math.max(0, Number(value) || 0);
+      if (key === "arrival" || key === "departure") {
+        const previousYear = extractYear(target.rows[index][key]);
+        value = parseArrivalDate(value, previousYear);
+      }
       target.rows[index][key] = value;
       if (!isPreview) {
         saveTableauArrivalsState();
@@ -5948,4 +5962,34 @@ connectBakerySync();
  #tableauFloorGrid .tableau-floor-card-details>span{font-size:10px!important}
  #tableauFloorGrid .tableau-floor-card-details strong{font-size:11px!important}
 }
+
+/* TABLEAU HOTEL – spaziatura compatta colonne Lista arrivi */
+.arrivals-table{min-width:1040px;table-layout:auto}
+.arrivals-table th{padding:8px 5px}
+.arrivals-table td{padding:4px 4px}
+.arrivals-table td:first-child,.arrivals-table th:first-child{width:42px;padding-left:3px;padding-right:3px}
+.arrivals-cell-input{min-width:44px;max-width:150px;padding:5px 4px}
+.arrivals-table td:nth-child(2) .arrivals-cell-input,
+.arrivals-table td:nth-child(7) .arrivals-cell-input{min-width:82px;max-width:94px}
+.arrivals-table td:nth-child(3) .arrivals-cell-input{min-width:120px;max-width:155px}
+.arrivals-table td:nth-child(4) .arrivals-cell-input{min-width:72px;max-width:105px}
+.arrivals-table td:nth-child(5) .arrivals-cell-input,
+.arrivals-table td:nth-child(6) .arrivals-cell-input{min-width:38px;max-width:52px}
+.arrivals-table td:nth-child(8) .arrivals-cell-input{min-width:58px;max-width:78px}
+.arrivals-table td:nth-child(9) .arrivals-cell-input,
+.arrivals-table td:nth-child(10) .arrivals-cell-input{min-width:52px;max-width:75px}
+
+</style>
+
+<style>
+/* v156: widths aligned with the reordered arrivals columns */
+.arrivals-table td:nth-child(2) .arrivals-cell-input,
+.arrivals-table td:nth-child(9) .arrivals-cell-input{min-width:58px;max-width:76px}
+.arrivals-table td:nth-child(3) .arrivals-cell-input,
+.arrivals-table td:nth-child(4) .arrivals-cell-input{min-width:48px;max-width:68px}
+.arrivals-table td:nth-child(5) .arrivals-cell-input{min-width:120px;max-width:155px}
+.arrivals-table td:nth-child(6) .arrivals-cell-input{min-width:72px;max-width:105px}
+.arrivals-table td:nth-child(7) .arrivals-cell-input,
+.arrivals-table td:nth-child(8) .arrivals-cell-input{min-width:38px;max-width:52px}
+.arrivals-table td:nth-child(10) .arrivals-cell-input{min-width:58px;max-width:78px}
 </style>

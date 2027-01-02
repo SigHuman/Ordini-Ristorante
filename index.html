@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="application-version" content="v191">
+<meta name="application-version" content="v192">
 <meta name="theme-color" content="#292622">
 <meta name="description" content="Gestione ordini del ristorante">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -114,7 +114,8 @@ h2 {font-size:17px;margin:0 0 12px}
  .category-chevron {font-size:17px;transition:transform .15s ease}
  .category-picker.expanded .category-chevron {transform:rotate(180deg)}
  .tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 9px 10px;max-height:48vh;overflow-y:auto;overflow-x:hidden}
- .tabs[hidden] {display:none !important}
+ .category-picker:not(.expanded) .tabs {display:none !important}
+ .category-picker.expanded .tabs {display:grid !important}
 .tab {
   white-space:normal;overflow-wrap:anywhere;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;background:#f0f3f0;
   font-size:11px;padding:7px 5px;
@@ -797,6 +798,9 @@ dialog .empty {background:#f5f0e8;border-color:#ded3c4}
   .product-info input[type="checkbox"] {flex:0 0 16px;width:16px;height:16px;margin:0}
   .product span {min-width:0;font-size:11px;line-height:1.18;overflow-wrap:anywhere}
   .catalog-quantity {flex:0 0 45px;width:45px;min-width:45px;min-height:34px;padding:4px 1px;font-size:11px}
+  #tableauHeaderActions[hidden]{
+    display:none!important;
+  }
 }
 @media (max-width:360px) {
   .header-actions {gap:4px}
@@ -1383,7 +1387,7 @@ body {padding-bottom:82px}
       aria-expanded="false" aria-controls="tabs" onclick="toggleCategoryPicker()">
       <span id="categoryPickerLabel">Categorie: Tutte</span><span class="category-chevron">⌄</span>
     </button>
-    <div class="tabs" id="tabs" hidden></div>
+    <div class="tabs" id="tabs"></div>
   </div>
   <div class="products" id="products"></div>
   <div id="wineDisclosure"></div>
@@ -2344,6 +2348,8 @@ function switchWorkspace(which) {
   document.getElementById("salaWorkspace").hidden = isBar || isTableau;
   document.getElementById("barWorkspace").hidden = !isBar;
   document.getElementById("tableauWorkspace").hidden = !isTableau;
+  const tableauActions = document.getElementById("tableauHeaderActions");
+  if (tableauActions) tableauActions.hidden = !isTableau;
   const title = document.getElementById("appHeaderTitle");
   if (isTableau) {
     title.innerHTML = '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M7 17h50v8H7zM12 25l-3 29M52 25l3 29M24 25v29M40 25v29"/></svg><span>TABLEAU HOTEL</span>';
@@ -3034,6 +3040,31 @@ state.products.forEach(product => { product.category = normalizeCategoryName(pro
 if (!Array.isArray(state.products) || state.products.length === 0) {
   state.products = BACKUP_PRODUCTS.map(p => ({...p, category:normalizeCategoryName(p.category)}));
 }
+function ensureSalaCatalog() {
+  if (!state || typeof state !== "object") state = {};
+  if (!Array.isArray(state.products)) state.products = [];
+  if (!state.selected || typeof state.selected !== "object") state.selected = {};
+  const existing = new Set(state.products.map(p =>
+    `${String(p.name || "").trim().toLocaleLowerCase("it")}\\u0000${normalizeCategoryName(p.category).toLocaleLowerCase("it")}`
+  ));
+  BACKUP_PRODUCTS.forEach(product => {
+    const category = normalizeCategoryName(product.category);
+    const key = `${String(product.name || "").trim().toLocaleLowerCase("it")}\\u0000${category.toLocaleLowerCase("it")}`;
+    if (!existing.has(key)) {
+      state.products.push({
+        id: product.id || uid(),
+        name: product.name,
+        category,
+        ...(product.subtitle ? {subtitle: product.subtitle} : {})
+      });
+      existing.add(key);
+    }
+  });
+  state.products.forEach(product => {
+    product.category = normalizeCategoryName(product.category);
+  });
+}
+
 let activeCategory = "Tutte";
 try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (error) {}
 
@@ -3095,6 +3126,7 @@ function switchAppTab(which) {
 }
 
 function render() {
+  ensureSalaCatalog();
   document.getElementById("totalProducts").textContent=state.products.length;
   document.getElementById("selectedProducts").textContent=chosen().length;
   document.getElementById("totalCategories").textContent=categories().length;
@@ -3107,20 +3139,17 @@ function render() {
 
 function toggleCategoryPicker() {
   const picker = document.getElementById("categoryPicker");
-  const tabs = document.getElementById("tabs");
   const toggle = document.getElementById("categoryPickerToggle");
   const expanded = !picker.classList.contains("expanded");
   picker.classList.toggle("expanded", expanded);
-  tabs.hidden = !expanded;
   toggle.setAttribute("aria-expanded", String(expanded));
+  if (expanded) renderTabs();
 }
 
 function closeCategoryPicker() {
   const picker = document.getElementById("categoryPicker");
-  const tabs = document.getElementById("tabs");
   const toggle = document.getElementById("categoryPickerToggle");
   picker.classList.remove("expanded");
-  tabs.hidden = true;
   toggle.setAttribute("aria-expanded", "false");
 }
 

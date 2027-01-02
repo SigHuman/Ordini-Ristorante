@@ -1445,7 +1445,7 @@ body {padding-bottom:82px}
   <div class="workspace-picker-divider" aria-hidden="true"></div>
   <button type="button" class="workspace-choice" onclick="selectWorkspace('tableau')" aria-label="Apri la scheda Tableau Hotel">
     <span class="workspace-choice-circle" aria-hidden="true">
-      <svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="40" rx="3"/><path d="M10 23h44M22 12v40M35 12v40M10 34h44M10 44h44"/></svg>
+      <svg viewBox="0 0 64 64"><path d="M7 17h50v8H7zM12 25l-3 29M52 25l3 29M24 25v29M40 25v29"/></svg>
     </span>
     <span class="workspace-choice-label">TABLEAU</span>
   </button>
@@ -2082,7 +2082,7 @@ function switchWorkspace(which) {
   document.getElementById("tableauWorkspace").hidden = !isTableau;
   const title = document.getElementById("appHeaderTitle");
   if (isTableau) {
-    title.innerHTML = '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="12" width="44" height="40" rx="3"/><path d="M10 23h44M22 12v40M35 12v40M10 34h44M10 44h44"/></svg><span>TABLEAU HOTEL</span>';
+    title.innerHTML = '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M7 17h50v8H7zM12 25l-3 29M52 25l3 29M24 25v29M40 25v29"/></svg><span>TABLEAU HOTEL</span>';
   } else {
     title.innerHTML = isBar ? '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M13 18h38l-4 25H17zM17 43h30M24 50h16M32 50v-7M20 13c0-3 3-3 3-6M31 13c0-3 3-3 3-6M42 13c0-3 3-3 3-6"/></svg><span>BAR</span>' : '<svg class="section-title-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 15h40v7H12zM17 22v8c0 8 6 14 15 14s15-6 15-14v-8M22 44v7M42 44v7M18 53h28M32 10v5M25 30h14"/><path d="M22 30h20"/></svg><span>SALA</span>';
   }

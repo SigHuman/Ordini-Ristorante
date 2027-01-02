@@ -5327,10 +5327,13 @@ function deleteTableauArrivalsHistory(id) {
   tableauArrivalsPendingDeleteId = id;
   const oldModal = document.getElementById("tableauArrivalsDeleteModal");
   if (oldModal) oldModal.remove();
-  const modal = document.createElement("div");
+  // Usa un dialog nativo in top layer: resta davanti anche allo Storico Liste già aperto.
+  const modal = document.createElement("dialog");
   modal.id = "tableauArrivalsDeleteModal";
   modal.className = "arrivals-confirm-overlay";
-  modal.innerHTML = `<div class="arrivals-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="arrivalsDeleteTitle" aria-describedby="arrivalsDeleteDescription">
+  modal.setAttribute("aria-labelledby", "arrivalsDeleteTitle");
+  modal.setAttribute("aria-describedby", "arrivalsDeleteDescription");
+  modal.innerHTML = `<div class="arrivals-confirm-dialog">
     <div class="arrivals-confirm-icon" aria-hidden="true">🗑</div>
     <h3 id="arrivalsDeleteTitle">Eliminare questa lista?</h3>
     <p id="arrivalsDeleteDescription">Vuoi eliminare definitivamente dallo storico la lista del <strong>${arrivalsEscape(snapshot.listDate || "giorno selezionato")}</strong>?</p>
@@ -5343,13 +5346,20 @@ function deleteTableauArrivalsHistory(id) {
   modal.addEventListener("click", event => {
     if (event.target === modal) cancelDeleteTableauArrivalsHistory();
   });
+  modal.addEventListener("cancel", event => {
+    event.preventDefault();
+    cancelDeleteTableauArrivalsHistory();
+  });
   document.body.appendChild(modal);
+  modal.showModal();
   modal.querySelector(".arrivals-confirm-cancel")?.focus();
 }
 
 function cancelDeleteTableauArrivalsHistory() {
   tableauArrivalsPendingDeleteId = "";
-  document.getElementById("tableauArrivalsDeleteModal")?.remove();
+  const modal = document.getElementById("tableauArrivalsDeleteModal");
+  if (modal?.open) modal.close();
+  modal?.remove();
 }
 
 function confirmDeleteTableauArrivalsHistory() {
@@ -5361,7 +5371,9 @@ function confirmDeleteTableauArrivalsHistory() {
   }
   tableauArrivalsHistory = tableauArrivalsHistory.filter(item => item.id !== id);
   tableauArrivalsPendingDeleteId = "";
-  document.getElementById("tableauArrivalsDeleteModal")?.remove();
+  const deleteModal = document.getElementById("tableauArrivalsDeleteModal");
+  if (deleteModal?.open) deleteModal.close();
+  deleteModal?.remove();
   if (tableauArrivalsViewingHistoryId === id) tableauArrivalsViewingHistoryId = "";
   saveTableauArrivalsState(true);
   renderTableauArrivalsHistory();
@@ -6264,7 +6276,9 @@ connectBakerySync();
 
 
 /* v165: finestra popup di conferma eliminazione lista storico */
-.arrivals-confirm-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(22,25,22,.58);backdrop-filter:blur(3px)}
+.arrivals-confirm-overlay{position:fixed;inset:0;z-index:10000;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:20px;border:0;background:transparent;color:inherit;align-items:center;justify-content:center}
+.arrivals-confirm-overlay[open]{display:flex}
+.arrivals-confirm-overlay::backdrop{background:rgba(22,25,22,.58);backdrop-filter:blur(3px)}
 .arrivals-confirm-dialog{width:min(100%,420px);box-sizing:border-box;padding:25px 24px 20px;border:1px solid #e4e8e2;border-radius:16px;background:#fff;box-shadow:0 18px 60px rgba(0,0,0,.24);text-align:center;color:#292622}
 .arrivals-confirm-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin:0 auto 12px;border-radius:50%;background:#fff0ed;font-size:22px}
 .arrivals-confirm-dialog h3{margin:0 0 10px;font-size:19px;color:#292622}

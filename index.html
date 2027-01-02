@@ -1412,7 +1412,7 @@ body {padding-bottom:82px}
       </div>
       <div class="field">
         <label for="registrationRoomNumber">Camera</label>
-        <input id="registrationRoomNumber" type="text" inputmode="text" autocomplete="off" maxlength="12" placeholder="Es. 204">
+        <input id="registrationRoomNumber" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="12" placeholder="Es. 204">
       </div>
       <div class="field">
         <label for="registrationPax">Pax</label>
@@ -4343,6 +4343,7 @@ function renderTableau() {
 
 
 render();
+renderTableau();
 startFirebase();
 startTableauExpiryClock();
 scheduleDailyReset();
@@ -4986,3 +4987,12 @@ connectBakerySync();
 
 </body>
 </html>
+
+<style id="tableau-v134-single-line">
+/* v134: ogni tavolo resta su una singola riga orizzontale */
+.tableau-floor-grid{display:flex!important;flex-direction:column!important;gap:6px!important;align-items:stretch!important;overflow-x:auto!important}
+.tableau-floor-card{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-width:max-content!important;width:100%!important;box-sizing:border-box!important}
+.tableau-floor-card-details{display:flex!important;flex:1 0 auto!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:5px!important;white-space:nowrap!important}
+.tableau-floor-card-actions{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:5px!important;width:auto!important}
+.tableau-floor-card-actions button{flex:0 0 auto!important;white-space:nowrap!important}
+</style>

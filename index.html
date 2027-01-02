@@ -162,6 +162,17 @@ h2 {font-size:17px;margin:0 0 12px}
 .product span {font-weight:600;font-size:13px}
 .product small {display:block;color:var(--muted);font-size:10px;margin-top:3px}
 .order {position:sticky;top:15px}
+.sala-order-category {margin:0 0 12px}
+.sala-order-category-title {
+  margin:0 0 4px;
+  padding:6px 8px;
+  border-radius:7px;
+  background:#f0f3f0;
+  color:var(--green);
+  font-size:12px;
+  font-weight:800;
+  line-height:1.25;
+}
 .order-item {
   border-bottom:1px solid var(--line);
   padding:10px 0;
@@ -3168,38 +3179,57 @@ function renderOrder() {
   document.getElementById("orderCount").textContent=
     totalLines+" voci";
 
-  const productRows=list.map(p=>`
-      <div class="order-item">
-        <div class="order-item-head">
-          <div class="order-name">${escapeHTML(p.name)}${p.subtitle?`<small class="muted" style="display:block">${escapeHTML(p.subtitle)}</small>`:""}</div>
-          <div class="order-item-actions">
-            <select class="order-quantity" aria-label="Quantità per ${escapeHTML(p.name)}"
-              onchange="changeQuantity('${p.id}',this.value)">
-              ${["x1","x2","x3","x4"].map(q=>
-                `<option value="${q}" ${state.selected[p.id]===q?"selected":""}>${q}</option>`
-              ).join("")}
-            </select>
-            <button type="button" class="remove" onclick="removeProduct('${p.id}')">Elimina</button>
+  const categoryOrder = categories();
+  const grouped = [...new Set(list.map(p => String(p.category || "Altri").trim() || "Altri"))]
+    .sort((a,b) => {
+      const ai = categoryOrder.indexOf(a);
+      const bi = categoryOrder.indexOf(b);
+      if (ai < 0 && bi < 0) return a.localeCompare(b,"it");
+      if (ai < 0) return 1;
+      if (bi < 0) return -1;
+      return ai-bi;
+    });
+
+  const productRows = grouped.map(category => {
+    const rows = list.filter(p => (String(p.category || "Altri").trim() || "Altri") === category)
+      .map(p => `
+        <div class="order-item">
+          <div class="order-item-head">
+            <div class="order-name">${escapeHTML(p.name)}${p.subtitle?`<small class="muted" style="display:block">${escapeHTML(p.subtitle)}</small>`:""}</div>
+            <div class="order-item-actions">
+              <select class="order-quantity" aria-label="Quantità per ${escapeHTML(p.name)}"
+                onchange="changeQuantity('${p.id}',this.value)">
+                ${["x1","x2","x3","x4"].map(q=>
+                  `<option value="${q}" ${state.selected[p.id]===q?"selected":""}>${q}</option>`
+                ).join("")}
+              </select>
+              <button type="button" class="remove" onclick="removeProduct('${p.id}')">Elimina</button>
+            </div>
           </div>
         </div>
-      </div>
-    `).join("");
+      `).join("");
+    return `<section class="sala-order-category"><h3 class="sala-order-category-title">${escapeHTML(category)}</h3>${rows}</section>`;
+  }).join("");
 
-  const noteRows=state.notes.map((note,index)=>`
-      <div class="order-item manual-note">
-        <div class="order-item-head">
-          <div class="order-name">${escapeHTML(note)}</div>
-          <button type="button" class="remove" onclick="removeManualNote(${index})">Elimina</button>
-        </div>
-        <small class="muted">Aggiunta manuale</small>
-      </div>
-    `).join("");
+  const noteRows=state.notes.length ? `
+      <section class="sala-order-category">
+        <h3 class="sala-order-category-title">Note</h3>
+        ${state.notes.map((note,index)=>`
+          <div class="order-item manual-note">
+            <div class="order-item-head">
+              <div class="order-name">${escapeHTML(note)}</div>
+              <button type="button" class="remove" onclick="removeManualNote(${index})">Elimina</button>
+            </div>
+            <small class="muted">Aggiunta manuale</small>
+          </div>
+        `).join("")}
+      </section>
+    ` : "";
 
   document.getElementById("orderList").innerHTML=totalLines ?
     productRows+noteRows :
     '<div class="empty">Nessun prodotto selezionato.<br>Spunta un alimento dal catalogo oppure aggiungi una nota.</div>';
 }
-
 function addManualNote() {
   const dialog=document.getElementById("manualNoteDialog");
   const input=document.getElementById("manualNoteInput");

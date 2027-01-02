@@ -1,4 +1,4 @@
-const CACHE_NAME = "hotel-bellevue-v189";
+const CACHE_NAME = "hotel-bellevue-v191";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
@@ -13,7 +13,7 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key.startsWith("ordini-ristorante-") && key !== CACHE_NAME)
+        keys.filter(key => (key.startsWith("ordini-ristorante-") || key.startsWith("hotel-bellevue-")) && key !== CACHE_NAME)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())

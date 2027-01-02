@@ -1408,15 +1408,15 @@ body {padding-bottom:82px}
     <div class="tableau-form-grid tableau-registration-grid">
       <div class="field">
         <label for="registrationTableNumber">N. tavolo</label>
-        <input id="registrationTableNumber" type="text" inputmode="text" autocomplete="off" maxlength="12" placeholder="Es. 12" required>
+        <input id="registrationTableNumber" type="text" inputmode="text" autocomplete="off" maxlength="12" placeholder="Es. 12">
       </div>
       <div class="field">
         <label for="registrationRoomNumber">Camera</label>
-        <input id="registrationRoomNumber" type="text" inputmode="text" autocomplete="off" maxlength="12" placeholder="Es. 204" required>
+        <input id="registrationRoomNumber" type="text" inputmode="text" autocomplete="off" maxlength="12" placeholder="Es. 204">
       </div>
       <div class="field">
         <label for="registrationPax">Pax</label>
-        <input id="registrationPax" type="text" inputmode="text" autocomplete="off" maxlength="4" placeholder="Es. 3" required>
+        <input id="registrationPax" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="999" step="1" autocomplete="off" maxlength="4" placeholder="Es. 3">
       </div>
     </div>
     <div class="dialog-actions">
@@ -4333,11 +4333,7 @@ function renderTableau() {
   }
   grid.innerHTML = sorted.map(row => `
     <article class="tableau-floor-card" data-table-card="${escapeTableau(row.id)}">
-      <div class="tableau-floor-card-details">
-        <div><span>Tavolo:</span><strong>${escapeTableau(row.table)}</strong></div>
-        <div><span>Pax:</span><strong>${row.pax ? row.pax : ""}</strong></div>
-        <div><span>Camera:</span><strong>${escapeTableau(row.room)}</strong></div>
-      </div>
+      <div class="tableau-floor-card-details"><span>Tavolo: <strong>${escapeTableau(row.table || "—")}</strong></span><span class="tableau-floor-separator">-</span><span>Pax: <strong>${row.pax ? row.pax : "—"}</strong></span><span class="tableau-floor-separator">-</span><span>Camera: <strong>${escapeTableau(row.room || "—")}</strong></span></div>
       <div class="tableau-floor-card-actions">
         <button type="button" onclick="openTableRegistration('${escapeTableau(row.id)}')">Modifica</button>
         <button type="button" class="tableau-delete-button" onclick="deleteRegisteredTable('${escapeTableau(row.id)}')">Elimina</button>
@@ -4844,6 +4840,25 @@ function buildBakeryPreviewHTML() {
   border-radius:6px;
 }
 
+
+/* TABLEAU v133: riga singola compatta con azioni affiancate */
+.tableau-floor-grid{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.tableau-floor-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;box-shadow:none}
+.tableau-floor-card-details{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:0;min-width:0}
+.tableau-floor-card-details>span{font-size:12px;letter-spacing:0;font-weight:650;color:#766d5e;white-space:nowrap}
+.tableau-floor-card-details strong{font-size:13px;color:#292622;font-weight:800}
+.tableau-floor-card-details .tableau-floor-separator{color:#aaa092;font-weight:500}
+.tableau-floor-card-actions{display:flex;flex:0 0 auto;gap:5px;border:0;padding:0}
+.tableau-floor-card-actions button{flex:0 0 auto;padding:6px 9px;font-size:11px}
+@media(max-width:600px){
+ .tableau-floor-grid{display:flex;flex-direction:column;gap:6px}
+ .tableau-floor-card{padding:8px;gap:7px;flex-wrap:wrap}
+ .tableau-floor-card-details{flex:1 1 100%;gap:4px}
+ .tableau-floor-card-details>span{font-size:11px}
+ .tableau-floor-card-details strong{font-size:12px}
+ .tableau-floor-card-actions{width:100%;justify-content:flex-end}
+ .tableau-floor-card-actions button{flex:0 0 auto;padding:6px 12px}
+}
 </style></head><body><main class="paper"><h1>LISTA FORNO</h1><p class="date">Data: ${new Date().toLocaleDateString("it-IT")}</p>${sections || '<p class="empty">Nessun alimento con quantità maggiore di zero.</p>'}</main></body></html>`;
 }
 function shareBakeryList() {
